@@ -18,7 +18,7 @@ const Comparar = (() => {
     return ops.concat(cola);
   }
   const palabras = runs => runs.flatMap(r => r.x == null ? [r] : (r.x.match(/[\p{L}\p{N}]+|\s+|[^\p{L}\p{N}\s]/gu) || []).map(x => ({ ...r, x })));
-  const igP = (a, b) => (a.x || a.img) === (b.x || b.img);
+  const igP = (a, b) => (a.x || a.img || a.nota) === (b.x || b.img || b.nota);
   const conj = b => new Set((Modelo.textoB(b).toLowerCase().match(/[\p{L}\p{N}]+/gu) || []));
   function parecido(a, b) {
     if (a.t !== 'p' || b.t !== 'p') return 0;

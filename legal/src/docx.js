@@ -3,13 +3,14 @@ const Docx = (() => {
   const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main', R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
   const e = s => Modelo.esc(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
   const CAB = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
-  const NS = `xmlns:w="${W}" xmlns:r="${R}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"`;
+  const NS = `xmlns:w="${W}" xmlns:r="${R}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office"`;
   const PAPEL = { carta: [8.5, 11], oficio: [8.5, 13], legal: [8.5, 14], a4: [8.27, 11.69] };
+  const medidas = a => { const p = PAPEL[a.papel] || PAPEL.carta; return a.horiz ? [p[1], p[0]] : p; };
   const EST = { h1: 'Heading1', h2: 'Heading2', h3: 'Heading3', cita: 'Quote' }, AL = { left: 'left', center: 'center', right: 'right', justify: 'both' };
 
   async function escribir(bloques, op) {
     const z = new JSZip(), autor = e(op.autor || 'Autor'), fecha = new Date().toISOString().slice(0, 19) + 'Z';
-    let id = 100; const nums = new Map(), medios = [], cms = new Map(), vistos = new Set();
+    let id = 100; const nums = new Map(), medios = [], enl = [], notas = [], cms = new Map(), vistos = new Set();
     (op.comentarios || []).forEach((c, i) => cms.set(c.id, { ...c, n: i }));
     const tc = () => `w:id="${id++}" w:author="${autor}" w:date="${fecha}"`;
     const ultimo = {}; const cuenta = bs => bs.forEach(b => b.t === 'p' ? b.runs.forEach(r => { if (r.cm) ultimo[r.cm] = r; }) : b.filas.forEach(f => f.forEach(c => cuenta(c.bloques)))); cuenta(bloques);
@@ -19,21 +20,28 @@ const Docx = (() => {
     };
     const run = r => {
       let h;
-      if (r.img) {
+      if (r.nota) { notas.push(r.nota); h = `<w:r><w:rPr><w:vertAlign w:val="superscript"/></w:rPr><w:footnoteReference w:id="${notas.length}"/></w:r>`; }
+      else if (r.img) {
         const m = /^data:image\/(png|jpe?g|gif);base64,(.+)$/.exec(r.img); if (!m) return '';
         const n = medios.length + 1, ext = m[1] === 'jpg' ? 'jpeg' : m[1]; medios.push({ n, ext }); z.file(`word/media/img${n}.${ext}`, m[2], { base64: true });
         const k = Math.min(1, 600 / r.w), x = Math.round(r.w * k * 9525), y = Math.round(r.h * k * 9525);
         h = `<w:r><w:drawing><wp:inline><wp:extent cx="${x}" cy="${y}"/><wp:docPr id="${n}" name="Imagen ${n}"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${n}" name="img${n}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rImg${n}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${x}" cy="${y}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
       } else {
         const T = r.tc === 'del' ? 'delText' : 't';
-        h = `<w:r>${rpr(r)}${r.x.split('\n').map(x => x ? `<w:${T} xml:space="preserve">${e(x)}</w:${T}>` : '').join('<w:br/>')}</w:r>`;
+        h = `<w:r>${rpr(r.link ? { ...r, u: true, color: r.color || '0563c1' } : r)}${r.x.split('\n').map(x => x ? `<w:${T} xml:space="preserve">${e(x)}</w:${T}>` : '').join('<w:br/>')}</w:r>`;
       }
       if (r.tc) h = `<w:${r.tc} ${tc()}>${h}</w:${r.tc}>`;
+      if (r.link) { enl.push(r.link); h = `<w:hyperlink r:id="rL${enl.length}">${h}</w:hyperlink>`; }
       const c = r.cm && cms.get(r.cm);
       if (c) { if (!vistos.has(r.cm)) { vistos.add(r.cm); h = `<w:commentRangeStart w:id="${c.n}"/>` + h; } if (ultimo[r.cm] === r) h += `<w:commentRangeEnd w:id="${c.n}"/><w:r><w:commentReference w:id="${c.n}"/></w:r>`; }
       return h;
     };
     const parr = b => {
+      if (b.indice) {
+        const l = op.indice || [], fc = t => `<w:r><w:fldChar w:fldCharType="${t}"/></w:r>`, ini = fc('begin') + '<w:r><w:instrText xml:space="preserve"> TOC \\o "1-3" \\h \\z \\u </w:instrText></w:r>' + fc('separate');
+        if (!l.length) return `<w:p><w:pPr><w:pStyle w:val="TOC1"/></w:pPr>${ini}${fc('end')}</w:p>`;
+        return l.map((x, i) => `<w:p><w:pPr><w:pStyle w:val="TOC${x.n}"/><w:tabs><w:tab w:val="right" w:leader="dot" w:pos="${pw - 2 * mg}"/></w:tabs></w:pPr>${i ? '' : ini}<w:r><w:t xml:space="preserve">${e(x.t)}</w:t></w:r>${x.p ? `<w:r><w:tab/></w:r><w:r><w:t>${x.p}</w:t></w:r>` : ''}${i === l.length - 1 ? fc('end') : ''}</w:p>`).join('');
+      }
       let p = EST[b.estilo] ? `<w:pStyle w:val="${EST[b.estilo]}"/>` : '';
       if (b.salto) p += '<w:pageBreakBefore/>';
       if (b.lista) { const k = b.lista.tipo + b.lista.id; if (!nums.has(k)) nums.set(k, { n: nums.size + 1, a: b.lista.tipo === 'ul' ? 0 : 1 }); p += `<w:numPr><w:ilvl w:val="${Math.min(b.lista.nivel, 8)}"/><w:numId w:val="${nums.get(k).n}"/></w:numPr>`; }
@@ -44,33 +52,36 @@ const Docx = (() => {
       if (b.tc) p += `<w:rPr><w:${b.tc} ${tc()}/></w:rPr>`;
       return `<w:p>${p ? `<w:pPr>${p}</w:pPr>` : ''}${b.runs.map(run).join('')}</w:p>`;
     };
-    const [pw, ph] = (PAPEL[op.papel] || PAPEL.carta).map(x => Math.round(x * 1440)), mg = Math.round((op.margen || 1) * 1440);
+    const [pw, ph] = medidas(op).map(x => Math.round(x * 1440)), mg = Math.round((op.margen || 1) * 1440);
     const cuerpo = (bs, ancho) => bs.map(b => {
       if (b.t === 'p') return parr(b);
-      const cols = Math.max(1, ...b.filas.map(f => f.reduce((s, c) => s + (c.cs || 1), 0))), w = Math.floor(ancho / cols);
+      const cols = Math.max(1, ...b.filas.map(f => f.reduce((s, c) => s + (c.cs || 1), 0))), sum = b.cols && b.cols.length === cols ? b.cols.reduce((x, y) => x + y, 0) : 0, an = Array.from({ length: cols }, (_, i) => Math.floor(sum ? ancho * b.cols[i] / sum : ancho / cols));
       const bd = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(x => `<w:${x} w:val="${b.borde ? 'single' : 'nil'}" w:sz="4" w:space="0" w:color="808080"/>`).join('');
-      return `<w:tbl><w:tblPr><w:tblW w:w="${w * cols}" w:type="dxa"/><w:tblBorders>${bd}</w:tblBorders></w:tblPr><w:tblGrid>${`<w:gridCol w:w="${w}"/>`.repeat(cols)}</w:tblGrid>` + b.filas.map(f => `<w:tr>${b.tc ? `<w:trPr><w:${b.tc} ${tc()}/></w:trPr>` : ''}` + f.map(c => { const q = c.bloques.map(x => b.tc && x.t === 'p' ? { ...x, runs: x.runs.map(r => ({ ...r, tc: b.tc })) } : x); const u = q[q.length - 1]; return `<w:tc><w:tcPr><w:tcW w:w="${w * (c.cs || 1)}" w:type="dxa"/>${c.cs > 1 ? `<w:gridSpan w:val="${c.cs}"/>` : ''}</w:tcPr>${cuerpo(q, w * (c.cs || 1))}${!u || u.t !== 'p' ? '<w:p/>' : ''}</w:tc>`; }).join('') + '</w:tr>').join('') + '</w:tbl>';
+      return `<w:tbl><w:tblPr><w:tblW w:w="${an.reduce((x, y) => x + y, 0)}" w:type="dxa"/><w:tblBorders>${bd}</w:tblBorders>${sum ? '<w:tblLayout w:type="fixed"/>' : ''}</w:tblPr><w:tblGrid>${an.map(w => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>` + b.filas.map(f => `<w:tr>${b.tc ? `<w:trPr><w:${b.tc} ${tc()}/></w:trPr>` : ''}` + f.map((c, i) => { const de = f.slice(0, i).reduce((s, x) => s + (x.cs || 1), 0), w = an.slice(de, de + (c.cs || 1)).reduce((x, y) => x + y, 0); const q = c.bloques.map(x => b.tc && x.t === 'p' ? { ...x, runs: x.runs.map(r => ({ ...r, tc: b.tc })) } : x); const u = q[q.length - 1]; return `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${c.cs > 1 ? `<w:gridSpan w:val="${c.cs}"/>` : ''}${c.fondo ? `<w:shd w:val="clear" w:color="auto" w:fill="${c.fondo}"/>` : ''}</w:tcPr>${cuerpo(q, w)}${!u || u.t !== 'p' ? '<w:p/>' : ''}</w:tc>`; }).join('') + '</w:tr>').join('') + '</w:tbl>';
     }).join('');
     // Word une dos tablas contiguas: se separan con un párrafo
     let doc = cuerpo(bloques, pw - 2 * mg).replace(/<\/w:tbl>(?=<w:tbl>)/g, '</w:tbl><w:p/>'); if (/<\/w:tbl>$/.test(doc)) doc += '<w:p/>';
     const campo = c => `<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> ${c} </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>`;
     const txt = s => `<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:t xml:space="preserve">${e(s)}</w:t></w:r></w:p>`;
     const pie = (op.pie ? txt(op.pie) : '') + (op.numerar ? `<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:t xml:space="preserve">Página </w:t></w:r>${campo('PAGE')}<w:r><w:t xml:space="preserve"> de </w:t></w:r>${campo('NUMPAGES')}</w:p>` : '');
-    if (op.encabezado) z.file('word/header1.xml', `${CAB}<w:hdr ${NS}>${txt(op.encabezado)}</w:hdr>`);
+    // Marca de agua: texto girado detrás del contenido, igual a la que crea Word
+    const agua = t => { const an = Math.min(460, Math.max(200, t.length * 44)), al = Math.round(an / Math.max(3, t.length) * 1.7); return `<w:p><w:r><w:pict><v:shapetype id="_x0000_t136" coordsize="21600,21600" o:spt="136" adj="10800" path="m@7,l@8,m@5,21600l@6,21600e"><v:formulas><v:f eqn="sum #0 0 10800"/><v:f eqn="prod #0 2 1"/><v:f eqn="sum 21600 0 @1"/><v:f eqn="sum 0 0 @2"/><v:f eqn="sum 21600 0 @3"/><v:f eqn="if @0 @3 0"/><v:f eqn="if @0 21600 @1"/><v:f eqn="if @0 0 @2"/><v:f eqn="if @0 @4 21600"/></v:formulas><v:path textpathok="t" o:connecttype="rect"/><v:textpath on="t" fitshape="t"/></v:shapetype><v:shape id="PowerPlusWaterMarkObject1" o:spid="_x0000_s2049" type="#_x0000_t136" style="position:absolute;margin-left:0;margin-top:0;width:${an}pt;height:${al}pt;rotation:315;z-index:-251658752;mso-position-horizontal:center;mso-position-horizontal-relative:margin;mso-position-vertical:center;mso-position-vertical-relative:margin" o:allowincell="f" fillcolor="silver" stroked="f"><v:fill opacity=".5"/><v:textpath style="font-family:&quot;Arial&quot;;font-size:1pt" string="${e(t)}"/></v:shape></w:pict></w:r></w:p>`; }, cabeza = (op.marca ? agua(op.marca) : '') + (op.encabezado ? txt(op.encabezado) : '');
+    if (cabeza) z.file('word/header1.xml', `${CAB}<w:hdr ${NS}>${cabeza}</w:hdr>`);
+    if (notas.length) { const sep = (i, t, x) => `<w:footnote w:type="${t}" w:id="${i}"><w:p><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:${x}/></w:r></w:p></w:footnote>`; z.file('word/footnotes.xml', `${CAB}<w:footnotes ${NS}>${sep(-1, 'separator', 'separator')}${sep(0, 'continuationSeparator', 'continuationSeparator')}${notas.map((t, i) => `<w:footnote w:id="${i + 1}"><w:p><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:rPr><w:sz w:val="20"/><w:vertAlign w:val="superscript"/></w:rPr><w:footnoteRef/></w:r><w:r><w:rPr><w:sz w:val="20"/></w:rPr>${(' ' + t).split('\n').map(x => `<w:t xml:space="preserve">${e(x)}</w:t>`).join('<w:br/>')}</w:r></w:p></w:footnote>`).join('')}</w:footnotes>`); }
     if (pie) z.file('word/footer1.xml', `${CAB}<w:ftr ${NS}>${pie}</w:ftr>`);
-    z.file('word/document.xml', `${CAB}<w:document ${NS}><w:body>${doc}<w:sectPr>${op.encabezado ? '<w:headerReference w:type="default" r:id="rH"/>' : ''}${pie ? '<w:footerReference w:type="default" r:id="rF"/>' : ''}<w:pgSz w:w="${pw}" w:h="${ph}"/><w:pgMar w:top="${mg}" w:right="${mg}" w:bottom="${mg}" w:left="${mg}" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`);
+    z.file('word/document.xml', `${CAB}<w:document ${NS}><w:body>${doc}<w:sectPr>${cabeza ? '<w:headerReference w:type="default" r:id="rH"/>' : ''}${pie ? '<w:footerReference w:type="default" r:id="rF"/>' : ''}<w:pgSz w:w="${pw}" w:h="${ph}"${op.horiz ? ' w:orient="landscape"' : ''}/><w:pgMar w:top="${mg}" w:right="${mg}" w:bottom="${mg}" w:left="${mg}" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`);
     const usados = [...cms.values()].filter(c => vistos.has(c.id));
     if (usados.length) z.file('word/comments.xml', `${CAB}<w:comments ${NS}>${usados.map(c => `<w:comment w:id="${c.n}" w:author="${e(c.autor || 'Autor')}" w:date="${(c.fecha || fecha).slice(0, 19)}Z" w:initials="${e((c.autor || 'A')[0])}">${String(c.texto).split('\n').map(x => `<w:p><w:r><w:t xml:space="preserve">${e(x)}</w:t></w:r></w:p>`).join('')}</w:comment>`).join('')}</w:comments>`);
     const lvl = (a, i) => `<w:lvl w:ilvl="${i}"><w:start w:val="1"/><w:numFmt w:val="${a ? ['decimal', 'lowerLetter', 'lowerRoman'][i % 3] : 'bullet'}"/><w:lvlText w:val="${a ? '%' + (i + 1) + (i % 3 === 1 ? ')' : '.') : '•'}"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="${720 * (i + 1)}" w:hanging="360"/></w:pPr></w:lvl>`;
     z.file('word/numbering.xml', `${CAB}<w:numbering ${NS}>${[0, 1].map(a => `<w:abstractNum w:abstractNumId="${a}"><w:multiLevelType w:val="hybridMultilevel"/>${Array.from({ length: 9 }, (_, i) => lvl(a, i)).join('')}</w:abstractNum>`).join('')}${[...nums.values()].map(n => `<w:num w:numId="${n.n}"><w:abstractNumId w:val="${n.a}"/>${n.a ? '<w:lvlOverride w:ilvl="0"><w:startOverride w:val="1"/></w:lvlOverride>' : ''}</w:num>`).join('')}</w:numbering>`);
     const F = e(op.fuente || 'Times New Roman'), hs = (n, sz, x = '') => `<w:style w:type="paragraph" w:styleId="Heading${n}"><w:name w:val="heading ${n}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="120"/>${x}<w:outlineLvl w:val="${n - 1}"/></w:pPr><w:rPr><w:b/><w:sz w:val="${sz}"/></w:rPr></w:style>`;
-    z.file('word/styles.xml', `${CAB}<w:styles ${NS}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${F}" w:hAnsi="${F}" w:cs="${F}" w:eastAsia="${F}"/><w:sz w:val="${(op.tam || 12) * 2}"/><w:lang w:val="es-CR"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="160" w:line="${Math.round((op.interlineado || 1.5) * 240)}" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>${hs(1, 32, '<w:jc w:val="center"/>')}${hs(2, 26)}${hs(3, 24)}<w:style w:type="paragraph" w:styleId="Quote"><w:name w:val="Quote"/><w:basedOn w:val="Normal"/><w:qFormat/><w:pPr><w:ind w:left="720" w:right="720"/></w:pPr><w:rPr><w:i/></w:rPr></w:style></w:styles>`);
+    z.file('word/styles.xml', `${CAB}<w:styles ${NS}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${F}" w:hAnsi="${F}" w:cs="${F}" w:eastAsia="${F}"/><w:sz w:val="${(op.tam || 12) * 2}"/><w:lang w:val="es-CR"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="160" w:line="${Math.round((op.interlineado || 1.5) * 240)}" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>${hs(1, 32, '<w:jc w:val="center"/>')}${hs(2, 26)}${hs(3, 24)}<w:style w:type="paragraph" w:styleId="Quote"><w:name w:val="Quote"/><w:basedOn w:val="Normal"/><w:qFormat/><w:pPr><w:ind w:left="720" w:right="720"/></w:pPr><w:rPr><w:i/></w:rPr></w:style>${[1, 2, 3].map(n => `<w:style w:type="paragraph" w:styleId="TOC${n}"><w:name w:val="toc ${n}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:spacing w:after="60"/><w:ind w:left="${(n - 1) * 240}"/></w:pPr></w:style>`).join('')}</w:styles>`);
     const CT = 'application/vnd.openxmlformats-officedocument.wordprocessingml.', partes = [['document', 'document.main'], ['styles', 'styles'], ['numbering', 'numbering']];
-    if (usados.length) partes.push(['comments', 'comments']); if (op.encabezado) partes.push(['header1', 'header']); if (pie) partes.push(['footer1', 'footer']);
+    if (usados.length) partes.push(['comments', 'comments']); if (notas.length) partes.push(['footnotes', 'footnotes']); if (cabeza) partes.push(['header1', 'header']); if (pie) partes.push(['footer1', 'footer']);
     z.file('[Content_Types].xml', `${CAB}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${['png', 'jpeg', 'gif'].map(x => `<Default Extension="${x}" ContentType="image/${x}"/>`).join('')}${partes.map(([f, t]) => `<Override PartName="/word/${f}.xml" ContentType="${CT}${t}+xml"/>`).join('')}</Types>`);
     z.file('_rels/.rels', `${CAB}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="r1" Type="${R}/officeDocument" Target="word/document.xml"/></Relationships>`);
     const rel = (i, t, f) => `<Relationship Id="${i}" Type="${R}/${t}" Target="${f}"/>`;
-    z.file('word/_rels/document.xml.rels', `${CAB}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${rel('rS', 'styles', 'styles.xml')}${rel('rN', 'numbering', 'numbering.xml')}${usados.length ? rel('rC', 'comments', 'comments.xml') : ''}${op.encabezado ? rel('rH', 'header', 'header1.xml') : ''}${pie ? rel('rF', 'footer', 'footer1.xml') : ''}${medios.map(m => rel('rImg' + m.n, 'image', `media/img${m.n}.${m.ext}`)).join('')}</Relationships>`);
+    z.file('word/_rels/document.xml.rels', `${CAB}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${rel('rS', 'styles', 'styles.xml')}${rel('rN', 'numbering', 'numbering.xml')}${usados.length ? rel('rC', 'comments', 'comments.xml') : ''}${notas.length ? rel('rO', 'footnotes', 'footnotes.xml') : ''}${enl.map((u, i) => `<Relationship Id="rL${i + 1}" Type="${R}/hyperlink" Target="${e(u)}" TargetMode="External"/>`).join('')}${cabeza ? rel('rH', 'header', 'header1.xml') : ''}${pie ? rel('rF', 'footer', 'footer1.xml') : ''}${medios.map(m => rel('rImg' + m.n, 'image', `media/img${m.n}.${m.ext}`)).join('')}</Relationships>`);
     return z.generateAsync({ type: 'base64', compression: 'DEFLATE' });
   }
 
@@ -90,6 +101,7 @@ const Docx = (() => {
     if (nx) { [...nx.getElementsByTagNameNS(W, 'abstractNum')].forEach(a => abs[v(a, 'abstractNumId')] = hijos(a, 'lvl').map(l => v(uno(l, 'numFmt')))); [...nx.getElementsByTagNameNS(W, 'num')].forEach(n => num[v(n, 'numId')] = abs[v(uno(n, 'abstractNumId'))] || []); }
     const comentarios = [], cmId = {}; const cx = await xml('word/comments.xml');
     cx && [...cx.getElementsByTagNameNS(W, 'comment')].forEach(c => { const i = Modelo.nid(); cmId[v(c, 'id')] = i; comentarios.push({ id: i, autor: v(c, 'author') || '', fecha: v(c, 'date') || '', texto: hijos(c, 'p').map(p => [...p.getElementsByTagNameNS(W, 't')].map(t => t.textContent).join('')).join('\n') }); });
+    const notas = {}; for (const t of ['footnote', 'endnote']) { const d = await xml(`word/${t}s.xml`); d && [...d.getElementsByTagNameNS(W, t)].forEach(n => { if (!v(n, 'type')) notas[t + v(n, 'id')] = hijos(n, 'p').map(p => [...p.getElementsByTagNameNS(W, '*')].map(x => x.localName === 't' ? x.textContent : x.localName === 'br' ? '\n' : '').join('')).join('\n').trim(); }); }
     const HL = { yellow: 'ffff00', green: '00ff00', cyan: '00ffff', magenta: 'ff00ff', red: 'ff0000', blue: '0000ff', lightGray: 'd3d3d3', darkGray: 'a9a9a9', darkYellow: '808000' };
     const fmt = (p, f) => {
       if (!p) return f; const g = { ...f }, q = t => uno(p, t);
@@ -112,7 +124,8 @@ const Docx = (() => {
         const L = k.localName;
         if (L === 'ins' || L === 'moveTo') await runsDe(k, f, 'ins', sal);
         else if (L === 'del' || L === 'moveFrom') await runsDe(k, f, 'del', sal);
-        else if (L === 'hyperlink' || L === 'smartTag' || L === 'fldSimple') await runsDe(k, f, tc, sal);
+        else if (L === 'hyperlink') { const u = Modelo.enlace(rels[k.getAttributeNS(R, 'id')]), l = []; await runsDe(k, f, tc, l); l.forEach(x => { if (u && x.x) { x.link = u; delete x.u; if (/^(0563c1|0000ff|467886)$/.test(x.color)) delete x.color; } sal.push(x); }); }
+        else if (L === 'smartTag' || L === 'fldSimple') await runsDe(k, f, tc, sal);
         else if (L === 'sdt') await runsDe(uno(k, 'sdtContent'), f, tc, sal);
         else if (L === 'commentRangeStart') abiertos.push(cmId[v(k, 'id')]);
         else if (L === 'commentRangeEnd') abiertos = abiertos.filter(x => x !== cmId[v(k, 'id')]);
@@ -124,6 +137,7 @@ const Docx = (() => {
             const T = m.localName;
             if (T === 'fldChar') { const y = v(m, 'fldCharType'); campo = y === 'begin' ? 1 : 0; }
             else if (T === 't' || T === 'delText') { if (!campo) sal.push({ x: caps ? m.textContent.toUpperCase() : m.textContent, ...g }); }
+            else if (T === 'footnoteReference' || T === 'endnoteReference') { const t = notas[T.replace('Reference', '') + v(m, 'id')]; if (t) sal.push({ nota: t, ...(g.tc ? { tc: g.tc } : {}), ...(g.cm ? { cm: g.cm } : {}) }); }
             else if (T === 'tab') sal.push({ x: '\u2003', ...g });
             else if (T === 'noBreakHyphen') sal.push({ x: '-', ...g });
             else if (T === 'br' || T === 'cr') sal.push(v(m, 'type') === 'page' ? { pagina: true } : { x: '\n', ...g });
@@ -141,6 +155,7 @@ const Docx = (() => {
         if (k.localName === 'sdt') { out.push(...await bloquesDe(uno(k, 'sdtContent'))); continue; }
         if (k.localName === 'p') {
           const pp = uno(k, 'pPr'), sid = v(uno(pp, 'pStyle')), cs = cadena(sid || n0), nom = cs.map(s => s.nombre).join('|');
+          if (/(^|\|)toc \d/.test(nom)) { if (!(out.length && out[out.length - 1].indice)) out.push({ t: 'p', estilo: 'normal', align: '', sangria: 0, runs: [], indice: true }); continue; }
           const b = { t: 'p', estilo: /heading 1|^title$|\|title$/.test(nom) ? 'h1' : /heading 2/.test(nom) ? 'h2' : /heading [3-6]/.test(nom) ? 'h3' : /quote/.test(nom) ? 'cita' : 'normal', align: '', sangria: 0, runs: [] };
           let f = base, np = null, jc = null, ind = null;
           cs.forEach(s => { f = fmt(s.rpr, f); if (uno(s.ppr, 'numPr')) np = uno(s.ppr, 'numPr'); jc = v(uno(s.ppr, 'jc')) || jc; });
@@ -154,24 +169,27 @@ const Docx = (() => {
           const mk = uno(pp, 'rPr'); if (uno(mk, 'ins')) b.tc = 'ins'; if (uno(mk, 'del')) b.tc = 'del';
           await runsDe(k, f, null, b.runs);
           if (b.tc && b.runs.some(r => r.tc !== b.tc)) delete b.tc;
+          const pb = uno(pp, 'pBdr'); if (!b.runs.length && pb && uno(pb, 'bottom') && !uno(pb, 'top')) { out.push({ t: 'p', estilo: 'normal', align: '', sangria: 0, runs: [], linea: true }); continue; }
           const i = b.runs.findIndex(r => r.pagina); if (i >= 0) { if (i === 0) b.salto = true; else sig = true; b.runs = b.runs.filter(r => !r.pagina); if (sig && !b.runs.length) continue; }
           const q = []; for (const r of b.runs) { const u = q[q.length - 1]; if (u && u.x != null && r.x != null && Modelo.mismo(u, r)) u.x += r.x; else q.push(r); } b.runs = q;
           out.push(b);
         } else if (k.localName === 'tbl') {
           const bd = uno(uno(k, 'tblPr'), 'tblBorders'), filas = []; let tcT = null;
-          for (const tr of hijos(k, 'tr')) { const tp = uno(tr, 'trPr'); if (uno(tp, 'ins')) tcT = 'ins'; if (uno(tp, 'del')) tcT = 'del'; const f = []; for (const c of hijos(tr, 'tc')) f.push({ bloques: await bloquesDe(c), cs: +(v(uno(uno(c, 'tcPr'), 'gridSpan')) || 1) }); filas.push(f); }
-          out.push({ t: 'tabla', borde: !(bd && hijos(bd).every(x => /nil|none/.test(v(x)))), filas, ...(tcT ? { tc: tcT } : {}) });
+          for (const tr of hijos(k, 'tr')) { const tp = uno(tr, 'trPr'); if (uno(tp, 'ins')) tcT = 'ins'; if (uno(tp, 'del')) tcT = 'del'; const f = []; for (const c of hijos(tr, 'tc')) { const q = uno(c, 'tcPr'), sh = v(uno(q, 'shd'), 'fill'); f.push({ bloques: await bloquesDe(c), cs: +(v(uno(q, 'gridSpan')) || 1), ...(sh && /^[0-9a-f]{6}$/i.test(sh) && !/^f{6}$/i.test(sh) ? { fondo: sh.toLowerCase() } : {}) }); } filas.push(f); }
+          const gr = hijos(uno(k, 'tblGrid'), 'gridCol').map(x => +v(x, 'w') || 0), sm = gr.reduce((x, y) => x + y, 0), pc = sm ? gr.map(x => Math.round(x / sm * 1000) / 10) : [];
+          out.push({ t: 'tabla', ...(pc.length > 1 && pc.every(x => x > 0) && Math.max(...pc) - Math.min(...pc) > 1 ? { cols: pc } : {}), borde: !(bd && hijos(bd).every(x => /nil|none/.test(v(x)))), filas, ...(tcT ? { tc: tcT } : {}) });
         }
       }
       return out;
     }
     const body = uno(doc.documentElement, 'body'), bloques = await bloquesDe(body), sp = uno(body, 'sectPr'), aj = {};
     if (sp) {
-      const w = v(uno(sp, 'pgSz'), 'w') / 1440, h = v(uno(sp, 'pgSz'), 'h') / 1440; let m = 1e9;
+      let w = v(uno(sp, 'pgSz'), 'w') / 1440, h = v(uno(sp, 'pgSz'), 'h') / 1440; let m = 1e9; if (w > h) { [w, h] = [h, w]; aj.horiz = true; }
       if (w && h) for (const k in PAPEL) { const d = Math.abs(PAPEL[k][0] - w) + Math.abs(PAPEL[k][1] - h); if (d < m) { m = d; aj.papel = k; } }
       const l = v(uno(sp, 'pgMar'), 'left'); if (l) aj.margen = Math.round(l / 144) / 10;
       for (const [t, k] of [['headerReference', 'encabezado'], ['footerReference', 'pie']]) for (const r of hijos(sp, t)) {
         if (v(r, 'type') && v(r, 'type') !== 'default') continue; const x = rels[r.getAttributeNS(R, 'id')], d = x && await xml(ruta(x)); if (!d) continue;
+        const wm = [...d.getElementsByTagNameNS('urn:schemas-microsoft-com:vml', 'textpath')].map(x => x.getAttribute('string')).find(Boolean); if (wm) aj.marca = wm.slice(0, 40);
         const ps = [...d.getElementsByTagNameNS(W, 'p')], esN = p => /\bPAGE\b/.test([...p.getElementsByTagNameNS(W, 'instrText')].map(i => i.textContent).join('') + [...p.getElementsByTagNameNS(W, 'fldSimple')].map(i => v(i, 'instr')).join(''));
         if (ps.some(esN)) aj.numerar = true; aj[k] = ps.filter(p => !esN(p)).map(p => [...p.getElementsByTagNameNS(W, 't')].map(i => i.textContent).join('')).filter(Boolean).join(' · ');
       }
@@ -179,5 +197,5 @@ const Docx = (() => {
     if (def.fuente) aj.fuente = def.fuente; if (def.tam) aj.tam = def.tam; aj.interlineado = eN.il;
     return { bloques, comentarios, ajustes: aj };
   }
-  return { escribir, leer, PAPEL };
+  return { escribir, leer, PAPEL, medidas };
 })();

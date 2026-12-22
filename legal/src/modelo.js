@@ -1,6 +1,7 @@
 /* Modelo del documento: HTML del editor <-> bloques. Word y el comparador trabajan sobre bloques.
    bloque: {t:'p',estilo,align,sangria,lista:{tipo,nivel,id},clausula,cid,salto,tc,runs:[...]} | {t:'tabla',borde,tc,filas:[[{bloques}]]}
-   run: {x,b,i,u,s,tam,fuente,color,fondo,tc:'ins'|'del',cm,ref} | {img,w,h} */
+   run: {x,b,i,u,s,tam,fuente,color,fondo,tc:'ins'|'del',cm,ref,link} | {img,w,h} | {nota:'texto de la nota al pie'}
+   Bloques especiales sin texto: {linea} (línea horizontal) e {indice} (se arma con los títulos). */
 const Modelo = (() => {
   const ORD_U = ['PRIMERA','SEGUNDA','TERCERA','CUARTA','QUINTA','SEXTA','SÉPTIMA','OCTAVA','NOVENA'];
   const ORD_D = ['','DÉCIMA','VIGÉSIMA','TRIGÉSIMA','CUADRAGÉSIMA','QUINCUAGÉSIMA','SEXAGÉSIMA','SEPTUAGÉSIMA','OCTOGÉSIMA','NONAGÉSIMA'];
@@ -20,6 +21,7 @@ const Modelo = (() => {
     m = c.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)/); if (m) return [1, 2, 3].map(i => (+m[i]).toString(16).padStart(2, '0')).join('');
     return null;
   }
+  const enlace = u => { u = String(u || '').trim(); if (/^www\./i.test(u)) u = 'https://' + u; else if (/^[^\s@:/]+@[^\s@/]+\.\w+$/.test(u)) u = 'mailto:' + u; return /^(https?:\/\/|mailto:|tel:)[^\s"<>]+$/i.test(u) ? u : ''; };
   const UN = { px: .75, pt: 1, in: 72, cm: 28.3465, mm: 2.83465 }, pt = v => { const m = /^(-?[\d.]+)(pt|px|in|cm|mm)$/.exec(v || ''); return m ? Math.round(m[1] * UN[m[2]] * 2) / 2 : v === '0' ? 0 : null; };
   /* Espaciado del párrafo: il = interlineado, an/de = espacio antes/después (pt), prim = primera línea (pt) */
   const ESP = ['il', 'an', 'de', 'prim'];
@@ -39,6 +41,7 @@ const Modelo = (() => {
     if (n === 'DEL') g.tc = 'del';
     if (n === 'FONT') { if (el.color) g.color = hex(el.color); if (el.face) g.fuente = el.face; if (el.size) g.tam = TAM[el.size]; }
     if (el.dataset && el.dataset.cm) g.cm = el.dataset.cm;
+    if (n === 'A') { const u = enlace(el.getAttribute('href')); if (u) g.link = u; }
     if (el.dataset && el.dataset.ref) g.ref = el.dataset.ref;
     if (s.fontWeight) g.b = s.fontWeight === 'bold' || +s.fontWeight >= 600 || undefined;
     if (s.fontStyle) g.i = s.fontStyle === 'italic' || undefined;
@@ -66,11 +69,14 @@ const Modelo = (() => {
       }
       if (n.nodeType !== 1 || /^(SCRIPT|STYLE|TEMPLATE)$/.test(n.nodeName)) return;
       if (n.nodeName === 'BR') return pon({ x: '\n', ...f }, c);
+      if (n.dataset.nota) return pon({ nota: n.dataset.nota, ...(f.tc ? { tc: f.tc } : {}), ...(f.cm ? { cm: f.cm } : {}) }, c);
+      if (n.classList.contains('indice')) { cierra(); out.push({ t: 'p', estilo: 'normal', align: '', sangria: 0, runs: [], indice: true }); return; }
       if (n.nodeName === 'IMG') { const s = n.getAttribute('src') || ''; if (/^data:image\//.test(s)) pon({ img: s, w: n.width || n.naturalWidth || 200, h: n.height || n.naturalHeight || 150 }, c); return; }
       if (n.nodeName === 'TABLE') {
         cierra();
-        const filas = [...n.rows].map(tr => [...tr.cells].map(td => ({ bloques: leer(td), th: td.nodeName === 'TH', cs: td.colSpan || 1 })));
-        out.push({ t: 'tabla', borde: !n.classList.contains('sin-borde'), filas, ...(n.dataset.tc ? { tc: n.dataset.tc } : {}) });
+        const filas = [...n.rows].map(tr => [...tr.cells].map(td => ({ bloques: leer(td), th: td.nodeName === 'TH', cs: td.colSpan || 1, ...(hex(td.style.backgroundColor) ? { fondo: hex(td.style.backgroundColor) } : {}) })));
+        const cs = [...n.querySelectorAll(':scope > colgroup > col')].map(x => parseFloat(x.style.width) || 0), nc = Math.max(0, ...filas.map(f => f.reduce((t, c) => t + c.cs, 0)));
+        out.push({ t: 'tabla', borde: !n.classList.contains('sin-borde'), filas, ...(cs.length === nc && cs.every(x => x > 0) ? { cols: cs } : {}), ...(n.dataset.tc ? { tc: n.dataset.tc } : {}) });
         return;
       }
       // Listas pegadas desde Word: vienen como párrafos con la viñeta escrita
@@ -100,19 +106,21 @@ const Modelo = (() => {
     return out;
   }
 
-  const CL = ['b', 'i', 'u', 's', 'tam', 'fuente', 'color', 'fondo', 'va', 'tc', 'cm', 'ref'];
+  const CL = ['b', 'i', 'u', 's', 'tam', 'fuente', 'color', 'fondo', 'va', 'tc', 'cm', 'ref', 'link', 'nota'];
   const mismo = (a, b) => CL.every(k => (a[k] || '') === (b[k] || ''));
-  const textoB = b => b.t === 'p' ? b.runs.map(r => r.x || (r.img ? '\ufffc' : '')).join('') : b.filas.map(f => f.map(c => c.bloques.map(textoB).join('\n')).join('\t')).join('\n');
+  const textoB = b => b.t === 'p' ? b.runs.map(r => r.x || (r.img ? '\ufffc' : r.nota ? ` [Nota: ${r.nota}]` : '')).join('') : b.filas.map(f => f.map(c => c.bloques.map(textoB).join('\n')).join('\t')).join('\n');
   const texto = bs => bs.map(textoB).join('\n');
 
   function htmlRun(r) {
     if (r.img) return `<img src="${esc(r.img)}" width="${Math.round(r.w)}" height="${Math.round(r.h)}">`;
+    if (r.nota) { let h = `<sup class="nota" data-nota="${esc(r.nota)}" contenteditable="false"></sup>`; if (r.cm) h = `<span class="cm" data-cm="${esc(r.cm)}">${h}</span>`; return r.tc ? `<${r.tc}>${h}</${r.tc}>` : h; }
     let h = esc(r.x).replace(/\n/g, '<br>').replace(/ {2}/g, ' &nbsp;');
     const s = [];
     if (r.tam) s.push(`font-size:${r.tam}pt`); if (r.fuente) s.push(`font-family:'${r.fuente.replace(/[^\w \-áéíóúñ]/gi, '')}'`);
     if (r.color) s.push('color:#' + r.color); if (r.fondo) s.push('background-color:#' + r.fondo);
     if (r.va) h = `<${r.va}>${h}</${r.va}>`; if (r.s) h = `<s>${h}</s>`; if (r.u) h = `<u>${h}</u>`; if (r.i) h = `<i>${h}</i>`; if (r.b) h = `<b>${h}</b>`;
     if (s.length) h = `<span style="${s.join(';')}">${h}</span>`;
+    if (r.link) h = `<a href="${esc(r.link)}">${h}</a>`;
     if (r.ref) h = `<span class="ref" data-ref="${esc(r.ref)}">${h}</span>`;
     if (r.cm) h = `<span class="cm" data-cm="${esc(r.cm)}">${h}</span>`;
     if (r.tc) h = r.tc === 'ins' ? `<ins>${h}</ins>` : `<del>${h}</del>`;
@@ -152,8 +160,8 @@ const Modelo = (() => {
         h += htmlP(b, 'li'); continue;
       }
       baja(0);
-      if (b.t === 'p') h += b.linea ? '<hr>' : htmlP(b, TAG[b.estilo] || 'p');
-      else h += `<table${b.borde ? '' : ' class="sin-borde"'}${b.tc ? ` data-tc="${b.tc}"` : ''}><tbody>` + b.filas.map(f => '<tr>' + f.map(c => { const t = c.th ? 'th' : 'td'; return `<${t}${c.cs > 1 ? ` colspan="${c.cs}"` : ''}>${html(c.bloques) || '<p><br></p>'}</${t}>`; }).join('') + '</tr>').join('') + '</tbody></table>';
+      if (b.t === 'p') h += b.indice ? '<div class="indice" contenteditable="false"></div>' : b.linea ? '<hr>' : htmlP(b, TAG[b.estilo] || 'p');
+      else h += `<table${b.borde ? '' : ' class="sin-borde"'}${b.tc ? ` data-tc="${b.tc}"` : ''}>${b.cols ? `<colgroup>${b.cols.map(x => `<col style="width:${x}%">`).join('')}</colgroup>` : ''}<tbody>` + b.filas.map(f => '<tr>' + f.map(c => { const t = c.th ? 'th' : 'td'; return `<${t}${c.cs > 1 ? ` colspan="${c.cs}"` : ''}${c.fondo ? ` style="background-color:#${c.fondo}"` : ''}>${html(c.bloques) || '<p><br></p>'}</${t}>`; }).join('') + '</tr>').join('') + '</tbody></table>';
     }
     baja(0); return h;
   }
@@ -173,6 +181,6 @@ const Modelo = (() => {
     }
     return out;
   }
-  return { leer, html, deHTML, limpiar, texto, textoB, resolver, ordinal, masc, RE_CL, esc, nid, mismo, formato, htmlRun, pt };
+  return { leer, html, deHTML, limpiar, texto, textoB, resolver, ordinal, masc, RE_CL, esc, nid, mismo, formato, htmlRun, pt, enlace };
 })();
 if (typeof module !== 'undefined') module.exports = Modelo;

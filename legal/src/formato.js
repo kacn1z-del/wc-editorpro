@@ -98,19 +98,19 @@ function parrafo() {
 function hojas() {
   let st = $('#saltos'), capa = $('#capa'); if (!st) { st = document.createElement('style'); st.id = 'saltos'; document.head.append(st); capa = document.createElement('div'); capa.id = 'capa'; capa.setAttribute('aria-hidden', 'true'); $('#hoja').prepend(capa); }
   if (movil) { st.textContent = ''; capa.innerHTML = ''; hojas.n = 0; $('#hoja').style.minHeight = ''; return; }
-  const a = doc.aj, [w, h] = Docx.PAPEL[a.papel].map(x => x * 96), m = a.margen * 96, G = 18, paso = h + G, mesa = $('#mesa'), sc = mesa.scrollTop; st.textContent = '';
-  const h0 = $('#hoja').getBoundingClientRect(), k = h0.width / w, B = [...ed.children].map(e => { const r = e.getBoundingClientRect(); return [(r.top - h0.top) / k, (r.bottom - h0.top) / k, e]; }), reglas = []; let corre = 0, antes = m;
+  const a = doc.aj, [w, h] = Docx.medidas(a).map(x => x * 96), m = a.margen * 96, G = 18, paso = h + G, mesa = $('#mesa'), sc = mesa.scrollTop; st.textContent = '';
+  const h0 = $('#hoja').getBoundingClientRect(), k = h0.width / w, nota = $('#notas'), B = [...ed.children, ...(nota.firstChild ? [nota] : [])].map(e => { const r = e.getBoundingClientRect(); return [(r.top - h0.top) / k, (r.bottom - h0.top) / k, e]; }), reglas = []; let corre = 0, antes = m;
   B.forEach(([t, b, e], i) => {
     const alto = b - t; let y = t + corre, p = Math.floor(y / paso), meta = null; const fin = q => q * paso + h - m, ini = q => q * paso + m;
     if (y < ini(p) - 1) meta = ini(p);
     if (e.classList.contains('salto') && i) { const q = Math.floor(Math.max(0, antes - 1) / paso); meta = ini(q + 1); }
     else { const y1 = meta == null ? y : meta, sig = /^H[1-3]$/.test(e.nodeName) && B[i + 1] ? Math.min(48, B[i + 1][1] - B[i + 1][0]) + 12 : 0; p = Math.floor(y1 / paso); if (y1 + alto + sig > fin(p) + 1 && y1 > ini(p) + 1 && (alto + sig <= h - 2 * m || y1 > fin(p) - 20)) meta = ini(p + 1); }
-    if (meta != null) { reglas.push(`#editor>:nth-child(${i + 1}){margin-top:${(meta - antes).toFixed(1)}px!important}`); corre += meta - y; y = meta; }
+    if (meta != null) { reglas.push(`${e === nota ? '#notas' : `#editor>:nth-child(${i + 1})`}{margin-top:${(meta - antes).toFixed(1)}px!important}`); corre += meta - y; y = meta; }
     antes = y + alto;
   });
   const n = hojas.n = Math.max(1, Math.floor(Math.max(0, antes - 1) / paso) + 1);
   st.textContent = `@media screen{${reglas.join('')}}`; $('#hoja').style.minHeight = n * paso - G + 'px';
-  capa.innerHTML = Array.from({ length: n }, (_, i) => `<div class="pag" style="top:${i * paso}px;height:${h}px"><div class="pe" style="top:${m / 2 - 8}px">${esc(a.encabezado)}</div><div class="pe" style="bottom:${m / 2 - 8}px">${esc(a.pie)}${a.numerar ? `<span>Página ${i + 1} de ${n}</span>` : ''}</div></div>`).join('');
+  capa.innerHTML = Array.from({ length: n }, (_, i) => `<div class="pag" style="top:${i * paso}px;height:${h}px">${a.marca ? `<div class="agua">${esc(a.marca)}</div>` : ''}<div class="pe" style="top:${m / 2 - 8}px">${esc(a.encabezado)}</div><div class="pe" style="bottom:${m / 2 - 8}px">${esc(a.pie)}${a.numerar ? `<span>Página ${i + 1} de ${n}</span>` : ''}</div></div>`).join('');
   mesa.scrollTop = sc;
 }
 
@@ -122,5 +122,5 @@ function veCursor() { const s = getSelection(); if (!s.rangeCount) return; const
 if (vv && matchMedia('(pointer:coarse)').matches) { vv.addEventListener('resize', teclado); vv.addEventListener('scroll', teclado); }
 
 Object.assign(A, { mayus, copiaFormato, borraFormato, parrafo, masSangria: () => mueve(1), menosSangria: () => mueve(-1),
-  colMenos: () => enTabla(c => { const i = c.cellIndex, t = c.closest('table'); if (Math.max(...[...t.rows].map(r => r.cells.length)) < 2) return t.remove(); const v = c.nextElementSibling || c.previousElementSibling; [...t.rows].forEach(r => r.cells[i] && r.cells[i].remove()); if (v) { rango = document.createRange(); rango.selectNodeContents(v.firstElementChild || v); rango.collapse(true); restaura(true); } }), borraTabla: () => enTabla(c => c.closest('table').remove()),
+  colMenos: () => enTabla(c => { const i = c.cellIndex, t = c.closest('table'); t.querySelectorAll(':scope > colgroup').forEach(x => x.remove()); if (Math.max(...[...t.rows].map(r => r.cells.length)) < 2) return t.remove(); const v = c.nextElementSibling || c.previousElementSibling; [...t.rows].forEach(r => r.cells[i] && r.cells[i].remove()); if (v) { rango = document.createRange(); rango.selectNodeContents(v.firstElementChild || v); rango.collapse(true); restaura(true); } }), borraTabla: () => enTabla(c => c.closest('table').remove()),
   bordes: () => enTabla(c => c.closest('table').classList.toggle('sin-borde')) });
