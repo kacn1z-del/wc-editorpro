@@ -22,7 +22,7 @@ addEventListener('visibilitychange', () => document.hidden && sucio && guardar()
 
 /* ---------- avisos y panel ---------- */
 let tAv; const avisa = m => { const a = $('#aviso'); a.textContent = m; a.hidden = false; clearTimeout(tAv); tAv = setTimeout(() => a.hidden = true, 3200); };
-let foco0; const panel = (t, h) => { $('#cambio').hidden = true; if ($('#velo').hidden) foco0 = document.activeElement; $('#ptit').textContent = t; $('#pcuerpo').innerHTML = h; $('#pcuerpo').scrollTop = 0; $('#velo').hidden = false; if (nativo()) manda({ type: 'PANEL', open: true }); ed.blur(); $('.pcab button').focus(); return $('#pcuerpo'); };
+let foco0; const panel = (t, h) => { cierraMenu(); $('#cambio').hidden = true; if ($('#velo').hidden) foco0 = document.activeElement; $('#ptit').textContent = t; $('#pcuerpo').innerHTML = h; $('#pcuerpo').scrollTop = 0; $('#velo').hidden = false; if (nativo()) manda({ type: 'PANEL', open: true }); ed.blur(); $('.pcab button').focus(); return $('#pcuerpo'); };
 const cerrar = () => { if ($('#velo').hidden) return; $('#velo').hidden = true; if (nativo()) manda({ type: 'PANEL', open: false }); if (foco0 && foco0 !== ed && foco0.isConnected) foco0.focus(); };
 const campo = (id, l, v = '', x = '') => `<label class="c">${l}<input id="${id}" value="${esc(v)}" ${x}></label>`;
 const lista = (id, l, o, v) => `<label class="c">${l}<select id="${id}">${o.map(([k, t]) => `<option value="${k}"${String(k) === String(v) ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
@@ -54,7 +54,7 @@ function aplica() {
   const a = doc.aj, [w, h] = Docx.PAPEL[a.papel], s = $('#hoja').style;
   s.setProperty('--ancho', w + 'in'); s.setProperty('--alto', h + 'in'); s.setProperty('--mg', a.margen + 'in'); s.setProperty('--fu', `'${a.fuente}','Liberation Serif',serif`); s.setProperty('--ta', a.tam + 'pt'); s.setProperty('--il', a.interlineado);
   document.body.classList.toggle('movil', movil); $('#hoja').classList.toggle('pagina', !movil);
-  s.zoom = movil ? 1 : Math.min(1, (innerWidth - 40) / (w * 96)) * (aplica.z || 1);
+  s.zoom = movil ? 1 : Math.min(1, (innerWidth - (tel() ? 24 : 40)) / (w * 96)) * (aplica.z || 1);
   $('#enc').textContent = movil ? a.encabezado : ''; $('#pie').textContent = movil ? a.pie : ''; $('#bvista').textContent = movil ? 'Ver página' : 'Vista móvil';
   let st = $('#pagina'); if (!st) { st = document.createElement('style'); st.id = 'pagina'; document.head.append(st); }
   st.textContent = cssPagina(a); hojas();
@@ -69,7 +69,7 @@ const rg = ([t, i, l]) => { const r = document.createRange(); r.setStart(t, i); 
 function pinta() {
   const c = campos(); resalta('campo', [...c.values()].flat().map(rg));
   $('#pend').textContent = c.size ? `${c.size} ${c.size === 1 ? 'dato' : 'datos'} por llenar` : ''; $('#pend').hidden = !c.size;
-  const p = (ed.innerText.match(/[\p{L}\p{N}]+/gu) || []).length; let t = `${p} palabra${p === 1 ? '' : 's'}`;
+  const p = (ed.innerText.match(/[\p{L}\p{N}]+/gu) || []).length; let t = `✓ ${p} palabra${p === 1 ? '' : 's'}`;
   if (!movil) { hojas(); t += ` · ≈${hojas.n} pág.`; }
   $('#cuenta').textContent = t;
 }
@@ -87,8 +87,8 @@ const TABS = {
   Revisar: () => `<button data-a="rastrear" class="${doc.base ? 'on' : ''}">Control de cambios${doc.base ? ': sí' : ''}</button><button data-a="mostrar">Mostrar cambios</button><button data-a="cambioAnt" aria-label="Cambio anterior">◀</button><button data-a="cambioSig" aria-label="Cambio siguiente">▶</button><button data-a="aceptarTodo" class="si">Aceptar todo</button><button data-a="rechazarTodo" class="no">Rechazar todo</button><i class="sep"></i><button data-a="comentar">Comentar</button><button data-a="comentarios">Comentarios (${doc.com.length})</button><i class="sep"></i><button data-a="comparar">Comparar con archivo</button>`,
   Diseño: () => `<button data-a="pagina">Página y fuente</button><button data-a="vista">${movil ? 'Ver página' : 'Vista móvil'}</button><button data-a="zmenos">Zoom −</button><button data-a="zmas">Zoom +</button>`,
 };
-function cinta() { $('#tabs').innerHTML = Object.keys(TABS).map(t => `<button role="tab" data-t="${t}" aria-selected="${t === tab}">${t}</button>`).join(''); $('#cinta').innerHTML = TABS[tab](); pintaEstado(); }
-function pintaEstado() { if (tab !== 'Inicio') return; $('#cinta').querySelectorAll('[data-c]').forEach(b => { if (/bold|italic|underline|strike|script|justify|List/.test(b.dataset.c)) b.classList.toggle('on', document.queryCommandState(b.dataset.c)); }); const s = $('[data-s=estilo]'); let n = rango && rango.startContainer; while (n && n !== ed && !/^(P|H[1-3]|BLOCKQUOTE)$/.test(n.nodeName)) n = n.parentNode; if (s) s.value = n && n !== ed ? n.nodeName : 'P'; pintaLetra(); }
+function cinta() { $('#tabs').innerHTML = `<button class="arch" data-a="archivo">📁 Archivo</button>` + Object.keys(PEST).map(t => `<button data-t="${t}" class="p-${t}" ${tel() ? 'aria-haspopup="menu"' : `aria-pressed="${t === tab}"`}>${PEST[t]}${t}</button>`).join(''); $('#cinta').innerHTML = !tel() ? TABS[tab]() : cintaTel === 'Letras' ? `<button data-a="barraLetras" aria-label="Quitar letras">✕</button><i class="sep"></i>${TABS.Lenguas().split('<i class="sep"></i>').slice(1).join('<i class="sep"></i>')}` : `<button class="tec" data-a="deshacer" aria-label="Deshacer">↩</button><button class="tec" data-a="rehacer" aria-label="Rehacer">↪</button>` + TABS.Inicio(); pintaEstado(); }
+function pintaEstado() { if (!$('[data-s=estilo]')) return; $('#cinta').querySelectorAll('[data-c]').forEach(b => { if (/bold|italic|underline|strike|script|justify|List/.test(b.dataset.c)) b.classList.toggle('on', document.queryCommandState(b.dataset.c)); }); const s = $('[data-s=estilo]'); let n = rango && rango.startContainer; while (n && n !== ed && !/^(P|H[1-3]|BLOCKQUOTE)$/.test(n.nodeName)) n = n.parentNode; if (s) s.value = n && n !== ed ? n.nodeName : 'P'; pintaLetra(); }
 
 /* ---------- documentos ---------- */
 const nuevoDoc = (titulo, html, x = {}) => ({ id: 'd' + Date.now() + Math.random().toString(36).slice(2, 6), titulo, html, aj: { ...PRED, ...(x.aj || {}) }, com: x.com || [], base: x.base || null, exp: x.exp || '', mod: Date.now() });
@@ -266,17 +266,19 @@ const todos = ok => { const m = marcas(); if (!m.length) return resumen(); resue
 const enTabla = f => { const n = rango && (rango.startContainer.nodeType === 1 ? rango.startContainer : rango.startContainer.parentElement), c = n && ed.contains(n) && n.closest('td,th'); if (!c) return avisa('Poné el cursor dentro de una tabla'); opera(() => f(c)); };
 /* Antes de entregar una versión final, avisa si algo quedó pendiente. */
 function final(f) { const n = campos().size, m = marcas().length; if (!n && !m && !doc.com.length) return f(); const c = panel('Antes de exportar', `<p>Quedan pendientes:</p><ul>${n ? `<li>${n} dato(s) sin llenar</li>` : ''}${m ? `<li>${m} cambio(s) sin resolver; saldrán como aceptados</li>` : ''}${doc.com.length ? `<li>${doc.com.length} comentario(s); el Word los incluye</li>` : ''}</ul><button class="ppal">Exportar igual</button>`); c.querySelector('.ppal').onclick = f; }
-document.addEventListener('mousedown', e => { if (e.target.closest('#cinta button,#tabs button,#cambio button,#barra button')) e.preventDefault(); });
-document.addEventListener('click', e => { const t = e.target.closest('[data-t]'), c = e.target.closest('[data-c]'), a = e.target.closest('[data-a]'); if (t) { tab = t.dataset.t; cinta(); $('#cinta').scrollLeft = 0; } else if (c) cmd(c.dataset.c); else if (e.target.closest('#cinta [data-l]')) inserta(e.target.closest('[data-l]').dataset.l); else if (a) A[a.dataset.a](); else if (e.target.id === 'velo') cerrar(); });
+document.addEventListener('mousedown', e => { if (e.target.closest('#cinta button,#tabs button,#cambio button,#barra button,#menu button,.fab')) e.preventDefault(); });
+document.addEventListener('click', e => { const t = e.target.closest('[data-t]'), c = e.target.closest('[data-c]'), a = e.target.closest('[data-a]'), x = e.target.closest('#menu [data-e]'); if (e.target.id === 'menu' || e.target.closest('#menu') && (a || c || x)) cierraMenu(); if (t) { if (tel()) return menuDe(t.dataset.t); tab = t.dataset.t; cinta(); $('#cinta').scrollLeft = 0; } else if (x) { const [k, v] = x.dataset.e.split(':'); k === 'estilo' ? cmd('formatBlock', v) : k === 'color' ? cmd('foreColor', v) : letra(k === 'tam' ? 'fontSize' : 'fontFamily', k === 'tam' ? v + 'pt' : `'${v}'`); } else if (c) cmd(c.dataset.c); else if (e.target.closest('#cinta [data-l]')) inserta(e.target.closest('[data-l]').dataset.l); else if (a) A[a.dataset.a](); else if (e.target.id === 'velo') cerrar(); });
 $('#cinta').addEventListener('change', e => { const s = e.target.dataset.s, v = e.target.value; if (s === 'estilo') cmd('formatBlock', v); if (s === 'color') cmd('foreColor', v); if (s === 'tam' && v) letra('fontSize', v + 'pt'); if (s === 'fuente' && v) letra('fontFamily', `'${v}'`); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') return cerrar(); if (!(e.ctrlKey || e.metaKey)) return; const k = e.key.toLowerCase(), m = { z: e.shiftKey ? 'rehacer' : 'deshacer', y: 'rehacer', s: null, f: 'buscar', p: 'pdf' }; if (!(k in m)) return; if (/z|y/.test(k) && !ed.contains(document.activeElement)) return; e.preventDefault(); if (k === 's') guardar().then(() => avisa('Guardado')); else if (k === 'p') final(exportaPDF); else A[m[k]](); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { cierraMenu(); return cerrar(); } if (!(e.ctrlKey || e.metaKey)) return; const k = e.key.toLowerCase(), m = { z: e.shiftKey ? 'rehacer' : 'deshacer', y: 'rehacer', s: null, f: 'buscar', p: 'pdf' }; if (!(k in m)) return; if (/z|y/.test(k) && !ed.contains(document.activeElement)) return; e.preventDefault(); if (k === 's') guardar().then(() => avisa('Guardado')); else if (k === 'p') final(exportaPDF); else A[m[k]](); });
 /*FORMATO*/
+/*MENU*/
 /*DESPACHO*/
-addEventListener('resize', () => doc && aplica());
+addEventListener('resize', () => { if (!doc) return; if (tel() !== document.body.classList.contains('tel')) acomoda(); aplica(); });
 /* Botón atrás de Android: true si había algo que cerrar */
-window.wcAtras = () => { if (!$('#velo').hidden) { cerrar(); return true; } return false; };
+window.wcAtras = () => { if (!$('#menu').hidden) { cierraMenu(); return true; } if (!$('#velo').hidden) { cerrar(); return true; } return false; };
 
 (async () => {
+  document.body.classList.toggle('tel', tel()); if (tel()) { $('#mesa').prepend($('#cab')); $('#cab').after($('#cinta')); }
   document.execCommand('defaultParagraphSeparator', false, 'p');
   const c = await BD.da('_conf').catch(() => null); if (c) { perfil = c.perfil || {}; misCl = c.misCl || []; noHab = c.noHab || []; glos = c.glos || []; misMach = c.misMach || []; } await recarga();
   let d = c && c.ultimo && await BD.da(c.ultimo);
