@@ -1,6 +1,6 @@
 /* Modelo del documento: HTML del editor <-> bloques. Word y el comparador trabajan sobre bloques.
    bloque: {t:'p',estilo,align,sangria,lista:{tipo,nivel,id,f,ini} (f: formato del número; ini: primer número),clausula,cid,salto,tc,runs:[...]} | {t:'tabla',borde,tc,filas:[[{bloques}]]}
-   run: {x,b,i,u,s,tam,fuente,color,fondo,tc:'ins'|'del',cm,ref,link} | {img,w,h} | {nota:'texto de la nota al pie'}
+   run: {x,b,i,u,s,tam,fuente,color,fondo,tc:'ins'|'del',cm,ref,link} | {img,w,h,fig} (fig: datos para volver a editar la figura) | {nota:'texto de la nota al pie'}
    Bloques especiales sin texto: {linea} (línea horizontal) e {indice} (se arma con los títulos). */
 const Modelo = (() => {
   const ORD_U = ['PRIMERA','SEGUNDA','TERCERA','CUARTA','QUINTA','SEXTA','SÉPTIMA','OCTAVA','NOVENA'];
@@ -71,7 +71,7 @@ const Modelo = (() => {
       if (n.nodeName === 'BR') return pon({ x: '\n', ...f }, c);
       if (n.dataset.nota) return pon({ nota: n.dataset.nota, ...(f.tc ? { tc: f.tc } : {}), ...(f.cm ? { cm: f.cm } : {}) }, c);
       if (n.classList.contains('indice')) { cierra(); out.push({ t: 'p', estilo: 'normal', align: '', sangria: 0, runs: [], indice: true }); return; }
-      if (n.nodeName === 'IMG') { const s = n.getAttribute('src') || ''; if (/^data:image\//.test(s)) pon({ img: s, w: n.width || n.naturalWidth || 200, h: n.height || n.naturalHeight || 150 }, c); return; }
+      if (n.nodeName === 'IMG') { const s = n.getAttribute('src') || ''; if (/^data:image\//.test(s)) pon({ img: s, w: n.width || n.naturalWidth || 200, h: n.height || n.naturalHeight || 150, ...(n.dataset.fig && n.dataset.fig.length < 2e4 ? { fig: n.dataset.fig } : {}) }, c); return; }
       if (n.nodeName === 'TABLE') {
         cierra();
         const filas = [...n.rows].map(tr => [...tr.cells].map(td => ({ bloques: leer(td), th: td.nodeName === 'TH', cs: td.colSpan || 1, ...(hex(td.style.backgroundColor) ? { fondo: hex(td.style.backgroundColor) } : {}) })));
@@ -112,7 +112,7 @@ const Modelo = (() => {
   const texto = bs => bs.map(textoB).join('\n');
 
   function htmlRun(r) {
-    if (r.img) return `<img src="${esc(r.img)}" width="${Math.round(r.w)}" height="${Math.round(r.h)}">`;
+    if (r.img) return `<img src="${esc(r.img)}" width="${Math.round(r.w)}" height="${Math.round(r.h)}"${r.fig ? ` data-fig="${esc(r.fig)}"` : ''}>`;
     if (r.nota) { let h = `<sup class="nota" data-nota="${esc(r.nota)}" contenteditable="false"></sup>`; if (r.cm) h = `<span class="cm" data-cm="${esc(r.cm)}">${h}</span>`; return r.tc ? `<${r.tc}>${h}</${r.tc}>` : h; }
     let h = esc(r.x).replace(/\n/g, '<br>').replace(/ {2}/g, ' &nbsp;');
     const s = [];

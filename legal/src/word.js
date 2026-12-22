@@ -34,7 +34,7 @@ function hojas() {
   const u = B[B.length - 1], n = hojas.n = u ? pag(lineas(u, y0)[1] - 1) + 1 : 1; floats(n - 1);
   $('#hoja').style.minHeight = n * paso - G + 'px';
   const pie = i => a.sinPrim && !i ? '' : `<div class="pe" style="bottom:${m / 2 - 8}px">${esc(a.pie)}${a.numerar ? `<span>Página ${i + 1} de ${n}</span>` : ''}</div>`, cab = i => a.sinPrim && !i ? '' : `<div class="pe" style="top:${m / 2 - 8}px">${esc(a.encabezado)}</div>`;
-  capa.innerHTML = Array.from({ length: n }, (_, i) => `<div class="pag" style="top:${i * paso}px;height:${h}px">${a.marca ? `<div class="agua">${esc(a.marca)}</div>` : ''}${cab(i)}${pie(i)}</div>`).join('');
+  capa.innerHTML = Array.from({ length: n }, (_, i) => `<div class="pag" style="top:${i * paso}px;height:${h}px">${a.borde ? '<div class="orl"></div>' : ''}${a.marca ? `<div class="agua">${esc(a.marca)}</div>` : ''}${cab(i)}${pie(i)}</div>`).join('');
   // donde una tabla cruza de hoja, los márgenes se pintan por encima para tapar sus bordes
   fr.innerHTML = [...cruces].filter(([i]) => i < n - 1).map(([i, [y, bd]]) => `<div style="top:${y + 1}px;height:${i * paso + h - y - 1}px">${bd ? '<u class="s"></u>' : ''}${pie(i)}</div><div class="g" style="top:${i * paso + h}px;height:${G}px"></div><div style="top:${(i + 1) * paso}px;height:${m}px">${cab(i + 1)}${bd ? '<u></u>' : ''}</div>`).join('');
   mesa.scrollTop = sc;
