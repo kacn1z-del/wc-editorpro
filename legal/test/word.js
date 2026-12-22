@@ -9,7 +9,8 @@ const ok = (n, c, x = '') => { console.log((c ? '✓ ' : '✗ ') + n + (c ? '' :
   const pon = async h => { await p.evaluate(h => { const e = document.querySelector('#editor'); e.innerHTML = h; e.focus(); const s = getSelection(); s.selectAllChildren(e); s.collapseToStart(); e.dispatchEvent(new InputEvent('input', { bubbles: true })); }, h); await p.waitForTimeout(40); };
   const sel = async t => { await p.evaluate(t => { const w = document.createTreeWalker(document.querySelector('#editor'), 4); let n; while ((n = w.nextNode())) { const i = n.data.indexOf(t); if (i >= 0) { getSelection().setBaseAndExtent(n, i, n, i + t.length); return; } } throw new Error('no está: ' + t); }, t); await p.waitForTimeout(40); };
   const est = (q, k) => p.$eval('#editor ' + q, (e, k) => getComputedStyle(e)[k], k);
-  await p.click('#editor');
+  // estas pruebas escriben en minúscula: la mayúscula automática se prueba en paginas.js
+  await p.click('[data-t=Revisar]'); await p.click('#cinta [data-a=autocorreccion]'); await p.click('#ay'); await p.click('.pcab button'); await p.click('[data-t=Inicio]'); await p.click('#editor');
 
   await pon('<p>uno dos tres</p>'); await sel('dos'); await p.selectOption('[data-s=fuente]', 'Arial'); await p.selectOption('[data-s=tam]', '18');
   ok('fuente y tamaño a la selección', await est('[style*="18pt"]', 'fontSize') === '24px' && /Arial/.test(await H()) && (await T()).trim() === 'uno dos tres', await H());
@@ -39,7 +40,7 @@ const ok = (n, c, x = '') => { console.log((c ? '✓ ' : '✗ ') + n + (c ? '' :
 
   // hojas
   await pon(Array.from({ length: 60 }, (_, i) => `<p>Párrafo ${i + 1}. ${'Texto de relleno para llenar la hoja. '.repeat(4)}</p>`).join('') + '<p class="salto">Anexo</p>'); await p.waitForTimeout(400);
-  const hj = await p.evaluate(() => { const h = document.querySelector('#hoja').getBoundingClientRect(), pg = [...document.querySelectorAll('.pag')].map(x => x.getBoundingClientRect()), k = h.width / 816, m = 96 * k; const fuera = [...document.querySelector('#editor').children].filter(e => { const r = e.getBoundingClientRect(); return !pg.some(q => r.top >= q.top + m - 2 && r.bottom <= q.bottom - m + 2); }).length, an = [...document.querySelector('#editor').children].pop().getBoundingClientRect(), u = pg[pg.length - 1]; return { n: pg.length, fuera, anexo: Math.abs(an.top - u.top - m) < 2, info: document.querySelector('#cuenta').textContent, num: document.querySelectorAll('.pag')[1].innerText }; });
+  const hj = await p.evaluate(() => { const h = document.querySelector('#hoja').getBoundingClientRect(), pg = [...document.querySelectorAll('.pag')].map(x => x.getBoundingClientRect()), k = h.width / 816, m = 96 * k; const r = document.createRange(); r.selectNodeContents(document.querySelector('#editor')); const fuera = [...r.getClientRects()].filter(r => r.height && r.height < 60 && !pg.some(q => r.top >= q.top + m - 3 && r.bottom <= q.bottom - m + 3)).length, an = [...document.querySelector('#editor').children].pop().getBoundingClientRect(), u = pg[pg.length - 1]; return { n: pg.length, fuera, anexo: Math.abs(an.top - u.top - m) < 2, info: document.querySelector('#cuenta').textContent, num: document.querySelectorAll('.pag')[1].innerText }; });
   ok('hojas separadas, sin texto en los márgenes', hj.n > 3 && hj.fuera === 0 && hj.anexo && hj.info.includes(`${hj.n} pág`) && /Página 2 de/.test(hj.num), hj); await p.screenshot({ path: SAL + '/10-hojas.png' });
   const pdf = (await p.pdf({ preferCSSPageSize: true })).toString('latin1').match(/\/Type\s*\/Page\b/g).length; ok('mismas hojas en el PDF (±1)', Math.abs(pdf - hj.n) <= 1, [pdf, hj.n]); ok('las hojas no quedan en el documento', !/pag|margin-top/.test(await H()));
 

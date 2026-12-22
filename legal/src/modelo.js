@@ -1,5 +1,5 @@
 /* Modelo del documento: HTML del editor <-> bloques. Word y el comparador trabajan sobre bloques.
-   bloque: {t:'p',estilo,align,sangria,lista:{tipo,nivel,id},clausula,cid,salto,tc,runs:[...]} | {t:'tabla',borde,tc,filas:[[{bloques}]]}
+   bloque: {t:'p',estilo,align,sangria,lista:{tipo,nivel,id,f,ini} (f: formato del número; ini: primer número),clausula,cid,salto,tc,runs:[...]} | {t:'tabla',borde,tc,filas:[[{bloques}]]}
    run: {x,b,i,u,s,tam,fuente,color,fondo,tc:'ins'|'del',cm,ref,link} | {img,w,h} | {nota:'texto de la nota al pie'}
    Bloques especiales sin texto: {linea} (línea horizontal) e {indice} (se arma con los títulos). */
 const Modelo = (() => {
@@ -49,7 +49,7 @@ const Modelo = (() => {
     if (/underline/.test(d)) g.u = true;
     if (/line-through/.test(d)) g.s = true;
     if (s.fontSize) g.tam = pt(s.fontSize) || g.tam;
-    if (s.fontFamily) g.fuente = s.fontFamily.split(',')[0].replace(/["']/g, '').trim();
+    if (s.fontFamily && !/var\(/.test(s.fontFamily)) g.fuente = s.fontFamily.split(',')[0].replace(/["']/g, '').trim();
     if (s.color) g.color = hex(s.color) || g.color;
     if (s.backgroundColor && !BLOQUE.test(n)) g.fondo = hex(s.backgroundColor) || undefined;
     return g;
@@ -86,7 +86,7 @@ const Modelo = (() => {
       cierra();
       if (n.nodeName === 'HR') { out.push({ t: 'p', estilo: 'normal', align: '', sangria: 0, runs: [], linea: true }); return; }
       const h = { ...c, salto: false };
-      if (n.nodeName === 'UL' || n.nodeName === 'OL') { h.lista = { tipo: n.nodeName.toLowerCase(), nivel: c.lista ? c.lista.nivel + 1 : 0, id: c.lista && c.lista.tipo === n.nodeName.toLowerCase() ? c.lista.id : ++listaId }; }
+      if (n.nodeName === 'UL' || n.nodeName === 'OL') { h.lista = { tipo: n.nodeName.toLowerCase(), nivel: c.lista ? c.lista.nivel + 1 : 0, id: c.lista && c.lista.tipo === n.nodeName.toLowerCase() ? c.lista.id : ++listaId }; const f = (/(?:^| )n-(1p|ap|[aAiIm])(?: |$)/.exec(n.className) || [])[1] || (n.nodeName === 'OL' && /^[aAiI]$/.test(n.getAttribute('type') || '') ? n.getAttribute('type') : '') || (c.lista && c.lista.f === 'm' && n.nodeName === 'OL' ? 'm' : ''); if (f) h.lista.f = f; if (n.nodeName === 'OL' && n.start > 1 && n.start < 1000) h.lista.ini = n.start; }
       if (ESTILO[n.nodeName]) h.estilo = ESTILO[n.nodeName];
       const a = n.style.textAlign || n.getAttribute('align'); if (a) h.align = a === 'start' ? 'left' : a;
       espacio(n.style, h); if (n.style.marginLeft) h.sangria = Math.max(0, Math.round((pt(n.style.marginLeft) || 0) / 36));
@@ -155,8 +155,8 @@ const Modelo = (() => {
     for (const b of bs) {
       if (b.t === 'p' && b.lista) {
         const L = b.lista;
-        if (pila.length && pila.length === L.nivel + 1 && (pila[L.nivel].tipo !== L.tipo || pila[L.nivel].id !== L.id)) baja(L.nivel);
-        baja(L.nivel + 1); while (pila.length <= L.nivel) { h += `<${L.tipo}>`; pila.push(L); }
+        if (pila.length && pila.length > L.nivel && (pila[L.nivel].tipo !== L.tipo || pila[L.nivel].id !== L.id)) baja(L.nivel);
+        baja(L.nivel + 1); while (pila.length <= L.nivel) { h += `<${L.tipo}${L.f ? ` class="n-${L.f}"` : ''}${L.ini > 1 ? ` start="${+L.ini}" style="--ini:${L.ini - 1}"` : ''}>`; pila.push(L); }
         h += htmlP(b, 'li'); continue;
       }
       baja(0);

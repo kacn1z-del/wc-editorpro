@@ -51,6 +51,7 @@ async function restaurar(t) {
       for (const k of ['nombre', 'cedula', 'carne', 'correo']) if (!perfil[k] && x.perfil && S(x.perfil[k])) perfil[k] = x.perfil[k];
       const une = (a, b, ok) => { const v = new Set(a.map(q => JSON.stringify(q))); for (const q of Array.isArray(b) ? b : []) if (q && ok(q) && !v.has(JSON.stringify(q))) a.push(q); };
       une(misCl, x.misCl, q => S(q[0]) && S(q[1])); une(noHab, x.noHab, q => /^\d{4}-\d\d-\d\d$/.test(q.de) && (!q.a || /^\d{4}-\d\d-\d\d$/.test(q.a))); une(glos, x.glos, q => S(q.es) && S(q.t) && S(q.v) && LENGUAS.includes(q.l));
+      if (x.auto && Array.isArray(x.auto.l)) for (const q of x.auto.l) if (Array.isArray(q) && S(q[0]) && S(q[1]) && !auto.l.some(y => y[0] === q[0])) auto.l.push([q[0], q[1]]);
       const v = new Set(misMach.map(q => q.n + q.x)); for (const q of Array.isArray(x.misMach) ? x.misMach : []) if (q && S(q.n) && S(q.x)) { const h = Modelo.limpiar(q.x); if (!v.has(q.n + h)) misMach.push({ n: q.n, x: h, aj: ajuste(q.aj) }); }
     } else if (x.id.startsWith('_exp')) { if (!y && S(x.n)) { const o = { id: x.id, arch: !!x.arch }; for (const k of ['n', 'ced', 'con', 'conced', 'num', 'juz', 'tipo', 'tel', 'nota']) o[k] = S(x[k]); o.rol = ROLES.some(q => q[0] === x.rol) ? x.rol : ''; await BD.pon(o); n++; } }
     else if (x.id.startsWith('_plz')) { if (!y && S(x.t) && /^\d{4}-\d\d-\d\d$/.test(x.f)) { await BD.pon({ id: x.id, t: x.t, f: x.f, exp: idOk(x.exp), ok: !!x.ok }); n++; } }
@@ -62,7 +63,7 @@ async function restaurar(t) {
   }
   await conf(); await recarga(); return n;
 }
-function ajuste(a) { a = a || {}; const o = { ...PRED }, num = (k, m, M) => { if (+a[k] >= m && +a[k] <= M) o[k] = +a[k]; }; if (Object.hasOwn(Docx.PAPEL, a.papel)) o.papel = a.papel; num('margen', 0, 4); num('tam', 6, 72); num('interlineado', .8, 4); if (typeof a.fuente === 'string' && /^[\p{L}\d ,-]{1,60}$/u.test(a.fuente)) o.fuente = a.fuente; for (const k of ['encabezado', 'pie']) if (typeof a[k] === 'string') o[k] = a[k]; if (typeof a.marca === 'string') o.marca = a.marca.slice(0, 40); o.horiz = a.horiz === true; o.numerar = a.numerar !== false; return o; }
+function ajuste(a) { a = a || {}; const o = { ...PRED }, num = (k, m, M) => { if (+a[k] >= m && +a[k] <= M) o[k] = +a[k]; }; if (Object.hasOwn(Docx.PAPEL, a.papel)) o.papel = a.papel; num('margen', 0, 4); num('tam', 6, 72); num('interlineado', .8, 4); if (typeof a.fuente === 'string' && /^[\p{L}\d ,-]{1,60}$/u.test(a.fuente)) o.fuente = a.fuente; for (const k of ['encabezado', 'pie']) if (typeof a[k] === 'string') o[k] = a[k]; if (typeof a.marca === 'string') o.marca = a.marca.slice(0, 40); o.horiz = a.horiz === true; o.sinPrim = a.sinPrim === true; for (const k of ['h1', 'h2', 'h3']) { const e = a.est && a.est[k]; if (!e || !(+e.tam >= 6 && +e.tam <= 96) || !(+e.an >= 0 && +e.an <= 200) || !(+e.de >= 0 && +e.de <= 200)) continue; const x = { tam: +e.tam, align: /^(center|right|justify)$/.test(e.align) ? e.align : '', b: !!e.b, i: !!e.i, an: +e.an, de: +e.de }; if (e.may) x.may = true; if (/^[0-9a-f]{6}$/i.test(e.color)) x.color = e.color; if (typeof e.fuente === 'string' && /^[\p{L}\d ,-]{1,60}$/u.test(e.fuente)) x.fuente = e.fuente; (o.est = o.est || {})[k] = x; } o.numerar = a.numerar !== false; return o; }
 
 Object.assign(A, {
   casos: async () => {

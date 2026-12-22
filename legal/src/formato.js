@@ -1,4 +1,4 @@
-/* ---------- formato como en Word: fuente, párrafo, listas automáticas, tabulador y hojas ----------
+/* ---------- formato como en Word: fuente, párrafo, listas automáticas y tabulador ----------
    Se inserta dentro de app.js. */
 const FUENTES = ['Times New Roman', 'Arial', 'Calibri', 'Cambria', 'Garamond', 'Georgia', 'Book Antiqua', 'Courier New', 'Verdana'];
 const esBloque = n => /^(P|H[1-3]|LI|BLOCKQUOTE)$/.test(n.nodeName);
@@ -91,27 +91,6 @@ function parrafo() {
   restaura(); const l = bloquesSel(), g = rango; if (!l.length) return avisa('Poné el cursor en un párrafo'); const b = l[0], s = b.style, pt = v => v ? Modelo.pt(v) : '', pr = parseFloat(pt(s.textIndent)) || 0;
   const c = panel('Párrafo', '<p class="nota">Se aplica al párrafo del cursor o a los que tengás seleccionados.</p><div class="dos">' + lista('ql', 'Interlineado', [['', 'El del documento'], [1, 'Sencillo'], [1.15, '1,15'], [1.5, '1,5'], [2, 'Doble'], [2.5, '2,5'], [3, 'Triple']].concat([1, 1.15, 1.5, 2, 2.5, 3, 0].includes(+s.getPropertyValue('--il')) ? [] : [[+s.getPropertyValue('--il'), s.getPropertyValue('--il')]]), +s.getPropertyValue('--il') || '') + lista('qp', 'Primera línea', [['', 'Normal'], [36, 'Con sangría'], [-36, 'Francesa']], pr > 0 ? 36 : pr < 0 ? -36 : '') + campo('qa', 'Espacio antes (pt)', pt(s.marginTop), 'type="number" min="0" max="72" inputmode="numeric" placeholder="normal"') + campo('qd', 'Espacio después (pt)', pt(s.marginBottom), 'type="number" min="0" max="72" inputmode="numeric" placeholder="normal"') + '</div><button class="ppal">Aplicar</button>');
   c.querySelector('.ppal').onclick = () => { const il = val('ql'), p = val('qp'), n = i => { const v = val(i); return v === '' ? '' : Math.min(72, Math.max(0, +v || 0)) + 'pt'; }, an = n('qa'), de = n('qd'); cerrar(); rango = g; restaura(true); enParrafos(x => { il ? x.style.setProperty('--il', il) : x.style.removeProperty('--il'); x.style.textIndent = p ? p + 'pt' : ''; x.style.marginTop = an; x.style.marginBottom = de; if (+p < 0 && !(parseFloat(x.style.marginLeft) > 0)) x.style.marginLeft = '48px'; if (!x.getAttribute('style')) x.removeAttribute('style'); }); };
-}
-
-/* ---------- hojas separadas, con encabezado, pie y número ----------
-   No cambia el documento: corre los párrafos con una hoja de estilo aparte. */
-function hojas() {
-  let st = $('#saltos'), capa = $('#capa'); if (!st) { st = document.createElement('style'); st.id = 'saltos'; document.head.append(st); capa = document.createElement('div'); capa.id = 'capa'; capa.setAttribute('aria-hidden', 'true'); $('#hoja').prepend(capa); }
-  if (movil) { st.textContent = ''; capa.innerHTML = ''; hojas.n = 0; $('#hoja').style.minHeight = ''; return; }
-  const a = doc.aj, [w, h] = Docx.medidas(a).map(x => x * 96), m = a.margen * 96, G = 18, paso = h + G, mesa = $('#mesa'), sc = mesa.scrollTop; st.textContent = '';
-  const h0 = $('#hoja').getBoundingClientRect(), k = h0.width / w, nota = $('#notas'), B = [...ed.children, ...(nota.firstChild ? [nota] : [])].map(e => { const r = e.getBoundingClientRect(); return [(r.top - h0.top) / k, (r.bottom - h0.top) / k, e]; }), reglas = []; let corre = 0, antes = m;
-  B.forEach(([t, b, e], i) => {
-    const alto = b - t; let y = t + corre, p = Math.floor(y / paso), meta = null; const fin = q => q * paso + h - m, ini = q => q * paso + m;
-    if (y < ini(p) - 1) meta = ini(p);
-    if (e.classList.contains('salto') && i) { const q = Math.floor(Math.max(0, antes - 1) / paso); meta = ini(q + 1); }
-    else { const y1 = meta == null ? y : meta, sig = /^H[1-3]$/.test(e.nodeName) && B[i + 1] ? Math.min(48, B[i + 1][1] - B[i + 1][0]) + 12 : 0; p = Math.floor(y1 / paso); if (y1 + alto + sig > fin(p) + 1 && y1 > ini(p) + 1 && (alto + sig <= h - 2 * m || y1 > fin(p) - 20)) meta = ini(p + 1); }
-    if (meta != null) { reglas.push(`${e === nota ? '#notas' : `#editor>:nth-child(${i + 1})`}{margin-top:${(meta - antes).toFixed(1)}px!important}`); corre += meta - y; y = meta; }
-    antes = y + alto;
-  });
-  const n = hojas.n = Math.max(1, Math.floor(Math.max(0, antes - 1) / paso) + 1);
-  st.textContent = `@media screen{${reglas.join('')}}`; $('#hoja').style.minHeight = n * paso - G + 'px';
-  capa.innerHTML = Array.from({ length: n }, (_, i) => `<div class="pag" style="top:${i * paso}px;height:${h}px">${a.marca ? `<div class="agua">${esc(a.marca)}</div>` : ''}<div class="pe" style="top:${m / 2 - 8}px">${esc(a.encabezado)}</div><div class="pe" style="bottom:${m / 2 - 8}px">${esc(a.pie)}${a.numerar ? `<span>Página ${i + 1} de ${n}</span>` : ''}</div></div>`).join('');
-  mesa.scrollTop = sc;
 }
 
 /* ---------- teclado del teléfono ----------
