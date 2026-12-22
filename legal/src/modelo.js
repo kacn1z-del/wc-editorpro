@@ -1,0 +1,167 @@
+/* Modelo del documento: HTML del editor <-> bloques. Word y el comparador trabajan sobre bloques.
+   bloque: {t:'p',estilo,align,sangria,lista:{tipo,nivel,id},clausula,cid,salto,tc,runs:[...]} | {t:'tabla',borde,tc,filas:[[{bloques}]]}
+   run: {x,b,i,u,s,tam,fuente,color,fondo,tc:'ins'|'del',cm,ref} | {img,w,h} */
+const Modelo = (() => {
+  const ORD_U = ['PRIMERA','SEGUNDA','TERCERA','CUARTA','QUINTA','SEXTA','SÉPTIMA','OCTAVA','NOVENA'];
+  const ORD_D = ['','DÉCIMA','VIGÉSIMA','TRIGÉSIMA','CUADRAGÉSIMA','QUINCUAGÉSIMA','SEXAGÉSIMA','SEPTUAGÉSIMA','OCTOGÉSIMA','NONAGÉSIMA'];
+  const ordinal = n => n < 10 ? ORD_U[n - 1] : n > 99 ? 'CLÁUSULA ' + n : ORD_D[Math.floor(n / 10)] + (n % 10 ? ' ' + ORD_U[n % 10 - 1] : '');
+  const masc = s => s.replace(/A(?= |$)/g, 'O');
+  const ORDINALES = Array.from({ length: 99 }, (_, i) => ordinal(i + 1)).flatMap(o => [o, masc(o)]).sort((a, b) => b.length - a.length);
+  const RE_CL = new RegExp('^\\s*(' + ORDINALES.join('|') + ')(?=\\s*[.:\\-–])');
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const BLOQUE = /^(P|DIV|H[1-6]|LI|UL|OL|BLOCKQUOTE|TABLE|PRE|SECTION|ARTICLE|HEADER|FOOTER|HR)$/;
+  const ESTILO = { H1: 'h1', H2: 'h2', H3: 'h3', H4: 'h3', H5: 'h3', H6: 'h3', BLOCKQUOTE: 'cita' };
+  const TAM = { 1: 8, 2: 10, 3: 12, 4: 14, 5: 18, 6: 24, 7: 36 };
+
+  function hex(c) {
+    if (!c || c === 'transparent' || c === 'inherit' || /^rgba\(.*,\s*0\)$/.test(c)) return null;
+    let m = c.match(/^#([0-9a-f]{6})$/i); if (m) return m[1].toLowerCase();
+    m = c.match(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/i); if (m) return (m[1] + m[1] + m[2] + m[2] + m[3] + m[3]).toLowerCase();
+    m = c.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)/); if (m) return [1, 2, 3].map(i => (+m[i]).toString(16).padStart(2, '0')).join('');
+    return null;
+  }
+  const pt = v => { const m = /^([\d.]+)(pt|px)$/.exec(v || ''); return m ? Math.round((m[2] === 'px' ? m[1] * .75 : +m[1]) * 2) / 2 : null; };
+
+  function formato(el, f) {
+    const g = { ...f }, s = el.style || {}, n = el.nodeName;
+    if (n === 'B' || n === 'STRONG') g.b = true;
+    if (n === 'I' || n === 'EM') g.i = true;
+    if (n === 'U') g.u = true;
+    if (n === 'S' || n === 'STRIKE') g.s = true;
+    if (n === 'INS') g.tc = 'ins';
+    if (n === 'DEL') g.tc = 'del';
+    if (n === 'FONT') { if (el.color) g.color = hex(el.color); if (el.face) g.fuente = el.face; if (el.size) g.tam = TAM[el.size]; }
+    if (el.dataset && el.dataset.cm) g.cm = el.dataset.cm;
+    if (el.dataset && el.dataset.ref) g.ref = el.dataset.ref;
+    if (s.fontWeight) g.b = s.fontWeight === 'bold' || +s.fontWeight >= 600 || undefined;
+    if (s.fontStyle) g.i = s.fontStyle === 'italic' || undefined;
+    const d = s.textDecorationLine || s.textDecoration || '';
+    if (/underline/.test(d)) g.u = true;
+    if (/line-through/.test(d)) g.s = true;
+    if (s.fontSize) g.tam = pt(s.fontSize) || g.tam;
+    if (s.fontFamily) g.fuente = s.fontFamily.split(',')[0].replace(/["']/g, '').trim();
+    if (s.color) g.color = hex(s.color) || g.color;
+    if (s.backgroundColor && !BLOQUE.test(n)) g.fondo = hex(s.backgroundColor) || undefined;
+    return g;
+  }
+
+  function leer(raiz) {
+    const out = []; let cur = null, listaId = 0;
+    const cierra = () => { if (cur) { limpiaFin(cur); out.push(cur); cur = null; } };
+    const limpiaFin = p => { const r = p.runs, u = r[r.length - 1]; if (u && u.x === '\n') r.pop(); };
+    const nuevo = c => ({ t: 'p', estilo: c.estilo || 'normal', align: c.align || '', sangria: c.sangria || 0, runs: [], ...(c.lista ? { lista: c.lista } : {}), ...(c.salto ? { salto: true } : {}), ...(c.clausula ? { clausula: true, cid: c.cid } : {}), ...(c.tc ? { tc: c.tc } : {}) });
+    const pon = (r, c) => { if (!cur) cur = nuevo(c); const u = cur.runs[cur.runs.length - 1]; if (u && r.x != null && u.x != null && mismo(u, r)) u.x += r.x; else cur.runs.push(r); };
+    const camina = (n, f, c) => {
+      if (n.nodeType === 3) {
+        const x = n.data.replace(/[\t\r\n ]+/g, ' ').replace(/\u200b/g, '');
+        if (!x || (x === ' ' && !cur)) return;
+        return pon({ x, ...f }, c);
+      }
+      if (n.nodeType !== 1 || /^(SCRIPT|STYLE|TEMPLATE)$/.test(n.nodeName)) return;
+      if (n.nodeName === 'BR') return pon({ x: '\n', ...f }, c);
+      if (n.nodeName === 'IMG') { const s = n.getAttribute('src') || ''; if (/^data:image\//.test(s)) pon({ img: s, w: n.width || n.naturalWidth || 200, h: n.height || n.naturalHeight || 150 }, c); return; }
+      if (n.nodeName === 'TABLE') {
+        cierra();
+        const filas = [...n.rows].map(tr => [...tr.cells].map(td => ({ bloques: leer(td), th: td.nodeName === 'TH', cs: td.colSpan || 1 })));
+        out.push({ t: 'tabla', borde: !n.classList.contains('sin-borde'), filas, ...(n.dataset.tc ? { tc: n.dataset.tc } : {}) });
+        return;
+      }
+      const g = formato(n, f);
+      if (!BLOQUE.test(n.nodeName)) return n.childNodes.forEach(k => camina(k, g, c));
+      cierra();
+      if (n.nodeName === 'HR') { out.push({ t: 'p', estilo: 'normal', align: '', sangria: 0, runs: [], linea: true }); return; }
+      const h = { ...c, salto: false };
+      if (n.nodeName === 'UL' || n.nodeName === 'OL') { h.lista = { tipo: n.nodeName.toLowerCase(), nivel: c.lista ? c.lista.nivel + 1 : 0, id: c.lista && c.lista.tipo === n.nodeName.toLowerCase() ? c.lista.id : ++listaId }; }
+      if (ESTILO[n.nodeName]) h.estilo = ESTILO[n.nodeName];
+      const a = n.style.textAlign || n.getAttribute('align'); if (a) h.align = a === 'start' ? 'left' : a;
+      if (n.style.marginLeft) h.sangria = Math.max(0, Math.round((parseFloat(n.style.marginLeft) || 0) / 40));
+      else if (n.nodeName === 'BLOCKQUOTE' && /none|0/.test(n.style.border || '')) { h.sangria = (c.sangria || 0) + 1; h.estilo = c.estilo; }
+      if (n.classList.contains('salto')) h.salto = true;
+      if (n.classList.contains('clausula')) { h.clausula = true; h.cid = n.dataset.cid; }
+      if (n.dataset.tc) h.tc = n.dataset.tc;
+      const antes = out.length;
+      if (!/^(UL|OL)$/.test(n.nodeName) && ![...n.children].some(k => BLOQUE.test(k.nodeName))) cur = nuevo(h);
+      n.childNodes.forEach(k => camina(k, g, h));
+      cierra();
+      if (h.salto && out[antes]) out[antes].salto = true;
+    };
+    raiz.childNodes.forEach(k => camina(k, {}, {}));
+    cierra();
+    return out;
+  }
+
+  const CL = ['b', 'i', 'u', 's', 'tam', 'fuente', 'color', 'fondo', 'tc', 'cm', 'ref'];
+  const mismo = (a, b) => CL.every(k => (a[k] || '') === (b[k] || ''));
+  const textoB = b => b.t === 'p' ? b.runs.map(r => r.x || (r.img ? '\ufffc' : '')).join('') : b.filas.map(f => f.map(c => c.bloques.map(textoB).join('\n')).join('\t')).join('\n');
+  const texto = bs => bs.map(textoB).join('\n');
+
+  function htmlRun(r) {
+    if (r.img) return `<img src="${esc(r.img)}" width="${Math.round(r.w)}" height="${Math.round(r.h)}">`;
+    let h = esc(r.x).replace(/\n/g, '<br>').replace(/ {2}/g, ' &nbsp;');
+    const s = [];
+    if (r.tam) s.push(`font-size:${r.tam}pt`); if (r.fuente) s.push(`font-family:'${r.fuente.replace(/[^\w \-áéíóúñ]/gi, '')}'`);
+    if (r.color) s.push('color:#' + r.color); if (r.fondo) s.push('background-color:#' + r.fondo);
+    if (r.s) h = `<s>${h}</s>`; if (r.u) h = `<u>${h}</u>`; if (r.i) h = `<i>${h}</i>`; if (r.b) h = `<b>${h}</b>`;
+    if (s.length) h = `<span style="${s.join(';')}">${h}</span>`;
+    if (r.ref) h = `<span class="ref" data-ref="${esc(r.ref)}">${h}</span>`;
+    if (r.cm) h = `<span class="cm" data-cm="${esc(r.cm)}">${h}</span>`;
+    if (r.tc) h = r.tc === 'ins' ? `<ins>${h}</ins>` : `<del>${h}</del>`;
+    return h;
+  }
+  const nid = () => 'c' + Math.random().toString(36).slice(2, 9);
+  function htmlP(b, tag) {
+    const st = []; if (b.align) st.push('text-align:' + b.align); if (b.sangria) st.push(`margin-left:${b.sangria * 40}px`);
+    let runs = b.runs, cl = [], pre = '';
+    // la etiqueta se busca en el texto vigente (sin lo eliminado)
+    const vig = b.tc === 'del' ? runs : runs.filter(r => r.tc !== 'del'), m = b.estilo === 'normal' && !b.lista && RE_CL.exec(vig.map(r => r.x || '').join(''));
+    if (m) {
+      cl.push('clausula');
+      const k = runs.indexOf(vig[0]), r = vig[0];
+      if (r.x && r.x.length >= m[0].length) { // etiqueta entera en un solo tramo
+        const t = `<b class="cl-n">${m[1]}</b>`;
+        pre = runs.slice(0, k).map(htmlRun).join('') + (r.tc ? `<${r.tc}>${t}</${r.tc}>` : t);
+        runs = [...(r.x.length > m[0].length ? [{ ...r, x: r.x.slice(m[0].length) }] : []), ...runs.slice(k + 1)];
+      }
+    } else if (b.clausula) cl.push('clausula');
+    if (b.salto) cl.push('salto');
+    const at = (cl.length ? ` class="${cl.join(' ')}"` : '') + (cl.includes('clausula') ? ` data-cid="${b.cid || nid()}"` : '') + (st.length ? ` style="${st.join(';')}"` : '') + (b.tc ? ` data-tc="${b.tc}"` : '');
+    // une ins/del contiguos en un solo cambio
+    const cuerpo = (pre + runs.map(htmlRun).join('')).replace(/<\/ins><ins>|<\/del><del>/g, '');
+    return `<${tag}${at}>${cuerpo || '<br>'}</${tag}>`;
+  }
+  const TAG = { normal: 'p', h1: 'h1', h2: 'h2', h3: 'h3', cita: 'blockquote' };
+  function html(bs) {
+    let h = ''; const pila = [];
+    const baja = n => { while (pila.length > n) h += `</${pila.pop().tipo}>`; };
+    for (const b of bs) {
+      if (b.t === 'p' && b.lista) {
+        const L = b.lista;
+        if (pila.length && pila.length === L.nivel + 1 && (pila[L.nivel].tipo !== L.tipo || pila[L.nivel].id !== L.id)) baja(L.nivel);
+        baja(L.nivel + 1); while (pila.length <= L.nivel) { h += `<${L.tipo}>`; pila.push(L); }
+        h += htmlP(b, 'li'); continue;
+      }
+      baja(0);
+      if (b.t === 'p') h += b.linea ? '<hr>' : htmlP(b, TAG[b.estilo] || 'p');
+      else h += `<table${b.borde ? '' : ' class="sin-borde"'}${b.tc ? ` data-tc="${b.tc}"` : ''}><tbody>` + b.filas.map(f => '<tr>' + f.map(c => { const t = c.th ? 'th' : 'td'; return `<${t}${c.cs > 1 ? ` colspan="${c.cs}"` : ''}>${html(c.bloques) || '<p><br></p>'}</${t}>`; }).join('') + '</tr>').join('') + '</tbody></table>';
+    }
+    baja(0); return h;
+  }
+  const deHTML = h => { const d = new DOMParser().parseFromString(h, 'text/html'); return leer(d.body); };
+  // Pasar por el modelo elimina scripts, manejadores y enlaces remotos
+  const limpiar = h => html(deHTML(h));
+
+  /* vista 'aceptada' o 'rechazada' de bloques con cambios marcados */
+  function resolver(bs, aceptar) {
+    const quita = aceptar ? 'del' : 'ins', out = [];
+    for (const b of bs) {
+      if (b.tc === quita) continue;
+      const c = { ...b }; delete c.tc;
+      if (b.t === 'p') { c.runs = []; for (const r of b.runs) { if (r.tc === quita) continue; const q = { ...r }; delete q.tc; const u = c.runs[c.runs.length - 1]; if (u && u.x != null && q.x != null && mismo(u, q)) u.x += q.x; else c.runs.push(q); } }
+      else c.filas = b.filas.map(f => f.map(x => ({ ...x, bloques: resolver(x.bloques, aceptar) })));
+      out.push(c);
+    }
+    return out;
+  }
+  return { leer, html, deHTML, limpiar, texto, textoB, resolver, ordinal, masc, RE_CL, esc, nid, mismo };
+})();
+if (typeof module !== 'undefined') module.exports = Modelo;

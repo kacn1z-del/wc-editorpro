@@ -1,11 +1,13 @@
 {
-  "name": "wc-editorpro",
+  "name": "wc-legal",
   "version": "1.0.0",
-  "description": "Editor de texto multilingüe",
+  "description": "Editor de documentos para abogados en Costa Rica",
   "main": "main.js",
   "scripts": {
+    "build": "node legal/build.js",
+    "test": "node legal/build.js && node legal/test/prueba.js",
     "start": "electron .",
-    "package-win": "electron-packager . wc-editorpro --platform=win32 --arch=x64 --out=dist --overwrite --icon=icon.ico"
+    "package-win": "electron-packager . wc-legal --platform=win32 --arch=x64 --out=dist --overwrite --icon=icon.ico"
   },
   "dependencies": {},
   "devDependencies": {
