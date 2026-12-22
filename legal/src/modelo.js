@@ -20,7 +20,13 @@ const Modelo = (() => {
     m = c.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)/); if (m) return [1, 2, 3].map(i => (+m[i]).toString(16).padStart(2, '0')).join('');
     return null;
   }
-  const pt = v => { const m = /^([\d.]+)(pt|px)$/.exec(v || ''); return m ? Math.round((m[2] === 'px' ? m[1] * .75 : +m[1]) * 2) / 2 : null; };
+  const UN = { px: .75, pt: 1, in: 72, cm: 28.3465, mm: 2.83465 }, pt = v => { const m = /^(-?[\d.]+)(pt|px|in|cm|mm)$/.exec(v || ''); return m ? Math.round(m[1] * UN[m[2]] * 2) / 2 : v === '0' ? 0 : null; };
+  /* Espaciado del párrafo: il = interlineado, an/de = espacio antes/después (pt), prim = primera línea (pt) */
+  const ESP = ['il', 'an', 'de', 'prim'];
+  function espacio(s, h) {
+    const l = s.getPropertyValue('--il') || (/%$/.test(s.lineHeight) ? parseFloat(s.lineHeight) / 100 : /^[\d.]+$/.test(s.lineHeight) ? s.lineHeight : ''), a = pt(s.marginTop), d = pt(s.marginBottom), p = pt(s.textIndent);
+    if (+l >= .5 && +l <= 6) h.il = Math.round(l * 100) / 100; if (a >= 0 && a !== null && a <= 200) h.an = a; if (d >= 0 && d !== null && d <= 200) h.de = d; if (p && Math.abs(p) <= 200) h.prim = p;
+  }
 
   function formato(el, f) {
     const g = { ...f }, s = el.style || {}, n = el.nodeName;
@@ -28,6 +34,7 @@ const Modelo = (() => {
     if (n === 'I' || n === 'EM') g.i = true;
     if (n === 'U') g.u = true;
     if (n === 'S' || n === 'STRIKE') g.s = true;
+    if (n === 'SUP') g.va = 'sup'; if (n === 'SUB') g.va = 'sub'; if (/^(super|sub)$/.test(s.verticalAlign)) g.va = s.verticalAlign.slice(0, 3);
     if (n === 'INS') g.tc = 'ins';
     if (n === 'DEL') g.tc = 'del';
     if (n === 'FONT') { if (el.color) g.color = hex(el.color); if (el.face) g.fuente = el.face; if (el.size) g.tam = TAM[el.size]; }
@@ -49,7 +56,7 @@ const Modelo = (() => {
     const out = []; let cur = null, listaId = 0;
     const cierra = () => { if (cur) { limpiaFin(cur); out.push(cur); cur = null; } };
     const limpiaFin = p => { const r = p.runs, u = r[r.length - 1]; if (u && u.x === '\n') r.pop(); };
-    const nuevo = c => ({ t: 'p', estilo: c.estilo || 'normal', align: c.align || '', sangria: c.sangria || 0, runs: [], ...(c.lista ? { lista: c.lista } : {}), ...(c.salto ? { salto: true } : {}), ...(c.clausula ? { clausula: true, cid: c.cid } : {}), ...(c.tc ? { tc: c.tc } : {}) });
+    const nuevo = c => ({ t: 'p', estilo: c.estilo || 'normal', align: c.align || '', sangria: c.sangria || 0, runs: [], ...(c.lista ? { lista: c.lista } : {}), ...(c.salto ? { salto: true } : {}), ...(c.clausula ? { clausula: true, cid: c.cid } : {}), ...(c.tc ? { tc: c.tc } : {}), ...Object.fromEntries(ESP.filter(k => c[k] != null).map(k => [k, c[k]])) });
     const pon = (r, c) => { if (!cur) cur = nuevo(c); const u = cur.runs[cur.runs.length - 1]; if (u && r.x != null && u.x != null && mismo(u, r)) u.x += r.x; else cur.runs.push(r); };
     const camina = (n, f, c) => {
       if (n.nodeType === 3) {
@@ -66,6 +73,8 @@ const Modelo = (() => {
         out.push({ t: 'tabla', borde: !n.classList.contains('sin-borde'), filas, ...(n.dataset.tc ? { tc: n.dataset.tc } : {}) });
         return;
       }
+      // Listas pegadas desde Word: vienen como párrafos con la viñeta escrita
+      const mso = /mso-list:\s*l(\d+) level(\d+)/.exec(n.getAttribute('style') || ''); if (/mso-list:\s*ignore/i.test(n.getAttribute('style') || '')) return;
       const g = formato(n, f);
       if (!BLOQUE.test(n.nodeName)) return n.childNodes.forEach(k => camina(k, g, c));
       cierra();
@@ -74,8 +83,9 @@ const Modelo = (() => {
       if (n.nodeName === 'UL' || n.nodeName === 'OL') { h.lista = { tipo: n.nodeName.toLowerCase(), nivel: c.lista ? c.lista.nivel + 1 : 0, id: c.lista && c.lista.tipo === n.nodeName.toLowerCase() ? c.lista.id : ++listaId }; }
       if (ESTILO[n.nodeName]) h.estilo = ESTILO[n.nodeName];
       const a = n.style.textAlign || n.getAttribute('align'); if (a) h.align = a === 'start' ? 'left' : a;
-      if (n.style.marginLeft) h.sangria = Math.max(0, Math.round((parseFloat(n.style.marginLeft) || 0) / 40));
+      espacio(n.style, h); if (n.style.marginLeft) h.sangria = Math.max(0, Math.round((pt(n.style.marginLeft) || 0) / 36));
       else if (n.nodeName === 'BLOCKQUOTE' && /none|0/.test(n.style.border || '')) { h.sangria = (c.sangria || 0) + 1; h.estilo = c.estilo; }
+      if (mso) { const v = [...n.querySelectorAll('span')].find(x => /mso-list:\s*ignore/i.test(x.getAttribute('style') || '')); h.lista = { tipo: v && /^\s*[\da-z]{1,4}[.)]/i.test(v.textContent) ? 'ol' : 'ul', nivel: Math.min(8, mso[2] - 1), id: 'w' + mso[1] }; h.sangria = 0; delete h.prim; }
       if (n.classList.contains('salto')) h.salto = true;
       if (n.classList.contains('clausula')) { h.clausula = true; h.cid = n.dataset.cid; }
       if (n.dataset.tc) h.tc = n.dataset.tc;
@@ -90,7 +100,7 @@ const Modelo = (() => {
     return out;
   }
 
-  const CL = ['b', 'i', 'u', 's', 'tam', 'fuente', 'color', 'fondo', 'tc', 'cm', 'ref'];
+  const CL = ['b', 'i', 'u', 's', 'tam', 'fuente', 'color', 'fondo', 'va', 'tc', 'cm', 'ref'];
   const mismo = (a, b) => CL.every(k => (a[k] || '') === (b[k] || ''));
   const textoB = b => b.t === 'p' ? b.runs.map(r => r.x || (r.img ? '\ufffc' : '')).join('') : b.filas.map(f => f.map(c => c.bloques.map(textoB).join('\n')).join('\t')).join('\n');
   const texto = bs => bs.map(textoB).join('\n');
@@ -101,7 +111,7 @@ const Modelo = (() => {
     const s = [];
     if (r.tam) s.push(`font-size:${r.tam}pt`); if (r.fuente) s.push(`font-family:'${r.fuente.replace(/[^\w \-áéíóúñ]/gi, '')}'`);
     if (r.color) s.push('color:#' + r.color); if (r.fondo) s.push('background-color:#' + r.fondo);
-    if (r.s) h = `<s>${h}</s>`; if (r.u) h = `<u>${h}</u>`; if (r.i) h = `<i>${h}</i>`; if (r.b) h = `<b>${h}</b>`;
+    if (r.va) h = `<${r.va}>${h}</${r.va}>`; if (r.s) h = `<s>${h}</s>`; if (r.u) h = `<u>${h}</u>`; if (r.i) h = `<i>${h}</i>`; if (r.b) h = `<b>${h}</b>`;
     if (s.length) h = `<span style="${s.join(';')}">${h}</span>`;
     if (r.ref) h = `<span class="ref" data-ref="${esc(r.ref)}">${h}</span>`;
     if (r.cm) h = `<span class="cm" data-cm="${esc(r.cm)}">${h}</span>`;
@@ -110,7 +120,8 @@ const Modelo = (() => {
   }
   const nid = () => 'c' + Math.random().toString(36).slice(2, 9);
   function htmlP(b, tag) {
-    const st = []; if (b.align) st.push('text-align:' + b.align); if (b.sangria) st.push(`margin-left:${b.sangria * 40}px`);
+    const st = []; if (b.align) st.push('text-align:' + b.align); if (b.sangria) st.push(`margin-left:${b.sangria * 48}px`);
+    if (b.il) st.push('--il:' + b.il); if (b.an != null) st.push(`margin-top:${b.an}pt`); if (b.de != null) st.push(`margin-bottom:${b.de}pt`); if (b.prim) st.push(`text-indent:${b.prim}pt`);
     let runs = b.runs, cl = [], pre = '';
     // la etiqueta se busca en el texto vigente (sin lo eliminado)
     const vig = b.tc === 'del' ? runs : runs.filter(r => r.tc !== 'del'), m = b.estilo === 'normal' && !b.lista && RE_CL.exec(vig.map(r => r.x || '').join(''));
@@ -162,6 +173,6 @@ const Modelo = (() => {
     }
     return out;
   }
-  return { leer, html, deHTML, limpiar, texto, textoB, resolver, ordinal, masc, RE_CL, esc, nid, mismo };
+  return { leer, html, deHTML, limpiar, texto, textoB, resolver, ordinal, masc, RE_CL, esc, nid, mismo, formato, htmlRun, pt };
 })();
 if (typeof module !== 'undefined') module.exports = Modelo;

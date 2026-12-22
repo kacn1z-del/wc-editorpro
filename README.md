@@ -4,6 +4,7 @@ Editor de documentos para abogados en Costa Rica: la base de Word, con machotes,
 
 - `index.html` y `sw.js`: lo que se publica. **No se editan a mano**; los genera `npm run build`.
 - `legal/src/`: el código. `despacho.js` tiene casos, agenda, machotes propios y respaldo.
+- `legal/src/formato.js`: formato como en Word (fuente, párrafo, listas, tabulador), hojas separadas y teclado del teléfono.
 - `legal/src/diccionario.txt`: diccionario de seis lenguas, tomado de Matriz Contable. Es gratuito: no debe quedar detrás de un pago. Las fuentes conocidas están en la pantalla Diccionario; falta documentar el resto y confirmar los permisos.
 - `wc-diccionario.json`: las mismas palabras en el formato que descarga el editor anterior. No cambiarlo de lugar.
 - `anterior/`: WC EditorPro, el editor que estaba antes aquí.

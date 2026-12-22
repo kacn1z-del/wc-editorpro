@@ -15,11 +15,11 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;bo
 #cinta i.sep{width:1px;height:28px;background:var(--li);margin:0 4px;flex:none}#cinta select{height:38px;border:1px solid var(--li);border-radius:6px;background:#fff;padding:0 6px;flex:none;max-width:150px}
 #cinta .col{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;min-width:42px;height:42px;flex:none}#cinta .col input{position:absolute;inset:0;opacity:0;width:100%;height:100%}
 #mesa{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:20px}
-#hoja{background:#fff;margin:0 auto;box-shadow:0 1px 5px #0003;width:var(--ancho);padding:var(--mg);min-height:var(--alto);position:relative;font-family:var(--fu);font-size:var(--ta);line-height:var(--il)}
-#hoja.pagina{background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--alto) - 1px),#9db4d0 calc(var(--alto) - 1px),#9db4d0 var(--alto))}
+#hoja{background:#fff;margin:0 auto;box-shadow:0 1px 5px #0003;width:var(--ancho);padding:var(--mg);min-height:var(--alto);position:relative;font-family:var(--fu);font-size:var(--ta);line-height:calc(var(--il)*1.15)}#editor p,#editor li,#editor blockquote,#editor h1,#editor h2,#editor h3{line-height:calc(var(--il)*1.15)}#editor sup,#editor sub{line-height:0}
+#hoja.pagina{background:none;box-shadow:none}#hoja.pagina #editor{position:relative}#capa .pag{position:absolute;left:0;right:0;background:#fff;box-shadow:0 1px 5px #0003}#capa .pe{position:absolute;left:var(--mg);right:var(--mg);text-align:center;font-size:9pt;line-height:16px;color:#6b7580}#capa .pe span{position:absolute;right:0}#hoja.pagina .salto{border:0!important;padding-top:0!important}
 body.movil #mesa{padding:0}body.movil #hoja{width:100%;min-height:100%;padding:18px 18px 40vh;box-shadow:none}
 .hf{color:#6b7580;font-size:.8em;text-align:center}.hf:empty{display:none}#enc{margin-bottom:1em}#pie{margin-top:1em}
-#editor{min-height:50vh;overflow-wrap:break-word}#editor p,#editor li,#editor blockquote{margin:0 0 8pt}#editor h1{font-size:16pt;text-align:center;margin:12pt 0 8pt}#editor h2{font-size:13pt;margin:12pt 0 6pt}#editor h3{font-size:12pt;margin:12pt 0 6pt}
+#editor{min-height:50vh;overflow-wrap:break-word}#editor p,#editor li,#editor blockquote{margin:0 0 8pt}#editor h1{font-size:16pt;text-align:center;margin:12pt 0 6pt}#editor h2{font-size:13pt;margin:12pt 0 6pt}#editor h3{font-size:12pt;margin:12pt 0 6pt}
 #editor blockquote{margin-left:.5in;margin-right:.5in;font-style:italic}#editor table{border-collapse:collapse;width:100%;margin:8pt 0;table-layout:fixed}#editor td,#editor th{border:1px solid #808080;padding:4pt 6pt;vertical-align:top}#editor .sin-borde td{border-color:transparent}#editor td p{margin:0}#editor img{max-width:100%;height:auto}
 #editor .salto{break-before:page;border-top:2px dashed #9db4d0;padding-top:12pt;margin-top:12pt}
 #editor .cm{background:#fff0c2;border-bottom:2px solid #e0ac2b}#editor ins{color:#0b6b3a;text-decoration:underline;background:#e3f5ea}#editor del{color:#b3261e;text-decoration:line-through;background:#fdeae8}#editor [data-tc=ins]{border-left:3px solid #0b6b3a;padding-left:6px}#editor [data-tc=del]{border-left:3px solid #b3261e;padding-left:6px}#editor .foco{outline:2px solid var(--az2)}
@@ -33,8 +33,11 @@ body.movil #mesa{padding:0}body.movil #hoja{width:100%;min-height:100%;padding:1
 label.c{display:block;margin-bottom:12px;font-size:14px;color:var(--su)}label.c input,label.c select,label.c textarea{display:block;width:100%;margin-top:4px;padding:10px;border:1px solid #b9c1cb;border-radius:7px;background:#fff;color:var(--tx);font-size:16px}label.k{display:flex;gap:10px;align-items:center;min-height:44px}label.k input{width:20px;height:20px}.dos{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
 .ppal{background:var(--az2);color:#fff;border-radius:8px;min-height:46px;padding:0 18px;font-weight:600;width:100%;margin-top:6px}.sec{border:1px solid var(--az2);color:var(--az2);border-radius:8px;min-height:44px;padding:0 14px;font-weight:600;margin:6px 6px 0 0}.res{background:#f1f5fa;border-radius:8px;padding:12px;margin:10px 0;overflow-wrap:anywhere}
 #aviso{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#22262b;color:#fff;border-radius:8px;padding:10px 16px;z-index:20;max-width:90vw}
-@media print{html,body{display:block;height:auto;overflow:visible;background:#fff}#barra,#tabs,#cinta,#info,#velo,#aviso,#cambio,.hf{display:none!important}#mesa,body.movil #mesa{padding:0;overflow:visible}#hoja,body.movil #hoja{width:auto;padding:0;min-height:0;box-shadow:none;background:none;zoom:1!important}#editor .salto{border:0;margin:0;padding:0}#editor .cm{background:none;border:0}#editor .clausula{break-inside:auto}#editor h1,#editor h2,#editor h3{break-after:avoid}#editor tr{break-inside:avoid}}
+body.teclado #info{display:none}html{-webkit-text-size-adjust:100%}
+@media print{#capa{display:none}#hoja{min-height:0!important}html,body{display:block;height:auto;overflow:visible;background:#fff}#barra,#tabs,#cinta,#info,#velo,#aviso,#cambio,.hf{display:none!important}#mesa,body.movil #mesa{padding:0;overflow:visible}#hoja,body.movil #hoja{width:auto;padding:0;min-height:0;box-shadow:none;background:none;zoom:1!important}#editor .salto{border:0;margin:0;padding:0}#editor .cm{background:none;border:0}#editor .clausula{break-inside:auto}#editor h1,#editor h2,#editor h3{break-after:avoid}#editor tr{break-inside:avoid}}
 .cita{border-left:4px solid var(--li)}.cita.ojo{border-left-color:#d98a00}.cita.mal{border-left-color:#c62828}.cita.mal small{color:#b3261e}.cita.hecha b{text-decoration:line-through;font-weight:400}.cita input{width:22px;height:22px;flex:none}
+body.movil #cinta [data-c=bold],body.movil #cinta [data-c=italic],body.movil #cinta [data-c=underline]{order:-1}
+@media (pointer:coarse){#cinta select{font-size:16px;max-width:128px}}
 </style></head><body>
 <header id="barra"><button data-a="archivo" class="arch">Archivo</button><input id="titulo" aria-label="Nombre del documento" spellcheck="false"><span id="estado" role="status"></span>
 <button data-a="deshacer" aria-label="Deshacer">↶</button><button data-a="rehacer" aria-label="Rehacer">↷</button></header>
@@ -20479,7 +20482,13 @@ const Modelo = (() => {
     m = c.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)/); if (m) return [1, 2, 3].map(i => (+m[i]).toString(16).padStart(2, '0')).join('');
     return null;
   }
-  const pt = v => { const m = /^([\d.]+)(pt|px)$/.exec(v || ''); return m ? Math.round((m[2] === 'px' ? m[1] * .75 : +m[1]) * 2) / 2 : null; };
+  const UN = { px: .75, pt: 1, in: 72, cm: 28.3465, mm: 2.83465 }, pt = v => { const m = /^(-?[\d.]+)(pt|px|in|cm|mm)$/.exec(v || ''); return m ? Math.round(m[1] * UN[m[2]] * 2) / 2 : v === '0' ? 0 : null; };
+  /* Espaciado del párrafo: il = interlineado, an/de = espacio antes/después (pt), prim = primera línea (pt) */
+  const ESP = ['il', 'an', 'de', 'prim'];
+  function espacio(s, h) {
+    const l = s.getPropertyValue('--il') || (/%$/.test(s.lineHeight) ? parseFloat(s.lineHeight) / 100 : /^[\d.]+$/.test(s.lineHeight) ? s.lineHeight : ''), a = pt(s.marginTop), d = pt(s.marginBottom), p = pt(s.textIndent);
+    if (+l >= .5 && +l <= 6) h.il = Math.round(l * 100) / 100; if (a >= 0 && a !== null && a <= 200) h.an = a; if (d >= 0 && d !== null && d <= 200) h.de = d; if (p && Math.abs(p) <= 200) h.prim = p;
+  }
 
   function formato(el, f) {
     const g = { ...f }, s = el.style || {}, n = el.nodeName;
@@ -20487,6 +20496,7 @@ const Modelo = (() => {
     if (n === 'I' || n === 'EM') g.i = true;
     if (n === 'U') g.u = true;
     if (n === 'S' || n === 'STRIKE') g.s = true;
+    if (n === 'SUP') g.va = 'sup'; if (n === 'SUB') g.va = 'sub'; if (/^(super|sub)$/.test(s.verticalAlign)) g.va = s.verticalAlign.slice(0, 3);
     if (n === 'INS') g.tc = 'ins';
     if (n === 'DEL') g.tc = 'del';
     if (n === 'FONT') { if (el.color) g.color = hex(el.color); if (el.face) g.fuente = el.face; if (el.size) g.tam = TAM[el.size]; }
@@ -20508,7 +20518,7 @@ const Modelo = (() => {
     const out = []; let cur = null, listaId = 0;
     const cierra = () => { if (cur) { limpiaFin(cur); out.push(cur); cur = null; } };
     const limpiaFin = p => { const r = p.runs, u = r[r.length - 1]; if (u && u.x === '\n') r.pop(); };
-    const nuevo = c => ({ t: 'p', estilo: c.estilo || 'normal', align: c.align || '', sangria: c.sangria || 0, runs: [], ...(c.lista ? { lista: c.lista } : {}), ...(c.salto ? { salto: true } : {}), ...(c.clausula ? { clausula: true, cid: c.cid } : {}), ...(c.tc ? { tc: c.tc } : {}) });
+    const nuevo = c => ({ t: 'p', estilo: c.estilo || 'normal', align: c.align || '', sangria: c.sangria || 0, runs: [], ...(c.lista ? { lista: c.lista } : {}), ...(c.salto ? { salto: true } : {}), ...(c.clausula ? { clausula: true, cid: c.cid } : {}), ...(c.tc ? { tc: c.tc } : {}), ...Object.fromEntries(ESP.filter(k => c[k] != null).map(k => [k, c[k]])) });
     const pon = (r, c) => { if (!cur) cur = nuevo(c); const u = cur.runs[cur.runs.length - 1]; if (u && r.x != null && u.x != null && mismo(u, r)) u.x += r.x; else cur.runs.push(r); };
     const camina = (n, f, c) => {
       if (n.nodeType === 3) {
@@ -20525,6 +20535,8 @@ const Modelo = (() => {
         out.push({ t: 'tabla', borde: !n.classList.contains('sin-borde'), filas, ...(n.dataset.tc ? { tc: n.dataset.tc } : {}) });
         return;
       }
+      // Listas pegadas desde Word: vienen como párrafos con la viñeta escrita
+      const mso = /mso-list:\s*l(\d+) level(\d+)/.exec(n.getAttribute('style') || ''); if (/mso-list:\s*ignore/i.test(n.getAttribute('style') || '')) return;
       const g = formato(n, f);
       if (!BLOQUE.test(n.nodeName)) return n.childNodes.forEach(k => camina(k, g, c));
       cierra();
@@ -20533,8 +20545,9 @@ const Modelo = (() => {
       if (n.nodeName === 'UL' || n.nodeName === 'OL') { h.lista = { tipo: n.nodeName.toLowerCase(), nivel: c.lista ? c.lista.nivel + 1 : 0, id: c.lista && c.lista.tipo === n.nodeName.toLowerCase() ? c.lista.id : ++listaId }; }
       if (ESTILO[n.nodeName]) h.estilo = ESTILO[n.nodeName];
       const a = n.style.textAlign || n.getAttribute('align'); if (a) h.align = a === 'start' ? 'left' : a;
-      if (n.style.marginLeft) h.sangria = Math.max(0, Math.round((parseFloat(n.style.marginLeft) || 0) / 40));
+      espacio(n.style, h); if (n.style.marginLeft) h.sangria = Math.max(0, Math.round((pt(n.style.marginLeft) || 0) / 36));
       else if (n.nodeName === 'BLOCKQUOTE' && /none|0/.test(n.style.border || '')) { h.sangria = (c.sangria || 0) + 1; h.estilo = c.estilo; }
+      if (mso) { const v = [...n.querySelectorAll('span')].find(x => /mso-list:\s*ignore/i.test(x.getAttribute('style') || '')); h.lista = { tipo: v && /^\s*[\da-z]{1,4}[.)]/i.test(v.textContent) ? 'ol' : 'ul', nivel: Math.min(8, mso[2] - 1), id: 'w' + mso[1] }; h.sangria = 0; delete h.prim; }
       if (n.classList.contains('salto')) h.salto = true;
       if (n.classList.contains('clausula')) { h.clausula = true; h.cid = n.dataset.cid; }
       if (n.dataset.tc) h.tc = n.dataset.tc;
@@ -20549,7 +20562,7 @@ const Modelo = (() => {
     return out;
   }
 
-  const CL = ['b', 'i', 'u', 's', 'tam', 'fuente', 'color', 'fondo', 'tc', 'cm', 'ref'];
+  const CL = ['b', 'i', 'u', 's', 'tam', 'fuente', 'color', 'fondo', 'va', 'tc', 'cm', 'ref'];
   const mismo = (a, b) => CL.every(k => (a[k] || '') === (b[k] || ''));
   const textoB = b => b.t === 'p' ? b.runs.map(r => r.x || (r.img ? '\ufffc' : '')).join('') : b.filas.map(f => f.map(c => c.bloques.map(textoB).join('\n')).join('\t')).join('\n');
   const texto = bs => bs.map(textoB).join('\n');
@@ -20560,7 +20573,7 @@ const Modelo = (() => {
     const s = [];
     if (r.tam) s.push(`font-size:${r.tam}pt`); if (r.fuente) s.push(`font-family:'${r.fuente.replace(/[^\w \-áéíóúñ]/gi, '')}'`);
     if (r.color) s.push('color:#' + r.color); if (r.fondo) s.push('background-color:#' + r.fondo);
-    if (r.s) h = `<s>${h}</s>`; if (r.u) h = `<u>${h}</u>`; if (r.i) h = `<i>${h}</i>`; if (r.b) h = `<b>${h}</b>`;
+    if (r.va) h = `<${r.va}>${h}</${r.va}>`; if (r.s) h = `<s>${h}</s>`; if (r.u) h = `<u>${h}</u>`; if (r.i) h = `<i>${h}</i>`; if (r.b) h = `<b>${h}</b>`;
     if (s.length) h = `<span style="${s.join(';')}">${h}</span>`;
     if (r.ref) h = `<span class="ref" data-ref="${esc(r.ref)}">${h}</span>`;
     if (r.cm) h = `<span class="cm" data-cm="${esc(r.cm)}">${h}</span>`;
@@ -20569,7 +20582,8 @@ const Modelo = (() => {
   }
   const nid = () => 'c' + Math.random().toString(36).slice(2, 9);
   function htmlP(b, tag) {
-    const st = []; if (b.align) st.push('text-align:' + b.align); if (b.sangria) st.push(`margin-left:${b.sangria * 40}px`);
+    const st = []; if (b.align) st.push('text-align:' + b.align); if (b.sangria) st.push(`margin-left:${b.sangria * 48}px`);
+    if (b.il) st.push('--il:' + b.il); if (b.an != null) st.push(`margin-top:${b.an}pt`); if (b.de != null) st.push(`margin-bottom:${b.de}pt`); if (b.prim) st.push(`text-indent:${b.prim}pt`);
     let runs = b.runs, cl = [], pre = '';
     // la etiqueta se busca en el texto vigente (sin lo eliminado)
     const vig = b.tc === 'del' ? runs : runs.filter(r => r.tc !== 'del'), m = b.estilo === 'normal' && !b.lista && RE_CL.exec(vig.map(r => r.x || '').join(''));
@@ -20621,7 +20635,7 @@ const Modelo = (() => {
     }
     return out;
   }
-  return { leer, html, deHTML, limpiar, texto, textoB, resolver, ordinal, masc, RE_CL, esc, nid, mismo };
+  return { leer, html, deHTML, limpiar, texto, textoB, resolver, ordinal, masc, RE_CL, esc, nid, mismo, formato, htmlRun, pt };
 })();
 if (typeof module !== 'undefined') module.exports = Modelo;
 
@@ -20701,7 +20715,7 @@ const Docx = (() => {
     const tc = () => `w:id="${id++}" w:author="${autor}" w:date="${fecha}"`;
     const ultimo = {}; const cuenta = bs => bs.forEach(b => b.t === 'p' ? b.runs.forEach(r => { if (r.cm) ultimo[r.cm] = r; }) : b.filas.forEach(f => f.forEach(c => cuenta(c.bloques)))); cuenta(bloques);
     const rpr = r => { // orden exigido por el esquema
-      const p = (r.fuente ? `<w:rFonts w:ascii="${e(r.fuente)}" w:hAnsi="${e(r.fuente)}" w:cs="${e(r.fuente)}"/>` : '') + (r.b ? '<w:b/>' : '') + (r.i ? '<w:i/>' : '') + (r.s ? '<w:strike/>' : '') + (r.color ? `<w:color w:val="${r.color}"/>` : '') + (r.tam ? `<w:sz w:val="${Math.round(r.tam * 2)}"/>` : '') + (r.u ? '<w:u w:val="single"/>' : '') + (r.fondo ? `<w:shd w:val="clear" w:color="auto" w:fill="${r.fondo}"/>` : '');
+      const p = (r.fuente ? `<w:rFonts w:ascii="${e(r.fuente)}" w:hAnsi="${e(r.fuente)}" w:cs="${e(r.fuente)}"/>` : '') + (r.b ? '<w:b/>' : '') + (r.i ? '<w:i/>' : '') + (r.s ? '<w:strike/>' : '') + (r.color ? `<w:color w:val="${r.color}"/>` : '') + (r.tam ? `<w:sz w:val="${Math.round(r.tam * 2)}"/>` : '') + (r.u ? '<w:u w:val="single"/>' : '') + (r.fondo ? `<w:shd w:val="clear" w:color="auto" w:fill="${r.fondo}"/>` : '') + (r.va ? `<w:vertAlign w:val="${r.va === 'sup' ? 'superscript' : 'subscript'}"/>` : '');
       return p ? `<w:rPr>${p}</w:rPr>` : '';
     };
     const run = r => {
@@ -20725,7 +20739,8 @@ const Docx = (() => {
       if (b.salto) p += '<w:pageBreakBefore/>';
       if (b.lista) { const k = b.lista.tipo + b.lista.id; if (!nums.has(k)) nums.set(k, { n: nums.size + 1, a: b.lista.tipo === 'ul' ? 0 : 1 }); p += `<w:numPr><w:ilvl w:val="${Math.min(b.lista.nivel, 8)}"/><w:numId w:val="${nums.get(k).n}"/></w:numPr>`; }
       if (b.linea) p += '<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="808080"/></w:pBdr>';
-      if (b.sangria) p += `<w:ind w:left="${b.sangria * 720 + (b.lista ? 720 : 0)}"/>`;
+      if (b.an != null || b.de != null || b.il) p += '<w:spacing' + (b.an != null ? ` w:before="${Math.round(b.an * 20)}"` : '') + (b.de != null ? ` w:after="${Math.round(b.de * 20)}"` : '') + (b.il ? ` w:line="${Math.round(b.il * 240)}" w:lineRule="auto"` : '') + '/>';
+      if (b.sangria || b.prim) p += '<w:ind' + (b.sangria ? ` w:left="${b.sangria * 720 + (b.lista ? 720 : 0)}"` : '') + (b.prim ? ` w:${b.prim > 0 ? 'firstLine' : 'hanging'}="${Math.round(Math.abs(b.prim) * 20)}"` : '') + '/>';
       if (AL[b.align]) p += `<w:jc w:val="${AL[b.align]}"/>`;
       if (b.tc) p += `<w:rPr><w:${b.tc} ${tc()}/></w:rPr>`;
       return `<w:p>${p ? `<w:pPr>${p}</w:pPr>` : ''}${b.runs.map(run).join('')}</w:p>`;
@@ -20783,10 +20798,14 @@ const Docx = (() => {
       if (q('sz')) g.tam = +v(q('sz')) / 2; const ff = v(q('rFonts'), 'ascii'); if (ff) g.fuente = ff;
       const c = v(q('color')); if (c) g.color = /^[0-9a-f]{6}$/i.test(c) && c !== '000000' ? c.toLowerCase() : undefined;
       const h = v(q('highlight')), sh = v(q('shd'), 'fill'); if (h) g.fondo = HL[h]; else if (sh && /^[0-9a-f]{6}$/i.test(sh) && !/^f{6}$/i.test(sh)) g.fondo = sh.toLowerCase();
+      const va = v(q('vertAlign')); if (va) g.va = { superscript: 'sup', subscript: 'sub' }[va];
       if (q('caps')) g.caps = si(q('caps')); return g;
     };
     const dd = sx && sx.getElementsByTagNameNS(W, 'rPrDefault')[0], base = fmt(dd && uno(dd, 'rPr'), {}), n0 = Object.keys(est).find(k => est[k].nombre === 'normal'), nor = fmt(n0 && est[n0].rpr, base);
     const def = { fuente: nor.fuente, tam: nor.tam };
+    /* Espaciado efectivo: valores por defecto, estilo y párrafo, en ese orden */
+    const esp = (p, g, tam) => { const s = uno(p, 'spacing'), i = uno(p, 'ind'), x = { ...g }; if (s) { const l = +v(s, 'line'), R = v(s, 'lineRule'); if (v(s, 'before') !== null) x.an = +v(s, 'before') / 20; if (v(s, 'after') !== null) x.de = +v(s, 'after') / 20; if (l > 0) x.il = Math.round((R === 'exact' || R === 'atLeast' ? Math.max(R === 'exact' ? .5 : 1, l / 20 / (tam || 12) / 1.15) : l / 240) * 100) / 100; } if (i) { const f = v(i, 'firstLine'), h = v(i, 'hanging'); if (f !== null || h !== null) x.prim = h !== null ? -h / 20 : f / 20; } return x; };
+    const pd = sx && sx.getElementsByTagNameNS(W, 'pPrDefault')[0], e0 = esp(pd && uno(pd, 'pPr'), { an: 0, de: 0, il: 1, prim: 0 }), eN = esp(n0 && est[n0].ppr, e0, nor.tam);
     let abiertos = [];
     async function runsDe(n, f, tc, sal) {
       let campo = 0;
@@ -20831,6 +20850,7 @@ const Docx = (() => {
           b.align = { both: 'justify', center: 'center', right: 'right', end: 'right' }[jc] || (b.estilo === 'h1' ? 'left' : '');
           const ni = v(uno(np, 'numId')); if (np && ni && ni !== '0') { const l = +(v(uno(np, 'ilvl')) || 0); b.lista = { tipo: (num[ni] || [])[l] === 'bullet' ? 'ul' : 'ol', nivel: l, id: +ni }; }
           else if (ind && b.estilo !== 'cita') b.sangria = Math.max(0, Math.round((+(v(ind, 'left') || v(ind, 'start')) || 0) / 720));
+          const es = esp(pp, cs.reduce((g, s) => esp(s.ppr, g, nor.tam), e0), nor.tam), tit = /^h/.test(b.estilo); if (es.il !== eN.il) b.il = es.il; if (es.an !== (tit ? 12 : 0)) b.an = es.an; if (es.de !== (tit ? 6 : 8)) b.de = es.de; if (es.prim && !b.lista) b.prim = es.prim;
           if (si(uno(pp, 'pageBreakBefore')) || sig) b.salto = true; sig = false;
           const mk = uno(pp, 'rPr'); if (uno(mk, 'ins')) b.tc = 'ins'; if (uno(mk, 'del')) b.tc = 'del';
           await runsDe(k, f, null, b.runs);
@@ -20857,7 +20877,7 @@ const Docx = (() => {
         if (ps.some(esN)) aj.numerar = true; aj[k] = ps.filter(p => !esN(p)).map(p => [...p.getElementsByTagNameNS(W, 't')].map(i => i.textContent).join('')).filter(Boolean).join(' · ');
       }
     }
-    if (def.fuente) aj.fuente = def.fuente; if (def.tam) aj.tam = def.tam;
+    if (def.fuente) aj.fuente = def.fuente; if (def.tam) aj.tam = def.tam; aj.interlineado = eN.il;
     return { bloques, comentarios, ajustes: aj };
   }
   return { escribir, leer, PAPEL };
@@ -21118,9 +21138,9 @@ function aplica() {
   s.setProperty('--ancho', w + 'in'); s.setProperty('--alto', h + 'in'); s.setProperty('--mg', a.margen + 'in'); s.setProperty('--fu', `'${a.fuente}','Liberation Serif',serif`); s.setProperty('--ta', a.tam + 'pt'); s.setProperty('--il', a.interlineado);
   document.body.classList.toggle('movil', movil); $('#hoja').classList.toggle('pagina', !movil);
   s.zoom = movil ? 1 : Math.min(1, (innerWidth - 40) / (w * 96)) * (aplica.z || 1);
-  $('#enc').textContent = a.encabezado; $('#pie').textContent = a.pie; $('#bvista').textContent = movil ? 'Ver página' : 'Vista móvil';
+  $('#enc').textContent = movil ? a.encabezado : ''; $('#pie').textContent = movil ? a.pie : ''; $('#bvista').textContent = movil ? 'Ver página' : 'Vista móvil';
   let st = $('#pagina'); if (!st) { st = document.createElement('style'); st.id = 'pagina'; document.head.append(st); }
-  st.textContent = cssPagina(a);
+  st.textContent = cssPagina(a); hojas();
 }
 const cssTxt = s => '"' + s.replace(/[\\"]/g, '\\$&').replace(/</g, '\\3c ').replace(/\n/g, ' ') + '"';
 const cssPagina = a => { const [w, h] = Docx.PAPEL[a.papel]; return `@page{size:${w}in ${h}in;margin:${a.margen}in;${a.encabezado ? `@top-center{content:${cssTxt(a.encabezado)};font-size:9pt}` : ''}${a.pie ? `@bottom-left{content:${cssTxt(a.pie)};font-size:9pt}` : ''}${a.numerar ? '@bottom-right{content:"Página " counter(page) " de " counter(pages);font-size:9pt}' : ''}}`; };
@@ -21133,7 +21153,7 @@ function pinta() {
   const c = campos(); resalta('campo', [...c.values()].flat().map(rg));
   $('#pend').textContent = c.size ? `${c.size} ${c.size === 1 ? 'dato' : 'datos'} por llenar` : ''; $('#pend').hidden = !c.size;
   const p = (ed.innerText.match(/[\p{L}\p{N}]+/gu) || []).length; let t = `${p} palabra${p === 1 ? '' : 's'}`;
-  if (!movil) { const a = Docx.PAPEL[doc.aj.papel][1] * 96; t += ` · ≈${Math.max(1, Math.ceil(($('#hoja').offsetHeight - 8) / a))} pág.`; }
+  if (!movil) { hojas(); t += ` · ≈${hojas.n} pág.`; }
   $('#cuenta').textContent = t;
 }
 const LENGUAS = ['Bribri', 'Cabécar', 'Maleku', 'Ngäbere', 'Buglere', 'Boruca', 'Térraba'], LETRAS = ['ä', 'ë', 'ö', 'ü', 'a̱', 'e̱', 'i̱', 'o̱', 'u̱', 'ñ', 'ʼ'];
@@ -21142,16 +21162,16 @@ const norL = s => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/ᵛ/g, 'v')
 /* Formato: #lengua, luego español|término|nota. Se arma la primera vez que se usa. */
 function diccionario() { if (diccionario.d) return diccionario.d; const N = { bribri: 'Bribri', cabecar: 'Cabécar', maleku: 'Maleku', boruca: 'Boruca', ngabe: 'Ngäbere', terraba: 'Térraba' }, d = []; let l = ''; for (const x of $('#dicc').textContent.split('\n')) { if (x[0] === '#') { l = N[x.slice(1)]; continue; } const [es, t, nota] = x.split('|'); if (t) d.push({ es, t, nota, l, k: norL(es), n: norL(t) }); } return diccionario.d = d; }
 const TABS = {
-  Inicio: () => `<select data-s="estilo" aria-label="Estilo"><option value="P">Normal</option><option value="H1">Título</option><option value="H2">Subtítulo</option><option value="H3">Título 3</option><option value="BLOCKQUOTE">Cita</option></select><select data-s="tam" aria-label="Tamaño"><option value="">Tamaño</option>${[8, 9, 10, 11, 12, 13, 14, 16, 18, 20, 24, 28, 36].map(n => `<option>${n}</option>`).join('')}</select><i class="sep"></i><button data-c="bold" aria-label="Negrita"><b>N</b></button><button data-c="italic" aria-label="Cursiva"><i>K</i></button><button data-c="underline" aria-label="Subrayado"><u>S</u></button><button data-c="strikeThrough" aria-label="Tachado"><s>ab</s></button><label class="col" title="Color de texto"><b style="border-bottom:4px solid #c00">A</b><input type="color" data-s="color" aria-label="Color de texto" value="#cc0000"></label><button data-a="resaltar" aria-label="Resaltar"><span style="background:#ff0">ab</span></button><i class="sep"></i><button data-c="justifyLeft">Izq.</button><button data-c="justifyCenter">Centro</button><button data-c="justifyRight">Der.</button><button data-c="justifyFull">Justif.</button><i class="sep"></i><button data-c="insertUnorderedList">• Lista</button><button data-c="insertOrderedList">1. Lista</button><button data-c="outdent" aria-label="Menos sangría">⇤</button><button data-c="indent" aria-label="Más sangría">⇥</button><i class="sep"></i><button data-a="buscar">Buscar</button><button data-c="removeFormat">Borrar formato</button>`,
+  Inicio: () => `<select data-s="estilo" aria-label="Estilo"><option value="P">Normal</option><option value="H1">Título</option><option value="H2">Subtítulo</option><option value="H3">Título 3</option><option value="BLOCKQUOTE">Cita</option></select><select data-s="fuente" aria-label="Fuente">${FUENTES.map(f => `<option>${f}</option>`).join('')}</select><select data-s="tam" aria-label="Tamaño">${[8, 9, 10, 11, 12, 13, 14, 16, 18, 20, 24, 28, 36].map(n => `<option>${n}</option>`).join('')}</select><i class="sep"></i><button data-c="bold" aria-label="Negrita"><b>N</b></button><button data-c="italic" aria-label="Cursiva"><i>K</i></button><button data-c="underline" aria-label="Subrayado"><u>S</u></button><button data-c="strikeThrough" aria-label="Tachado"><s>ab</s></button><button data-c="superscript" aria-label="Superíndice">x²</button><button data-c="subscript" aria-label="Subíndice">x₂</button><button data-a="mayus" aria-label="Mayúsculas y minúsculas">Aa</button><label class="col" title="Color de texto"><b style="border-bottom:4px solid #c00">A</b><input type="color" data-s="color" aria-label="Color de texto" value="#cc0000"></label><button data-a="resaltar" aria-label="Resaltar"><span style="background:#ff0">ab</span></button><i class="sep"></i><button data-c="justifyLeft">Izq.</button><button data-c="justifyCenter">Centro</button><button data-c="justifyRight">Der.</button><button data-c="justifyFull">Justif.</button><i class="sep"></i><button data-c="insertUnorderedList">• Lista</button><button data-c="insertOrderedList">1. Lista</button><button data-a="menosSangria" aria-label="Menos sangría">⇤</button><button data-a="masSangria" aria-label="Más sangría">⇥</button><button data-a="parrafo">Párrafo</button><i class="sep"></i><button data-a="buscar">Buscar</button><button data-a="copiaFormato" class="${molde ? 'on' : ''}">${molde ? 'Pegar formato' : 'Copiar formato'}</button><button data-a="borraFormato">Borrar formato</button>`,
   Legal: () => `<button data-a="plantillas">📄 Machotes</button><button data-a="campos">✍️ Llenar datos</button><button data-a="dato">Convertir en dato</button><button data-a="guardaMach">Guardar como machote</button><i class="sep"></i><button data-a="clausulas">§ Cláusulas</button><button data-a="renumerar">Renumerar</button><button data-a="referencia">Ref. a cláusula</button><i class="sep"></i><button data-a="plazos">📅 Plazos</button><button data-a="letras">₡ En letras</button><button data-a="firmas">🖋 Firmas</button><button data-a="revisar">✔ Revisar</button>`,
   Casos: () => `<button data-a="casos">🗂 Casos</button><button data-a="delCaso">${caso(doc.exp) ? 'Caso: ' + esc(caso(doc.exp).n.slice(0, 24)) : 'Agregar este documento a un caso'}</button><i class="sep"></i><button data-a="agenda">📅 Agenda</button><button data-a="respaldo">Respaldo</button>`,
   Lenguas: () => `<button data-a="bilingue">Versión bilingüe</button><button data-a="interprete">Constancia de intérprete</button><button data-a="glosario">Diccionario</button><i class="sep"></i>${LETRAS.map(x => `<button data-l="${x}" lang="bzd" aria-label="Letra ${x}">${x}</button>`).join('')}<i class="sep"></i>${MARCAS.map(([m, n]) => `<button data-l="${m}" aria-label="${n}" title="${n}">◌${m}</button>`).join('')}`,
-  Insertar: () => `<button data-a="tabla">Tabla</button><button data-a="filaMas">+ Fila</button><button data-a="colMas">+ Columna</button><button data-a="filaMenos">− Fila</button><i class="sep"></i><button data-a="imagen">Imagen</button><button data-a="salto">Salto de página</button><button data-a="fechaHoy">Fecha de hoy</button><button data-a="pagina">Encabezado y pie</button>`,
+  Insertar: () => `<button data-a="tabla">Tabla</button><button data-a="filaMas">+ Fila</button><button data-a="colMas">+ Columna</button><button data-a="filaMenos">− Fila</button><button data-a="colMenos">− Columna</button><button data-a="bordes">Bordes</button><button data-a="borraTabla">Quitar tabla</button><i class="sep"></i><button data-a="imagen">Imagen</button><button data-a="salto">Salto de página</button><button data-a="fechaHoy">Fecha de hoy</button><button data-a="pagina">Encabezado y pie</button>`,
   Revisar: () => `<button data-a="rastrear" class="${doc.base ? 'on' : ''}">Control de cambios${doc.base ? ': sí' : ''}</button><button data-a="mostrar">Mostrar cambios</button><button data-a="cambioAnt" aria-label="Cambio anterior">◀</button><button data-a="cambioSig" aria-label="Cambio siguiente">▶</button><button data-a="aceptarTodo" class="si">Aceptar todo</button><button data-a="rechazarTodo" class="no">Rechazar todo</button><i class="sep"></i><button data-a="comentar">Comentar</button><button data-a="comentarios">Comentarios (${doc.com.length})</button><i class="sep"></i><button data-a="comparar">Comparar con archivo</button>`,
   Diseño: () => `<button data-a="pagina">Página y fuente</button><button data-a="vista">${movil ? 'Ver página' : 'Vista móvil'}</button><button data-a="zmenos">Zoom −</button><button data-a="zmas">Zoom +</button>`,
 };
 function cinta() { $('#tabs').innerHTML = Object.keys(TABS).map(t => `<button role="tab" data-t="${t}" aria-selected="${t === tab}">${t}</button>`).join(''); $('#cinta').innerHTML = TABS[tab](); pintaEstado(); }
-function pintaEstado() { if (tab !== 'Inicio') return; $('#cinta').querySelectorAll('[data-c]').forEach(b => { if (/bold|italic|underline|strike|justify|List/.test(b.dataset.c)) b.classList.toggle('on', document.queryCommandState(b.dataset.c)); }); const s = $('[data-s=estilo]'); let n = rango && rango.startContainer; while (n && n !== ed && !/^(P|H[1-3]|BLOCKQUOTE)$/.test(n.nodeName)) n = n.parentNode; if (s) s.value = n && n !== ed ? n.nodeName : 'P'; }
+function pintaEstado() { if (tab !== 'Inicio') return; $('#cinta').querySelectorAll('[data-c]').forEach(b => { if (/bold|italic|underline|strike|script|justify|List/.test(b.dataset.c)) b.classList.toggle('on', document.queryCommandState(b.dataset.c)); }); const s = $('[data-s=estilo]'); let n = rango && rango.startContainer; while (n && n !== ed && !/^(P|H[1-3]|BLOCKQUOTE)$/.test(n.nodeName)) n = n.parentNode; if (s) s.value = n && n !== ed ? n.nodeName : 'P'; pintaLetra(); }
 
 /* ---------- documentos ---------- */
 const nuevoDoc = (titulo, html, x = {}) => ({ id: 'd' + Date.now() + Math.random().toString(36).slice(2, 6), titulo, html, aj: { ...PRED, ...(x.aj || {}) }, com: x.com || [], base: x.base || null, exp: x.exp || '', mod: Date.now() });
@@ -21167,7 +21187,7 @@ async function exportaWord(cambios) {
 }
 function exportaPDF() {
   cerrar(); const limpio = Modelo.html(Modelo.resolver(Modelo.leer(ed), true));
-  if (nativo()) { const a = doc.aj, [w, h] = Docx.PAPEL[a.papel]; return manda({ type: 'PRINT_PDF', filename: nombre() + '.pdf', width: Math.round(w * 72), height: Math.round(h * 72), margin: Math.round(a.margen * 72), html: `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><style>${document.querySelector('style').textContent}\n${cssPagina(a)}html,body{display:block;height:auto;overflow:visible;background:#fff}#hoja{all:unset;display:block;font-family:'${a.fuente}',serif;font-size:${a.tam}pt;line-height:${a.interlineado};color:#000}#editor .salto{border:0;margin:0;padding:0}</style></head><body><div id="hoja"><div id="editor">${limpio}</div></div></body></html>` }); }
+  if (nativo()) { const a = doc.aj, [w, h] = Docx.PAPEL[a.papel]; return manda({ type: 'PRINT_PDF', filename: nombre() + '.pdf', width: Math.round(w * 72), height: Math.round(h * 72), margin: Math.round(a.margen * 72), html: `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><style>${document.querySelector('style').textContent}\n${cssPagina(a)}html,body{display:block;height:auto;overflow:visible;background:#fff}#hoja{all:unset;display:block;font-family:'${a.fuente}',serif;font-size:${a.tam}pt;--il:${a.interlineado};color:#000}#editor .salto{border:0;margin:0;padding:0}</style></head><body><div id="hoja"><div id="editor">${limpio}</div></div></body></html>` }); }
   const antes = ed.innerHTML; ed.innerHTML = limpio; print(); ed.innerHTML = antes; rango = null; pinta();
 }
 let destino = 'abrir';
@@ -21318,7 +21338,7 @@ FIRMAS: [NOMBRE DEL INTÉRPRETE]\\nINTÉRPRETE | [NOMBRE DE LA PERSONA INTERPRET
   tabla: () => { const c = panel('Insertar tabla', `<div class="dos">${campo('tf', 'Filas', '3', 'type="number" min="1" max="50"')}${campo('tc', 'Columnas', '2', 'type="number" min="1" max="8"')}</div><button class="ppal">Insertar</button>`); c.querySelector('.ppal').onclick = () => { const f = Math.min(50, Math.max(1, +val('tf') || 1)), k = Math.min(8, Math.max(1, +val('tc') || 1)); cerrar(); insertaBloque(`<table><tbody>${('<tr>' + '<td><p><br></p></td>'.repeat(k) + '</tr>').repeat(f)}</tbody></table><p><br></p>`); }; },
   filaMas: () => enTabla(c => { const f = c.parentNode, n = f.cloneNode(true); n.querySelectorAll('td,th').forEach(x => x.innerHTML = '<p><br></p>'); f.after(n); }), filaMenos: () => enTabla(c => { const t = c.closest('table'); t.rows.length > 1 ? c.parentNode.remove() : t.remove(); }), colMas: () => enTabla(c => { const i = c.cellIndex; [...c.closest('table').rows].forEach(r => { const n = document.createElement('td'); n.innerHTML = '<p><br></p>'; (r.cells[i] || r.lastElementChild).after(n); }); }),
   imagen: () => pideArchivo('imagen', 'image/png,image/jpeg'), salto: () => insertaBloque('<p class="salto"><br></p>'), fechaHoy: () => inserta(Utiles.fecha(new Date())), resaltar: () => cmd('hiliteColor', '#ffff00'),
-  pagina: () => { const a = doc.aj, fs = ['Times New Roman', 'Arial', 'Calibri', 'Cambria', 'Garamond', 'Georgia', 'Book Antiqua', 'Courier New']; if (!fs.includes(a.fuente)) fs.unshift(a.fuente); const c = panel('Página y fuente', '<div class="dos">' + lista('ap', 'Papel', [['carta', 'Carta'], ['oficio', 'Oficio (8,5 × 13)'], ['legal', 'Legal (8,5 × 14)'], ['a4', 'A4']], a.papel) + campo('am', 'Márgenes (pulgadas)', a.margen, 'type="number" step="0.1" min="0.3" max="3"') + lista('af', 'Fuente', fs.map(x => [esc(x), esc(x)]), a.fuente) + campo('at', 'Tamaño', a.tam, 'type="number" min="8" max="24" step="0.5"') + lista('ai', 'Interlineado', [[1, 'Sencillo'], [1.15, '1,15'], [1.5, '1,5'], [2, 'Doble']], a.interlineado) + '</div>' + campo('ae', 'Encabezado', a.encabezado) + campo('ab', 'Pie de página', a.pie) + `<label class="k"><input type="checkbox" id="an"${a.numerar ? ' checked' : ''}>Numerar las páginas</label><button class="ppal">Aplicar</button>`); c.querySelector('.ppal').onclick = () => { const lim = (i, m, M, d) => { const n = +val(i); return n >= m && n <= M ? n : d; }; doc.aj = { papel: val('ap'), margen: lim('am', .3, 3, 1), fuente: val('af'), tam: lim('at', 8, 24, 12), interlineado: +val('ai') || 1.5, encabezado: val('ae'), pie: val('ab'), numerar: $('#an').checked }; cerrar(); aplica(); pinta(); marca(); }; },
+  pagina: () => { const a = doc.aj, fs = ['Times New Roman', 'Arial', 'Calibri', 'Cambria', 'Garamond', 'Georgia', 'Book Antiqua', 'Courier New']; if (!fs.includes(a.fuente)) fs.unshift(a.fuente); const c = panel('Página y fuente', '<div class="dos">' + lista('ap', 'Papel', [['carta', 'Carta'], ['oficio', 'Oficio (8,5 × 13)'], ['legal', 'Legal (8,5 × 14)'], ['a4', 'A4']], a.papel) + campo('am', 'Márgenes (pulgadas)', a.margen, 'type="number" step="0.1" min="0.3" max="3"') + lista('af', 'Fuente', fs.map(x => [esc(x), esc(x)]), a.fuente) + campo('at', 'Tamaño', a.tam, 'type="number" min="8" max="24" step="0.5"') + lista('ai', 'Interlineado', [[1, 'Sencillo'], [1.15, '1,15'], [1.5, '1,5'], [2, 'Doble']].concat([1, 1.15, 1.5, 2].includes(+a.interlineado) ? [] : [[a.interlineado, String(a.interlineado).replace('.', ',')]]), a.interlineado) + '</div>' + campo('ae', 'Encabezado', a.encabezado) + campo('ab', 'Pie de página', a.pie) + `<label class="k"><input type="checkbox" id="an"${a.numerar ? ' checked' : ''}>Numerar las páginas</label><button class="ppal">Aplicar</button>`); c.querySelector('.ppal').onclick = () => { const lim = (i, m, M, d) => { const n = +val(i); return n >= m && n <= M ? n : d; }; doc.aj = { papel: val('ap'), margen: lim('am', .3, 3, 1), fuente: val('af'), tam: lim('at', 8, 24, 12), interlineado: +val('ai') || 1.5, encabezado: val('ae'), pie: val('ab'), numerar: $('#an').checked }; cerrar(); aplica(); pinta(); marca(); }; },
   rastrear: () => { if (doc.base) { if (marcas().length) return avisa('Antes aceptá o rechazá los cambios marcados'); const m = Comparar.comparar(Modelo.deHTML(doc.base), Modelo.leer(ed)); if (Modelo.html(m).match(/<ins|<del|data-tc/)) { mostrar(); return avisa('Hay cambios sin resolver. Aceptalos o rechazalos primero.'); } doc.base = null; avisa('Control de cambios desactivado'); } else { doc.base = Modelo.html(Modelo.resolver(Modelo.leer(ed), false)); avisa('Control de cambios activo. Editá normal y tocá Mostrar cambios.'); } marca(); cinta(); },
   mostrar: () => { if (!doc.base) return avisa('Primero activá Control de cambios'); mostrar(); resumen(); },
   aceptarTodo: () => todos(true), rechazarTodo: () => todos(false), acepta: () => resuelve([sel], true), rechaza: () => resuelve([sel], false), cambioSig: () => salta(1), cambioAnt: () => salta(-1),
@@ -21331,8 +21351,135 @@ const enTabla = f => { const n = rango && (rango.startContainer.nodeType === 1 ?
 function final(f) { const n = campos().size, m = marcas().length; if (!n && !m && !doc.com.length) return f(); const c = panel('Antes de exportar', `<p>Quedan pendientes:</p><ul>${n ? `<li>${n} dato(s) sin llenar</li>` : ''}${m ? `<li>${m} cambio(s) sin resolver; saldrán como aceptados</li>` : ''}${doc.com.length ? `<li>${doc.com.length} comentario(s); el Word los incluye</li>` : ''}</ul><button class="ppal">Exportar igual</button>`); c.querySelector('.ppal').onclick = f; }
 document.addEventListener('mousedown', e => { if (e.target.closest('#cinta button,#tabs button,#cambio button,#barra button')) e.preventDefault(); });
 document.addEventListener('click', e => { const t = e.target.closest('[data-t]'), c = e.target.closest('[data-c]'), a = e.target.closest('[data-a]'); if (t) { tab = t.dataset.t; cinta(); $('#cinta').scrollLeft = 0; } else if (c) cmd(c.dataset.c); else if (e.target.closest('#cinta [data-l]')) inserta(e.target.closest('[data-l]').dataset.l); else if (a) A[a.dataset.a](); else if (e.target.id === 'velo') cerrar(); });
-$('#cinta').addEventListener('change', e => { const s = e.target.dataset.s, v = e.target.value; if (s === 'estilo') cmd('formatBlock', v); if (s === 'color') cmd('foreColor', v); if (s === 'tam' && v && rango && rango.collapsed) { const id = Modelo.nid(); inserta(`<span id="${id}" style="font-size:${v}pt">\u200b</span>`); const x = document.getElementById(id); if (x) { x.removeAttribute('id'); rango = document.createRange(); rango.selectNodeContents(x); rango.collapse(false); restaura(true); } e.target.value = ''; } else if (s === 'tam' && v) { restaura(); opera(() => { document.execCommand('styleWithCSS', false, false); document.execCommand('fontSize', false, 7); ed.querySelectorAll('font[size="7"]').forEach(f => { const p = document.createElement('span'); p.style.fontSize = v + 'pt'; p.append(...f.childNodes); p.querySelectorAll('[style]').forEach(x => x.style.fontSize = ''); f.replaceWith(p); }); }); e.target.value = ''; } });
+$('#cinta').addEventListener('change', e => { const s = e.target.dataset.s, v = e.target.value; if (s === 'estilo') cmd('formatBlock', v); if (s === 'color') cmd('foreColor', v); if (s === 'tam' && v) letra('fontSize', v + 'pt'); if (s === 'fuente' && v) letra('fontFamily', `'${v}'`); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') return cerrar(); if (!(e.ctrlKey || e.metaKey)) return; const k = e.key.toLowerCase(), m = { z: e.shiftKey ? 'rehacer' : 'deshacer', y: 'rehacer', s: null, f: 'buscar', p: 'pdf' }; if (!(k in m)) return; if (/z|y/.test(k) && !ed.contains(document.activeElement)) return; e.preventDefault(); if (k === 's') guardar().then(() => avisa('Guardado')); else if (k === 'p') final(exportaPDF); else A[m[k]](); });
+/* ---------- formato como en Word: fuente, párrafo, listas automáticas, tabulador y hojas ----------
+   Se inserta dentro de app.js. */
+const FUENTES = ['Times New Roman', 'Arial', 'Calibri', 'Cambria', 'Garamond', 'Georgia', 'Book Antiqua', 'Courier New', 'Verdana'];
+const esBloque = n => /^(P|H[1-3]|LI|BLOCKQUOTE)$/.test(n.nodeName);
+const bloqueDe = n => { while (n && n !== ed && !esBloque(n)) n = n.parentNode; return n && n !== ed ? n : null; };
+/* Nodo donde está el cursor; a veces el navegador lo deja en el borde del documento */
+const nodoIni = () => { let n = rango.startContainer; if (n === ed) { n = ed.childNodes[Math.min(rango.startOffset, ed.childNodes.length - 1)] || ed; while (n.nodeType === 1 && !esBloque(n) && n.firstElementChild) n = n.firstElementChild; } return n; };
+/* Párrafos que toca la selección (o el del cursor) */
+function bloquesSel() {
+  if (!rango) return []; const l = [...ed.querySelectorAll('p,h1,h2,h3,li,blockquote')].filter(b => ![...b.children].some(k => /^(P|H[1-3]|BLOCKQUOTE)$/.test(k.nodeName)));
+  const u = bloqueDe(nodoIni()); if (rango.collapsed) return u ? [u] : [];
+  return l.filter(b => { if (!rango.intersectsNode(b)) return false; if (b === u) return true; const r = document.createRange(); r.selectNodeContents(b); return rango.compareBoundaryPoints(Range.START_TO_END, r) > 0 && rango.compareBoundaryPoints(Range.END_TO_START, r) < 0 || !b.textContent; });
+}
+/* Cambia párrafos sin perder la selección */
+const enParrafos = f => { restaura(); const l = bloquesSel(); if (l.length) opera(() => l.forEach(f)); pintaEstado(); };
+/* Fuente o tamaño: a la selección, o a lo que se escriba después si no hay selección */
+function letra(prop, v) {
+  restaura();
+  if (rango.collapsed) {
+    opera(() => { const x = document.createElement('span'), t = document.createTextNode('\u200b'); x.style[prop] = v; x.append(t); rango.insertNode(x); rango = document.createRange(); rango.setStart(t, 1); rango.collapse(true); restaura(true); });
+    return pintaEstado();
+  }
+  opera(() => {
+    document.execCommand('styleWithCSS', false, false); document.execCommand('fontSize', false, 7); const s = getSelection(), n = [];
+    ed.querySelectorAll('font[size="7"]').forEach(f => { const p = document.createElement('span'); p.style[prop] = v; p.append(...f.childNodes); if (f.face) p.style.fontFamily = prop === 'fontFamily' ? v : f.face; if (f.color) p.style.color = f.color; p.querySelectorAll('[style]').forEach(x => x.style[prop] = ''); p.querySelectorAll('font').forEach(x => x.removeAttribute(prop === 'fontFamily' ? 'face' : 'size')); f.replaceWith(p); n.push(p); });
+    if (n.length) { const r = document.createRange(), u = n[n.length - 1]; r.setStart(n[0], 0); r.setEnd(u, u.childNodes.length); s.removeAllRanges(); s.addRange(r); rango = r.cloneRange(); }
+  });
+  pintaEstado();
+}
+/* Tramos de texto dentro de la selección */
+function tramos() { const o = []; if (rango && !rango.collapsed) textos(t => { if (!rango.intersectsNode(t)) return; const a = t === rango.startContainer ? rango.startOffset : 0, b = t === rango.endContainer ? rango.endOffset : t.length; if (b > a) o.push([t, a, b]); }); return o; }
+let caja = 0;
+function mayus() {
+  restaura(); const l = tramos(); if (!l.length) return avisa('Primero seleccioná el texto');
+  const f = [x => x.toLocaleUpperCase('es'), x => x.toLocaleLowerCase('es'), x => x.toLocaleLowerCase('es').replace(/(^|[\s(¿¡“"«])(\p{L})/gu, (a, b, c) => b + c.toLocaleUpperCase('es'))][caja++ % 3], [a, , ] = l[0], u = l[l.length - 1], i = l[0][1]; let fin = u[2];
+  opera(() => l.forEach(([t, x, y]) => { const n = f(t.data.slice(x, y)); if (t === u[0]) fin = x + n.length; t.data = t.data.slice(0, x) + n + t.data.slice(y); }));
+  getSelection().setBaseAndExtent(a, i, u[0], fin);
+}
+/* Copiar formato: primer toque copia, segundo aplica a lo seleccionado */
+let molde = null;
+const formatoEn = n => { const c = []; for (let x = n.nodeType === 1 ? n : n.parentNode; x && x !== ed; x = x.parentNode) c.unshift(x); return c.filter(x => !esBloque(x)).reduce((f, x) => Modelo.formato(x, f), {}); };
+function copiaFormato() {
+  restaura();
+  if (!molde) { const b = bloqueDe(nodoIni()); let n = rango.startContainer; if (n.nodeType === 3 && rango.startOffset === n.length && !rango.collapsed) n = (tramos()[0] || [n])[0]; const f = formatoEn(n); delete f.tc; delete f.cm; delete f.ref; molde = { f, b: b && { est: b.nodeName, css: b.style.cssText } }; cinta(); return avisa('Formato copiado. Seleccioná el texto y tocá Pegar formato.'); }
+  const l = tramos(); if (!l.length) { molde = null; cinta(); return avisa('Copiar formato cancelado'); }
+  const m = molde; molde = null;
+  opera(() => {
+    const bs = bloquesSel(), enteros = bs.filter(b => { const t = l.filter(x => b.contains(x[0])).reduce((s, x) => s + x[2] - x[1], 0); return t >= b.textContent.length; }), hechos = [];
+    l.forEach(([t, a, b]) => { let x = t; if (b < x.length) x.splitText(b); if (a) x = x.splitText(a); const d = document.createElement('div'); d.innerHTML = Modelo.htmlRun({ ...m.f, x: x.data }); let p = x; const cm = x.parentElement.closest('.cm,ins,del,.ref,.cl-n'); 
+      // sale de los formatos anteriores partiendo los elementos que lo envuelven
+      while (p.parentNode !== ed && !esBloque(p.parentNode) && !(cm && p.parentNode === cm) && !/^T[DH]$/.test(p.parentNode.nodeName)) { const q = p.parentNode, c = q.cloneNode(false); while (p.nextSibling) c.append(p.nextSibling); if (c.childNodes.length) q.after(c); q.after(p); if (!q.childNodes.length) q.remove(); }
+      const k = [...d.childNodes]; p.replaceWith(...k); hechos.push(...k); });
+    if (m.b) enteros.forEach(b => { if (b.nodeName === 'LI' || m.b.est === 'LI' || b.classList.contains('clausula')) return; b.style.cssText = m.b.css; if (b.nodeName !== m.b.est) { const n = document.createElement(m.b.est); [...b.attributes].forEach(x => n.setAttribute(x.name, x.value)); n.append(...b.childNodes); b.replaceWith(n); } });
+    if (hechos.length) { const r = document.createRange(); r.setStartBefore(hechos[0]); r.setEndAfter(hechos[hechos.length - 1]); const s = getSelection(); s.removeAllRanges(); s.addRange(r); rango = r.cloneRange(); }
+  });
+  cinta();
+}
+function borraFormato() { restaura(); opera(() => { document.execCommand('removeFormat'); if (!rango.collapsed) tramos().forEach(([t]) => { for (let x = t.parentNode; x && x !== ed && !esBloque(x); x = x.parentNode) if (x.nodeName === 'SPAN' && !x.className) x.removeAttribute('style'); }); bloquesSel().forEach(b => { b.removeAttribute('style'); if (/^(H[1-3]|BLOCKQUOTE)$/.test(b.nodeName)) document.execCommand('formatBlock', false, 'P'); }); }); pintaEstado(); }
+/* Sangría: las listas cambian de nivel; los párrafos se corren media pulgada */
+const mueve = d => { restaura(); const l = bloquesSel(); if (l.some(b => b.nodeName === 'LI')) return cmd(d > 0 ? 'indent' : 'outdent'); enParrafos(b => { const n = Math.max(0, Math.round((parseFloat(b.style.marginLeft) || 0) / 48) + d); b.style.marginLeft = n ? n * 48 + 'px' : ''; if (!b.getAttribute('style')) b.removeAttribute('style'); }); };
+const alInicio = b => { const r = document.createRange(); r.selectNodeContents(b); r.setEnd(rango.startContainer, rango.startOffset); return !r.toString().replace(/\u200b/g, ''); };
+function tabula(atras) {
+  restaura(); const b = bloqueDe(nodoIni()), n = nodoIni(), c = (n.nodeType === 1 ? n : n.parentElement).closest('td,th');
+  if (c && ed.contains(c)) { const t = c.closest('table'), l = [...t.querySelectorAll('td,th')], i = l.indexOf(c) + (atras ? -1 : 1); if (i < 0) return; if (i >= l.length) { A.filaMas(); l.splice(0, l.length, ...t.querySelectorAll('td,th')); } const r = document.createRange(); r.selectNodeContents(l[i]); if (!l[i].textContent) { r.selectNodeContents(l[i].firstElementChild || l[i]); r.collapse(true); } rango = r; return restaura(true); }
+  if (b && b.nodeName === 'LI' || !rango.collapsed) return mueve(atras ? -1 : 1);
+  if (b && alInicio(b)) { if (atras ? !b.style.textIndent : b.style.textIndent) return mueve(atras ? -1 : 1); return enParrafos(x => { x.style.textIndent = atras ? '' : '36pt'; if (!x.getAttribute('style')) x.removeAttribute('style'); }); }
+  if (!atras) inserta('\u2003');
+}
+/* "1. " o "- " al inicio de un párrafo crea la lista, como en Word */
+function autoLista(e) {
+  if (e.inputType !== 'insertText' || !/^[ \u00a0]$/.test(e.data || '')) return; const s = getSelection(); if (!s.isCollapsed || !s.anchorNode) return; const b = bloqueDe(s.anchorNode); if (!b || b.nodeName !== 'P' || b.classList.contains('clausula')) return;
+  const r = document.createRange(); r.selectNodeContents(b); r.setEnd(s.anchorNode, s.anchorOffset); const m = /^(1[.)]|[-*•–])[ \u00a0]$/.exec(r.toString()); if (!m) return;
+  rango = s.getRangeAt(0).cloneRange(); foto(); r.deleteContents(); if (!b.textContent && !b.querySelector('br,img')) b.append(document.createElement('br')); const q = document.createRange(); q.selectNodeContents(b); q.collapse(true); rango = q; restaura(true); cmd(/^1/.test(m[1]) ? 'insertOrderedList' : 'insertUnorderedList');
+}
+ed.addEventListener('input', autoLista);
+ed.addEventListener('keydown', e => {
+  if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); return tabula(e.shiftKey); }
+  const b = rango && rango.collapsed && bloqueDe(nodoIni());
+  // Retroceso al inicio: primero quita la sangría, como en Word
+  if (e.key === 'Backspace' && b && b.nodeName !== 'LI' && (b.style.textIndent || b.style.marginLeft) && alInicio(b)) { e.preventDefault(); return enParrafos(x => { if (x.style.textIndent) x.style.textIndent = ''; else x.style.marginLeft = ''; if (!x.getAttribute('style')) x.removeAttribute('style'); }); }
+  if (!(e.ctrlKey || e.metaKey) || e.altKey) return; const k = e.key.toLowerCase(), al = { l: 'justifyLeft', e: 'justifyCenter', r: 'justifyRight', j: 'justifyFull' }[k];
+  if (al && !e.shiftKey) { e.preventDefault(); cmd(al); } else if (k === 'enter') { e.preventDefault(); A.salto(); } else if (k === ' ') { e.preventDefault(); borraFormato(); } else if (e.shiftKey && (k === '>' || k === '<')) { e.preventDefault(); const t = tamAct(); letra('fontSize', Math.max(6, t + (k === '>' ? 1 : -1)) + 'pt'); }
+});
+const elAct = () => { if (!rango || !ed.contains(rango.startContainer)) return null; let n = nodoIni(); if (n.nodeType === 3 && rango.startOffset === n.length && !rango.collapsed) { const t = tramos()[0]; if (t) n = t[0]; } return n.nodeType === 1 ? n : n.parentElement; };
+const tamAct = () => { const n = elAct(); return n ? Math.round(parseFloat(getComputedStyle(n).fontSize) * 1.5) / 2 : doc.aj.tam; };
+function pintaLetra() {
+  const n = elAct(), t = $('[data-s=tam]'), f = $('[data-s=fuente]'); if (!t || !f) return; const pon = (s, v) => { if (![...s.options].some(o => o.value === v)) s.add(new Option(v, v)); s.value = v; };
+  pon(t, String(tamAct())); pon(f, n && n !== ed ? getComputedStyle(n).fontFamily.split(',')[0].replace(/["']/g, '') : doc.aj.fuente);
+}
+function parrafo() {
+  restaura(); const l = bloquesSel(), g = rango; if (!l.length) return avisa('Poné el cursor en un párrafo'); const b = l[0], s = b.style, pt = v => v ? Modelo.pt(v) : '', pr = parseFloat(pt(s.textIndent)) || 0;
+  const c = panel('Párrafo', '<p class="nota">Se aplica al párrafo del cursor o a los que tengás seleccionados.</p><div class="dos">' + lista('ql', 'Interlineado', [['', 'El del documento'], [1, 'Sencillo'], [1.15, '1,15'], [1.5, '1,5'], [2, 'Doble'], [2.5, '2,5'], [3, 'Triple']].concat([1, 1.15, 1.5, 2, 2.5, 3, 0].includes(+s.getPropertyValue('--il')) ? [] : [[+s.getPropertyValue('--il'), s.getPropertyValue('--il')]]), +s.getPropertyValue('--il') || '') + lista('qp', 'Primera línea', [['', 'Normal'], [36, 'Con sangría'], [-36, 'Francesa']], pr > 0 ? 36 : pr < 0 ? -36 : '') + campo('qa', 'Espacio antes (pt)', pt(s.marginTop), 'type="number" min="0" max="72" inputmode="numeric" placeholder="normal"') + campo('qd', 'Espacio después (pt)', pt(s.marginBottom), 'type="number" min="0" max="72" inputmode="numeric" placeholder="normal"') + '</div><button class="ppal">Aplicar</button>');
+  c.querySelector('.ppal').onclick = () => { const il = val('ql'), p = val('qp'), n = i => { const v = val(i); return v === '' ? '' : Math.min(72, Math.max(0, +v || 0)) + 'pt'; }, an = n('qa'), de = n('qd'); cerrar(); rango = g; restaura(true); enParrafos(x => { il ? x.style.setProperty('--il', il) : x.style.removeProperty('--il'); x.style.textIndent = p ? p + 'pt' : ''; x.style.marginTop = an; x.style.marginBottom = de; if (+p < 0 && !(parseFloat(x.style.marginLeft) > 0)) x.style.marginLeft = '48px'; if (!x.getAttribute('style')) x.removeAttribute('style'); }); };
+}
+
+/* ---------- hojas separadas, con encabezado, pie y número ----------
+   No cambia el documento: corre los párrafos con una hoja de estilo aparte. */
+function hojas() {
+  let st = $('#saltos'), capa = $('#capa'); if (!st) { st = document.createElement('style'); st.id = 'saltos'; document.head.append(st); capa = document.createElement('div'); capa.id = 'capa'; capa.setAttribute('aria-hidden', 'true'); $('#hoja').prepend(capa); }
+  if (movil) { st.textContent = ''; capa.innerHTML = ''; hojas.n = 0; $('#hoja').style.minHeight = ''; return; }
+  const a = doc.aj, [w, h] = Docx.PAPEL[a.papel].map(x => x * 96), m = a.margen * 96, G = 18, paso = h + G, mesa = $('#mesa'), sc = mesa.scrollTop; st.textContent = '';
+  const h0 = $('#hoja').getBoundingClientRect(), k = h0.width / w, B = [...ed.children].map(e => { const r = e.getBoundingClientRect(); return [(r.top - h0.top) / k, (r.bottom - h0.top) / k, e]; }), reglas = []; let corre = 0, antes = m;
+  B.forEach(([t, b, e], i) => {
+    const alto = b - t; let y = t + corre, p = Math.floor(y / paso), meta = null; const fin = q => q * paso + h - m, ini = q => q * paso + m;
+    if (y < ini(p) - 1) meta = ini(p);
+    if (e.classList.contains('salto') && i) { const q = Math.floor(Math.max(0, antes - 1) / paso); meta = ini(q + 1); }
+    else { const y1 = meta == null ? y : meta, sig = /^H[1-3]$/.test(e.nodeName) && B[i + 1] ? Math.min(48, B[i + 1][1] - B[i + 1][0]) + 12 : 0; p = Math.floor(y1 / paso); if (y1 + alto + sig > fin(p) + 1 && y1 > ini(p) + 1 && (alto + sig <= h - 2 * m || y1 > fin(p) - 20)) meta = ini(p + 1); }
+    if (meta != null) { reglas.push(`#editor>:nth-child(${i + 1}){margin-top:${(meta - antes).toFixed(1)}px!important}`); corre += meta - y; y = meta; }
+    antes = y + alto;
+  });
+  const n = hojas.n = Math.max(1, Math.floor(Math.max(0, antes - 1) / paso) + 1);
+  st.textContent = `@media screen{${reglas.join('')}}`; $('#hoja').style.minHeight = n * paso - G + 'px';
+  capa.innerHTML = Array.from({ length: n }, (_, i) => `<div class="pag" style="top:${i * paso}px;height:${h}px"><div class="pe" style="top:${m / 2 - 8}px">${esc(a.encabezado)}</div><div class="pe" style="bottom:${m / 2 - 8}px">${esc(a.pie)}${a.numerar ? `<span>Página ${i + 1} de ${n}</span>` : ''}</div></div>`).join('');
+  mesa.scrollTop = sc;
+}
+
+/* ---------- teclado del teléfono ----------
+   En iPhone el teclado tapa la página: se ajusta la altura para que la barra quede siempre a la vista. */
+const vv = window.visualViewport;
+function teclado() { if (!vv || vv.scale > 1.05) return; const t = innerHeight - vv.height > 120 || vv.height < 420 && matchMedia('(pointer:coarse)').matches, b = document.body; b.style.height = Math.round(vv.height) + 'px'; b.style.transform = vv.offsetTop ? `translateY(${Math.round(vv.offsetTop)}px)` : ''; b.classList.toggle('teclado', t); if (t && document.activeElement === ed) requestAnimationFrame(veCursor); }
+function veCursor() { const s = getSelection(); if (!s.rangeCount) return; const r = s.getRangeAt(0); let q = r.getBoundingClientRect(); if (!q.height) { const n = r.startContainer.nodeType === 1 ? r.startContainer.childNodes[r.startOffset] || r.startContainer : r.startContainer.parentElement; q = (n.nodeType === 1 ? n : n.parentElement).getBoundingClientRect(); } const m = $('#mesa').getBoundingClientRect(); if (q.bottom > m.bottom - 12) $('#mesa').scrollTop += q.bottom - m.bottom + 40; else if (q.top < m.top) $('#mesa').scrollTop -= m.top - q.top + 20; }
+if (vv && matchMedia('(pointer:coarse)').matches) { vv.addEventListener('resize', teclado); vv.addEventListener('scroll', teclado); }
+
+Object.assign(A, { mayus, copiaFormato, borraFormato, parrafo, masSangria: () => mueve(1), menosSangria: () => mueve(-1),
+  colMenos: () => enTabla(c => { const i = c.cellIndex, t = c.closest('table'); if (Math.max(...[...t.rows].map(r => r.cells.length)) < 2) return t.remove(); const v = c.nextElementSibling || c.previousElementSibling; [...t.rows].forEach(r => r.cells[i] && r.cells[i].remove()); if (v) { rango = document.createRange(); rango.selectNodeContents(v.firstElementChild || v); rango.collapse(true); restaura(true); } }), borraTabla: () => enTabla(c => c.closest('table').remove()),
+  bordes: () => enTabla(c => c.closest('table').classList.toggle('sin-borde')) });
+
 /* ---------- casos, agenda, machotes propios y respaldo ----------
    Se inserta dentro de app.js. En la base: "_exp…" = caso, "_plz…" = plazo o cita. */
 let casos = [], citas = [];

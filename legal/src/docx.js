@@ -14,7 +14,7 @@ const Docx = (() => {
     const tc = () => `w:id="${id++}" w:author="${autor}" w:date="${fecha}"`;
     const ultimo = {}; const cuenta = bs => bs.forEach(b => b.t === 'p' ? b.runs.forEach(r => { if (r.cm) ultimo[r.cm] = r; }) : b.filas.forEach(f => f.forEach(c => cuenta(c.bloques)))); cuenta(bloques);
     const rpr = r => { // orden exigido por el esquema
-      const p = (r.fuente ? `<w:rFonts w:ascii="${e(r.fuente)}" w:hAnsi="${e(r.fuente)}" w:cs="${e(r.fuente)}"/>` : '') + (r.b ? '<w:b/>' : '') + (r.i ? '<w:i/>' : '') + (r.s ? '<w:strike/>' : '') + (r.color ? `<w:color w:val="${r.color}"/>` : '') + (r.tam ? `<w:sz w:val="${Math.round(r.tam * 2)}"/>` : '') + (r.u ? '<w:u w:val="single"/>' : '') + (r.fondo ? `<w:shd w:val="clear" w:color="auto" w:fill="${r.fondo}"/>` : '');
+      const p = (r.fuente ? `<w:rFonts w:ascii="${e(r.fuente)}" w:hAnsi="${e(r.fuente)}" w:cs="${e(r.fuente)}"/>` : '') + (r.b ? '<w:b/>' : '') + (r.i ? '<w:i/>' : '') + (r.s ? '<w:strike/>' : '') + (r.color ? `<w:color w:val="${r.color}"/>` : '') + (r.tam ? `<w:sz w:val="${Math.round(r.tam * 2)}"/>` : '') + (r.u ? '<w:u w:val="single"/>' : '') + (r.fondo ? `<w:shd w:val="clear" w:color="auto" w:fill="${r.fondo}"/>` : '') + (r.va ? `<w:vertAlign w:val="${r.va === 'sup' ? 'superscript' : 'subscript'}"/>` : '');
       return p ? `<w:rPr>${p}</w:rPr>` : '';
     };
     const run = r => {
@@ -38,7 +38,8 @@ const Docx = (() => {
       if (b.salto) p += '<w:pageBreakBefore/>';
       if (b.lista) { const k = b.lista.tipo + b.lista.id; if (!nums.has(k)) nums.set(k, { n: nums.size + 1, a: b.lista.tipo === 'ul' ? 0 : 1 }); p += `<w:numPr><w:ilvl w:val="${Math.min(b.lista.nivel, 8)}"/><w:numId w:val="${nums.get(k).n}"/></w:numPr>`; }
       if (b.linea) p += '<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="808080"/></w:pBdr>';
-      if (b.sangria) p += `<w:ind w:left="${b.sangria * 720 + (b.lista ? 720 : 0)}"/>`;
+      if (b.an != null || b.de != null || b.il) p += '<w:spacing' + (b.an != null ? ` w:before="${Math.round(b.an * 20)}"` : '') + (b.de != null ? ` w:after="${Math.round(b.de * 20)}"` : '') + (b.il ? ` w:line="${Math.round(b.il * 240)}" w:lineRule="auto"` : '') + '/>';
+      if (b.sangria || b.prim) p += '<w:ind' + (b.sangria ? ` w:left="${b.sangria * 720 + (b.lista ? 720 : 0)}"` : '') + (b.prim ? ` w:${b.prim > 0 ? 'firstLine' : 'hanging'}="${Math.round(Math.abs(b.prim) * 20)}"` : '') + '/>';
       if (AL[b.align]) p += `<w:jc w:val="${AL[b.align]}"/>`;
       if (b.tc) p += `<w:rPr><w:${b.tc} ${tc()}/></w:rPr>`;
       return `<w:p>${p ? `<w:pPr>${p}</w:pPr>` : ''}${b.runs.map(run).join('')}</w:p>`;
@@ -96,10 +97,14 @@ const Docx = (() => {
       if (q('sz')) g.tam = +v(q('sz')) / 2; const ff = v(q('rFonts'), 'ascii'); if (ff) g.fuente = ff;
       const c = v(q('color')); if (c) g.color = /^[0-9a-f]{6}$/i.test(c) && c !== '000000' ? c.toLowerCase() : undefined;
       const h = v(q('highlight')), sh = v(q('shd'), 'fill'); if (h) g.fondo = HL[h]; else if (sh && /^[0-9a-f]{6}$/i.test(sh) && !/^f{6}$/i.test(sh)) g.fondo = sh.toLowerCase();
+      const va = v(q('vertAlign')); if (va) g.va = { superscript: 'sup', subscript: 'sub' }[va];
       if (q('caps')) g.caps = si(q('caps')); return g;
     };
     const dd = sx && sx.getElementsByTagNameNS(W, 'rPrDefault')[0], base = fmt(dd && uno(dd, 'rPr'), {}), n0 = Object.keys(est).find(k => est[k].nombre === 'normal'), nor = fmt(n0 && est[n0].rpr, base);
     const def = { fuente: nor.fuente, tam: nor.tam };
+    /* Espaciado efectivo: valores por defecto, estilo y párrafo, en ese orden */
+    const esp = (p, g, tam) => { const s = uno(p, 'spacing'), i = uno(p, 'ind'), x = { ...g }; if (s) { const l = +v(s, 'line'), R = v(s, 'lineRule'); if (v(s, 'before') !== null) x.an = +v(s, 'before') / 20; if (v(s, 'after') !== null) x.de = +v(s, 'after') / 20; if (l > 0) x.il = Math.round((R === 'exact' || R === 'atLeast' ? Math.max(R === 'exact' ? .5 : 1, l / 20 / (tam || 12) / 1.15) : l / 240) * 100) / 100; } if (i) { const f = v(i, 'firstLine'), h = v(i, 'hanging'); if (f !== null || h !== null) x.prim = h !== null ? -h / 20 : f / 20; } return x; };
+    const pd = sx && sx.getElementsByTagNameNS(W, 'pPrDefault')[0], e0 = esp(pd && uno(pd, 'pPr'), { an: 0, de: 0, il: 1, prim: 0 }), eN = esp(n0 && est[n0].ppr, e0, nor.tam);
     let abiertos = [];
     async function runsDe(n, f, tc, sal) {
       let campo = 0;
@@ -144,6 +149,7 @@ const Docx = (() => {
           b.align = { both: 'justify', center: 'center', right: 'right', end: 'right' }[jc] || (b.estilo === 'h1' ? 'left' : '');
           const ni = v(uno(np, 'numId')); if (np && ni && ni !== '0') { const l = +(v(uno(np, 'ilvl')) || 0); b.lista = { tipo: (num[ni] || [])[l] === 'bullet' ? 'ul' : 'ol', nivel: l, id: +ni }; }
           else if (ind && b.estilo !== 'cita') b.sangria = Math.max(0, Math.round((+(v(ind, 'left') || v(ind, 'start')) || 0) / 720));
+          const es = esp(pp, cs.reduce((g, s) => esp(s.ppr, g, nor.tam), e0), nor.tam), tit = /^h/.test(b.estilo); if (es.il !== eN.il) b.il = es.il; if (es.an !== (tit ? 12 : 0)) b.an = es.an; if (es.de !== (tit ? 6 : 8)) b.de = es.de; if (es.prim && !b.lista) b.prim = es.prim;
           if (si(uno(pp, 'pageBreakBefore')) || sig) b.salto = true; sig = false;
           const mk = uno(pp, 'rPr'); if (uno(mk, 'ins')) b.tc = 'ins'; if (uno(mk, 'del')) b.tc = 'del';
           await runsDe(k, f, null, b.runs);
@@ -170,7 +176,7 @@ const Docx = (() => {
         if (ps.some(esN)) aj.numerar = true; aj[k] = ps.filter(p => !esN(p)).map(p => [...p.getElementsByTagNameNS(W, 't')].map(i => i.textContent).join('')).filter(Boolean).join(' · ');
       }
     }
-    if (def.fuente) aj.fuente = def.fuente; if (def.tam) aj.tam = def.tam;
+    if (def.fuente) aj.fuente = def.fuente; if (def.tam) aj.tam = def.tam; aj.interlineado = eN.il;
     return { bloques, comentarios, ajustes: aj };
   }
   return { escribir, leer, PAPEL };

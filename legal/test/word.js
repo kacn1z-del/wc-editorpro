@@ -1,0 +1,50 @@
+// El editor se usa como Word: teclado, formato, párrafos, listas, tablas, hojas y archivos .docx.
+const { chromium } = require(process.env.MOTOR || 'playwright'), path = require('path'), os = require('os'), fs = require('fs');
+const SAL = process.env.SALIDA || fs.mkdtempSync(path.join(os.tmpdir(), 'wc-')); let mal = 0;
+const ok = (n, c, x = '') => { console.log((c ? '✓ ' : '✗ ') + n + (c ? '' : '  → ' + JSON.stringify(x))); if (!c) mal++; };
+(async () => {
+  const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1200, height: 850 }, locale: 'es-CR' }), errs = []; p.setDefaultTimeout(4000); p.on('pageerror', e => errs.push(e.message));
+  await p.goto('file://' + path.join(__dirname, '../../index.html')); await p.waitForSelector('#editor p');
+  const K = p.keyboard, H = () => p.innerHTML('#editor'), T = () => p.innerText('#editor'), a = x => p.click(`#cinta [data-a="${x}"]`), c = x => p.click(`#cinta [data-c="${x}"]`);
+  const pon = async h => { await p.evaluate(h => { const e = document.querySelector('#editor'); e.innerHTML = h; e.focus(); const s = getSelection(); s.selectAllChildren(e); s.collapseToStart(); e.dispatchEvent(new InputEvent('input', { bubbles: true })); }, h); await p.waitForTimeout(40); };
+  const sel = async t => { await p.evaluate(t => { const w = document.createTreeWalker(document.querySelector('#editor'), 4); let n; while ((n = w.nextNode())) { const i = n.data.indexOf(t); if (i >= 0) { getSelection().setBaseAndExtent(n, i, n, i + t.length); return; } } throw new Error('no está: ' + t); }, t); await p.waitForTimeout(40); };
+  const est = (q, k) => p.$eval('#editor ' + q, (e, k) => getComputedStyle(e)[k], k);
+  await p.click('#editor');
+
+  await pon('<p>uno dos tres</p>'); await sel('dos'); await p.selectOption('[data-s=fuente]', 'Arial'); await p.selectOption('[data-s=tam]', '18');
+  ok('fuente y tamaño a la selección', await est('[style*="18pt"]', 'fontSize') === '24px' && /Arial/.test(await H()) && (await T()).trim() === 'uno dos tres', await H());
+  ok('la barra muestra fuente y tamaño del cursor', await p.inputValue('[data-s=fuente]') === 'Arial' && await p.inputValue('[data-s=tam]') === '18'); await sel('uno'); ok('y cambia al mover el cursor', await p.inputValue('[data-s=fuente]') === 'Times New Roman' && await p.inputValue('[data-s=tam]') === '12', await p.inputValue('[data-s=tam]'));
+  await K.press('End'); await p.selectOption('[data-s=fuente]', 'Georgia'); await K.type('XY'); ok('fuente para lo que se escribe después', /Georgia[^>]*>\u200b?XY/.test(await H()), await H());
+  await pon('<p>m2 agua</p>'); await sel('2'); await c('superscript'); ok('superíndice', /m<sup>2<\/sup>/.test(await H())); await c('superscript'); ok('quitar superíndice', !/<sup/.test(await H()), await H());
+  await pon('<p>contrato de venta</p>'); await sel('de venta'); await a('mayus'); ok('mayúsculas', (await T()).trim() === 'contrato DE VENTA'); await a('mayus'); await a('mayus'); ok('tipo título', (await T()).trim() === 'contrato De Venta', await T());
+  await pon('<p style="text-align:center"><b><span style="color:#cc0000;font-size:16pt">modelo</span></b></p><p>texto <i>de</i> prueba</p>'); await sel('modelo'); await a('copiaFormato'); await sel('prueba'); await a('copiaFormato'); let h = await H(); ok('copiar formato a una palabra', /<b[^>]*>(<[^>]+>)*prueba/.test(h) || /16pt[^>]*>(<b>)?prueba/.test(h), h); ok('sin tocar el resto', /texto <i>de<\/i> /.test(h) && await est('p:nth-child(2)', 'textAlign') !== 'center', h);
+  await K.press('Control+a'); await a('borraFormato'); h = await H(); ok('borrar formato', !/<b>|<i>|style=/.test(h) && /modelo/.test(h), h);
+
+  await pon('<p>primero</p><p>segundo</p>'); await K.press('Tab'); ok('Tab al inicio: sangría de primera línea', await est('p', 'textIndent') === '48px'); await K.press('Tab'); ok('Tab otra vez: corre el párrafo', await est('p', 'marginLeft') === '48px', await H()); await K.press('Backspace'); await K.press('Backspace'); ok('Retroceso quita la sangría', !/style/.test(await H()) && /primero/.test(await T()), await H());
+  await K.press('Control+e'); ok('Ctrl+E centra', await est('p', 'textAlign') === 'center'); await K.press('Control+j'); ok('Ctrl+J justifica', await est('p', 'textAlign') === 'justify');
+  await K.press('Control+a'); await a('parrafo'); await p.selectOption('#ql', '2'); await p.fill('#qd', '0'); await p.click('#pcuerpo .ppal'); ok('interlineado y espacio por párrafo', await p.$$eval('#editor p', l => l.every(x => x.style.getPropertyValue('--il') === '2' && x.style.marginBottom === '0pt')) && Math.abs(parseFloat(await est('p', 'lineHeight')) - 36.8) < .2, await H());
+  await p.click('#barra [data-a=deshacer]'); ok('deshacer', !/--il/.test(await H()), await H()); await p.click('#barra [data-a=rehacer]'); ok('rehacer', /--il/.test(await H()));
+
+  await pon('<p><br></p>'); await K.type('1. Alquiler'); await K.press('Enter'); await K.type('Luz'); await K.press('Tab'); await K.press('Enter'); await K.type('Agua'); h = await H(); ok('“1. ” crea lista y Tab baja de nivel', /<ol>.*Alquiler.*<ol>.*Luz.*Agua/s.test(h) && !/1\./.test(await p.$eval('#editor', e => e.textContent)), h);
+  await K.press('Enter'); await K.press('Enter'); await K.press('Enter'); await K.type('fuera'); ok('Enter en vacío sale de la lista', await p.$eval('#editor', e => { const w = [...e.querySelectorAll('p,div')].find(x => x.textContent === 'fuera'); return !!w && !w.closest('li'); }), await H());
+  await pon('<p><br></p>'); await K.type('- punto'); ok('“- ” crea viñeta', /<ul><li>punto/.test(await H()), await H());
+  await pon('<h1>Título</h1>'); await K.press('End'); await K.press('Enter'); await K.type('normal'); ok('Enter después de un título vuelve a Normal', /<\/h1><p>normal/.test(await H()), await H());
+
+  await pon('<table><tbody><tr><td><p>a</p></td><td><p><br></p></td></tr></tbody></table><p>z</p>'); await sel('a'); await K.press('Tab'); await K.type('b'); await K.press('Tab'); await K.type('c'); ok('Tab en tablas: siguiente celda y fila nueva', await p.$$eval('#editor td', l => l.map(x => x.textContent).join('|')) === 'a|b|c|', await H());
+  await p.click('[data-t=Insertar]'); await a('colMenos'); ok('quitar columna', await p.$$eval('#editor td', l => l.map(x => x.textContent).join('|')) === 'b|', await H()); await a('borraTabla'); ok('quitar tabla', !/<table/.test(await H())); await p.click('[data-t=Inicio]');
+
+  const pega = h => p.evaluate(h => { const d = new DataTransfer(); d.setData('text/html', h); document.querySelector('#editor').dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); }, h);
+  await pon('<p><br></p>'); await pega(`<html><body><p class=MsoNormal align=center style='text-align:center;line-height:150%;margin-bottom:0cm'><b><span style='font-size:14.0pt;font-family:"Arial",sans-serif'>ACUERDO<o:p></o:p></span></b></p><p class=MsoListParagraph style='text-indent:-18.0pt;mso-list:l0 level1 lfo1'><![if !supportLists]><span style='mso-list:Ignore'>1.<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp; </span></span><![endif]>Primer punto</p><p class=MsoListParagraph style='text-indent:-18.0pt;mso-list:l0 level1 lfo1'><span style='mso-list:Ignore'>2.<span>&nbsp; </span></span>Segundo punto</p><p class=MsoNormal>Fin</p></body></html>`); h = await H();
+  ok('pegar desde Word: formato, listas y texto', /ACUERDO/.test(h) && /14pt/.test(h) && /<ol><li[^>]*>.*Primer punto.*<\/li><li[^>]*>.*Segundo punto.*<\/li><\/ol>/s.test(h) && /--il:\s*1.5/.test(h) && /<p[^>]*>Fin/.test(h), h);
+
+  // hojas
+  await pon(Array.from({ length: 60 }, (_, i) => `<p>Párrafo ${i + 1}. ${'Texto de relleno para llenar la hoja. '.repeat(4)}</p>`).join('') + '<p class="salto">Anexo</p>'); await p.waitForTimeout(400);
+  const hj = await p.evaluate(() => { const h = document.querySelector('#hoja').getBoundingClientRect(), pg = [...document.querySelectorAll('.pag')].map(x => x.getBoundingClientRect()), k = h.width / 816, m = 96 * k; const fuera = [...document.querySelector('#editor').children].filter(e => { const r = e.getBoundingClientRect(); return !pg.some(q => r.top >= q.top + m - 2 && r.bottom <= q.bottom - m + 2); }).length, an = [...document.querySelector('#editor').children].pop().getBoundingClientRect(), u = pg[pg.length - 1]; return { n: pg.length, fuera, anexo: Math.abs(an.top - u.top - m) < 2, info: document.querySelector('#cuenta').textContent, num: document.querySelectorAll('.pag')[1].innerText }; });
+  ok('hojas separadas, sin texto en los márgenes', hj.n > 3 && hj.fuera === 0 && hj.anexo && hj.info.includes(`${hj.n} pág`) && /Página 2 de/.test(hj.num), hj); await p.screenshot({ path: SAL + '/10-hojas.png' });
+  const pdf = (await p.pdf({ preferCSSPageSize: true })).toString('latin1').match(/\/Type\s*\/Page\b/g).length; ok('mismas hojas en el PDF (±1)', Math.abs(pdf - hj.n) <= 1, [pdf, hj.n]); ok('las hojas no quedan en el documento', !/pag|margin-top/.test(await H()));
+
+  // ida y vuelta a Word
+  const v = await p.evaluate(async () => { const h = '<p style="--il:2;margin-top:6pt;margin-bottom:0pt;text-indent:36pt">x<sup>2</sup> y<sub>1</sub> <span style="font-family:\'Arial\';font-size:16pt">z</span></p><p style="margin-left:48px;text-indent:-36pt">francesa</p><h2>T</h2><p>n</p>', d = await Docx.escribir(Modelo.deHTML(h), { papel: 'oficio', margen: 1, fuente: 'Arial', tam: 11, interlineado: 1.15 }), r = await Docx.leer(d, { base64: true }), l = s => s.replace(/ data-cid="[^"]+"/g, ''); return [l(Modelo.html(Modelo.deHTML(h))), l(Modelo.html(r.bloques)), r.ajustes, d]; });
+  ok('Word: ida y vuelta de párrafos y letra', v[1] === v[0].replace("font-size:16pt;font-family:'Arial'", 'font-size:16pt') && v[2].interlineado === 1.15 && v[2].papel === 'oficio', v.slice(0, 3)); fs.writeFileSync(SAL + '/word.docx', Buffer.from(v[3], 'base64'));
+  ok('sin errores', !errs.length, errs); console.log(mal ? `\n${mal} fallas` : '\nTodo bien'); await b.close(); process.exit(mal ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });
