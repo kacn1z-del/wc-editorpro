@@ -19,7 +19,7 @@ const Comparar = (() => {
   }
   const palabras = runs => runs.flatMap(r => r.x == null ? [r] : (r.x.match(/[\p{L}\p{N}]+|\s+|[^\p{L}\p{N}\s]/gu) || []).map(x => ({ ...r, x })));
   const nb = s => s && s.replace(/\u00a0/g, ' '), igP = (a, b) => (nb(a.x) || a.img || a.nota || a.mk) === (nb(b.x) || b.img || b.nota || b.mk);
-  const forma = t => t.filas.map(f => f.map(c => c.cs || 1).join()).join('|');
+  const forma = t => t.filas.map(f => f.map(c => (c.cs || 1) + '.' + (c.rs || 1)).join()).join('|');
   const conj = b => new Set((Modelo.textoB(b).toLowerCase().match(/[\p{L}\p{N}]+/gu) || []));
   function parecido(a, b, fino) {
     if (a.t !== b.t || a.linea || b.linea || a.indice || b.indice || a.t === 'tabla' && forma(a) !== forma(b)) return 0; if (fino && a.t === 'tabla') return 1;
@@ -37,10 +37,10 @@ const Comparar = (() => {
     /* fino: dentro de una palabra cambiada, solo marca las letras que cambiaron */
     const vacia = () => { let fin = []; if (fino && d.length && s.length) { d = letras(d); s = letras(s); while (d.length && s.length && igP(d[0], s[0])) { pon(conF(d.shift(), igual(s.shift()))); } while (d.length && s.length && igP(d[d.length - 1], s[s.length - 1])) { fin.unshift(conF(d.pop(), igual(s.pop()))); } } d.forEach(pon); s.forEach(pon); fin.forEach(pon); d = []; s = []; };
     for (const [o, i, j] of ops) { if (o === '=') { vacia(); pon(conF(a[i], b[j])); } else if (o === '-') d.push({ ...a[i], tc: 'del' }); else s.push({ ...b[j], tc: 'ins' }); }
-    vacia(); return { ...n, runs };
+    vacia(); const pv = Modelo.pintaP(v), o = { ...n, runs }; delete o.pm; if (fino && pv !== Modelo.pintaP(n)) o.pm = pv; return o;
   }
   const clave = b => b.t + (b.linea ? '―' : b.indice ? '≡' : '') + nb(Modelo.textoB(b));
-  const cambioF = (a, b) => a.t === 'p' ? a.runs.length !== b.runs.length || a.runs.some((r, i) => !Modelo.mismo(r, b.runs[i])) : forma(a) === forma(b);
+  const cambioF = (a, b) => a.t === 'p' ? Modelo.pintaP(a) !== Modelo.pintaP(b) || a.runs.length !== b.runs.length || a.runs.some((r, i) => !Modelo.mismo(r, b.runs[i])) : forma(a) === forma(b);
   const todo = (b, tc) => b.t === 'p' ? { ...b, tc, runs: b.runs.map(r => ({ ...r, tc })) } : { ...b, tc };
   function comparar(viejo, nuevo, fino) {
     const ka = viejo.map(clave), kb = nuevo.map(clave);

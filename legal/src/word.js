@@ -13,24 +13,27 @@ function hojas() {
   const caja = (e, y0) => { const r = e.getBoundingClientRect(); return [(r.top - y0) / k, (r.bottom - y0) / k]; };
   // primera y última línea reales; la caja de un párrafo puede empezar en el margen aunque su texto ya esté en la otra hoja
   const lineas = (e, y0) => { if (e.nodeName === 'TABLE' || e.classList.contains('cols')) return caja(e, y0); const r = document.createRange(); r.selectNodeContents(e); const l = [...r.getClientRects()].filter(q => q.height); return l.length ? [(l[0].top - y0) / k, (l[l.length - 1].bottom - y0) / k] : caja(e, y0); };
-  let cruces, y0, N, libres;
+  /* Renglones de un párrafo: [arriba, abajo] de cada uno. En una lista, sin los de sus listas internas */
+  const renglones = (e, y0) => { const r = document.createRange(); r.selectNodeContents(e); const s = e.nodeName === 'LI' && [...e.children].find(x => /^[UO]L$/.test(x.nodeName)); if (s) r.setEndBefore(s); const o = []; for (const q of [...r.getClientRects()].sort((x, z) => x.top - z.top)) { if (!q.height) continue; const a = (q.top - y0) / k, b = (q.bottom - y0) / k, u = o[o.length - 1]; if (u && (a + b) / 2 < u[1] && (a + b) / 2 > u[0] || u && (u[0] + u[1]) / 2 > a && (u[0] + u[1]) / 2 < b) { u[0] = Math.min(u[0], a); u[1] = Math.max(u[1], b); } else o.push([a, b]); } return o; };
+  let cruces, y0, N, libres, cabs;
   /* R: alto reservado al pie de cada hoja para sus notas */
   const acomodaH = R => {
-    const fin = p => p * paso + h - mb - (R[p] || 0), reglas = [], hechos = new Map(); libres = new Set(); cruces = new Map();
-    const floats = n => cor.innerHTML = Array.from({ length: n }, (_, i) => `<i style="height:${util - (R[i] || 0)}px"></i><b style="height:${mt + mb + G + (R[i] || 0)}px${libres.has(i) ? ';width:0' : ''}"></b>`).join('');
+    const V = []; cabs = []; const fin = p => p * paso + h - mb - (R[p] || 0) - (V[p] || 0), reglas = [], hechos = new Map(); libres = new Set(); cruces = new Map();
+    const floats = n => cor.innerHTML = Array.from({ length: n }, (_, i) => `<i style="height:${util - (R[i] || 0) - (V[i] || 0)}px"></i><b style="height:${mt + mb + G + (R[i] || 0) + (V[i] || 0)}px${libres.has(i) ? ';width:0' : ''}"></b>`).join('');
     const pone = () => st.textContent = `@media ${hojas.imp ? 'all' : 'screen'}{${reglas.join('')}}`, sel = e => `#editor>:nth-child(${pos.get(e)})`;
     st.textContent = ''; cor.innerHTML = ''; N = Math.ceil(ed.offsetHeight * 1.4 / util) + ed.querySelectorAll('.salto').length + B.length / 20 + R.filter(Boolean).length + 4 | 0; floats(N); y0 = Y0(); let vueltas = 0;
     for (let i = 0; i < B.length && vueltas < 600; i++) {
       const e = B[i], pb = i ? Math.max(mt, caja(B[i - 1], y0)[1]) : mt, regla = v => { hechos.set(e, (hechos.get(e) || 0) + 1); reglas.push(`${sel(e)}{margin-top:${v.toFixed(1)}px!important}`); pone(); y0 = Y0(); vueltas++; };
       if (e.classList.contains('salto') && i) { const meta = ini(pag(lineas(B[i - 1], y0)[1] - 1) + 1); if (caja(e, y0)[0] < meta - 1 && !hechos.has(e)) regla(meta - pb); }
-      else if (/^H[1-3]$/.test(e.nodeName) && B[i + 1] && !hechos.has(e)) {
+      else if ((/^H[1-3]$/.test(e.nodeName) || e.classList.contains('sig')) && !/^(TABLE|DIV)$/.test(e.nodeName) && B[i + 1] && !hechos.has(e) && pag(caja(e, y0)[1] - 2) === pag(lineas(e, y0)[0])) {
         const l = lineas(e, y0), p = pag(l[0]), s = B[i + 1], q = s.nodeName === 'TABLE' ? (() => { const c = caja(s, y0), f = s.rows[0] ? s.rows[0].getBoundingClientRect().height / k : 0; return l[1] + 8 + f > fin(p) ? p + 1 : c[0] < l[1] ? p : p; })() : s.classList.contains('cols') ? (l[1] + 50 > fin(p) ? p + 1 : p) : pag(lineas(s, y0)[0]);
         if (q > p && l[0] > ini(p) + 30) { regla(ini(p + 1) - pb); if (i) i -= 2; if (i < -1) i = -1; continue; }
       } else if (e.nodeName === 'TABLE' && !hechos.has(e)) {
         const F = [...e.rows].map(r => r.getBoundingClientRect().height / k), alto = F.reduce((x, y) => x + y, 0); let y = pb + (i ? 10.7 : 0), p = pag(y); if (y >= fin(p)) { p++; y = ini(p); }
         if (y + alto <= fin(p) + 1) continue; hechos.set(e, 1);
         if (y + (F[0] || 0) > fin(p) && y > ini(p) + 12) { p++; reglas.push(`${sel(e)}{margin-top:${(ini(p) - pb).toFixed(1)}px!important}`); y = ini(p); }
-        F.forEach((f, j) => { if (y + f > fin(p) + 1 && y > ini(p) + 12) { libres.add(p); cruces.set(p, [y, !e.classList.contains('sin-borde')]); const x = ini(p + 1) - y; reglas.push(`${sel(e)}>tbody>tr:nth-child(${j + 1})>*{padding-top:${(x + 5.3).toFixed(1)}px!important}`); y += x; p++; } y += f; while (y > fin(p) + 1) { libres.add(p); p++; } });
+        const nc = e.classList.contains('cab') ? Math.max(1, ...[...e.rows[0].cells].map(c => c.rowSpan)) : 0, hc = F.slice(0, nc).reduce((x, y) => x + y, 0), rep = nc && nc < F.length && hc < util / 3;
+        F.forEach((f, j) => { if (y + f > fin(p) + 1 && y > ini(p) + 12) { libres.add(p); cruces.set(p, [y, !e.classList.contains('sin-borde')]); const x = ini(p + 1) - y + (rep && j >= nc ? hc : 0); if (rep && j >= nc) cabs.push([e, nc, p + 1, F]); reglas.push(`${sel(e)}>tbody>tr:nth-child(${j + 1})>*{padding-top:${(x + 5.3).toFixed(1)}px!important}`); y += x; p++; } y += f; while (y > fin(p) + 1) { libres.add(p); p++; } });
         floats(N); pone(); y0 = Y0(); vueltas++;
       } else if (e.classList.contains('cols') && !hechos.has(e)) {
         /* Columnas: si no caben en la hoja, se cortan entre párrafos y siguen arriba en la próxima */
@@ -44,6 +47,18 @@ function hojas() {
           const x = ini(p + 1) - abajo(j0, j); corte(j, x); const t = document.createRange(); t.selectNodeContents(C[j]); const q = t.getClientRects()[0], d = q ? (q.top - y0) / k - ini(p + 1) : 0; if (d > 1.5 && d < 60) corte(j, x - d); p++; y = ini(p); j0 = j;
         }
         const pf = Math.max(p, pag(abajo(0, C.length) - 1)); libres = L0; for (let x = p0; x < pf; x++) libres.add(x); floats(N); y0 = Y0();
+      }
+      /* Líneas sueltas: ningún párrafo deja un solo renglón al pie de una hoja o al inicio de la otra; con "no partir", pasa entero */
+      if (/^(P|BLOCKQUOTE|UL|OL)$/.test(e.nodeName)) { const c = caja(e, y0); if (pag(c[0]) === pag(c[1] - 2)) continue; let va = false;
+        for (const x of /^[UO]L$/.test(e.nodeName) ? e.querySelectorAll('li') : [e]) {
+          const c = caja(x, y0); if (pag(c[0]) === pag(c[1] - 2)) continue; const l = renglones(x, y0), P = l.map(q => pag((q[0] + q[1]) / 2)); if (l.length < 2) continue;
+          for (let p = P[0]; p < P[P.length - 1]; p++) { const a = P.indexOf(p), n1 = P.filter(q => q === p).length, n2 = P.filter(q => q === p + 1).length, pri = !a, ult = P[P.length - 1] === p + 1; if (!n1 || V[p]) continue; const m = pri && x.classList.contains('jun') && l[l.length - 1][1] - ini(p + 1) + l[a + n1 - 1][1] - l[a][0] < util ? n1 : pri && n1 === 1 ? 1 : ult && n2 === 1 ? (n1 > 2 ? 1 : pri ? n1 : 0) : 0; if (!m) continue; const q = l[a + n1 - m]; if (q[0] < ini(p) + 30) continue;
+            /* En un párrafo suelto que pasa entero basta con bajarlo; si solo pasa una parte, la hoja termina un renglón antes */
+            if (x === e && pri && m === n1) { if (hechos.has(e)) continue; regla(ini(p + 1) - pb); i = Math.max(-1, i - 2); break; }
+            V[p] = Math.max(1, fin(p) - (q[0] + q[1]) / 2); va = true; break; }
+          if (va) break;
+        }
+        if (va) { V.forEach((v, p) => { const I = cor.children[p * 2], D = I && I.nextElementSibling; if (!D || I.v === v) return; I.v = v; I.style.height = util - (R[p] || 0) - v + 'px'; D.style.height = mt + mb + G + (R[p] || 0) + v + 'px'; }); y0 = Y0(); vueltas++; i = Math.max(-1, i - 2); }
       }
     }
     return floats;
@@ -63,10 +78,12 @@ function hojas() {
   } else { hojas.nt = null; floats = acomodaH(R); }
   const u = B[B.length - 1], n = hojas.n = u ? pag(lineas(u, y0)[1] - 1) + 1 : 1; floats(n - 1);
   $('#hoja').style.minHeight = n * paso - G + 'px';
+  let rn = []; if (a.renglones) { const l = B.flatMap(e => e.nodeName === 'TABLE' || e.classList.contains('indice') || e.classList.contains('finales') || e.classList.contains('cols') ? [] : /^[UO]L$/.test(e.nodeName) ? [...e.querySelectorAll('li')] : [e]); for (const e of l) { let q = renglones(e, y0); if (!q.length) { const c = caja(e, y0); if (e.nodeName === 'HR') continue; q = [c]; } for (const [x, z] of q) { const c = (x + z) / 2, p = pag(c); (rn[p] = rn[p] || []).push(c - p * paso); } } }
   const pie = i => a.sinPrim && !i ? '' : `<div class="pe" style="bottom:${mb / 2 - 8}px">${esc(a.pie)}${a.numerar ? `<span>Página ${i + 1} de ${n}</span>` : ''}</div>`, cab = i => a.sinPrim && !i ? '' : `<div class="pe" style="top:${mt / 2 - 8}px">${esc(a.encabezado)}</div>`;
-  capa.innerHTML = Array.from({ length: n }, (_, i) => `<div class="pag" style="top:${i * paso}px;height:${h}px">${a.borde ? '<div class="orl"></div>' : ''}${a.marca ? `<div class="agua">${esc(a.marca)}</div>` : ''}${cab(i)}${pie(i)}</div>`).join('');
+  capa.innerHTML = Array.from({ length: n }, (_, i) => `<div class="pag" style="top:${i * paso}px;height:${h}px">${a.borde ? '<div class="orl"></div>' : ''}${a.marca ? `<div class="agua">${esc(a.marca)}</div>` : ''}${cab(i)}${pie(i)}${(rn[i] || []).map((y, j) => `<span class="rn" style="top:${y.toFixed(1)}px">${j + 1}</span>`).join('')}</div>`).join('');
   // donde una tabla cruza de hoja, los márgenes se pintan por encima para tapar sus bordes
   fr.innerHTML = [...cruces].filter(([i]) => i < n - 1).map(([i, [y, bd]]) => `<div style="top:${y + 1}px;height:${i * paso + h - y - 1}px">${bd ? '<u class="s"></u>' : ''}${pie(i)}</div>${G ? `<div class="g" style="top:${i * paso + h}px;height:${G}px"></div>` : ''}<div style="top:${(i + 1) * paso}px;height:${mt}px">${cab(i + 1)}${bd ? '<u></u>' : ''}</div>`).join('') + por.map((l, p) => l ? `<div class="np" style="top:${(p * paso + h - mb - (R[p] || 0)).toFixed(1)}px;height:${R[p]}px"><hr>${l.map(i => P[i].outerHTML).join('')}</div>` : '').join('');
+  for (const [e, nc, p, F] of cabs) { if (p >= n) continue; const r = e.getBoundingClientRect(), d = document.createElement('div'), t = e.cloneNode(false), g = e.querySelector(':scope > colgroup'), b = document.createElement('tbody'); if (g) t.append(g.cloneNode(true)); t.append(b); [...e.rows].slice(0, nc).forEach((f, i) => { const q = f.cloneNode(true); q.style.height = F[i] + 'px'; b.append(q); }); t.querySelectorAll('.nota,[data-mk]').forEach(x => x.remove()); t.querySelectorAll('[data-cp],[data-rf],[data-cid]').forEach(x => ['data-cp', 'data-rf', 'data-cid'].forEach(k => x.removeAttribute(k))); d.className = 'cabT'; d.style.cssText = `top:${ini(p)}px;left:${(r.left - $('#hoja').getBoundingClientRect().left) / k}px;width:${r.width / k}px`; d.append(t); fr.append(d); }
   mesa.scrollTop = sc;
 }
 $('#hoja').addEventListener('click', e => { const p = e.target.closest('.np [data-n]'); if (p) editaNota([...ed.querySelectorAll('.nota:not([data-fin])')].filter(n => !n.closest('del,[data-tc=del]'))[p.dataset.n]); });
@@ -155,6 +172,4 @@ function autocorreccion() {
 let tCu; document.addEventListener('selectionchange', () => { clearTimeout(tCu); tCu = setTimeout(() => { const s = getSelection(); if (s.rangeCount && ed.contains(s.anchorNode) && !s.isCollapsed) { const n = (s.toString().match(/[\p{L}\p{N}]+/gu) || []).length; $('#cuenta').textContent = `✓ ${n} de ${pinta.p} palabras`; pinta.sel = true; } else if (pinta.sel) { pinta.sel = false; $('#cuenta').textContent = pinta.t; } }, 150); });
 
 Object.assign(A, { numeracion, estilos: () => estilos(), autocorreccion,
-  pegarTexto: async () => { const g = rango; let t; try { t = await navigator.clipboard.readText(); } catch (e) { return avisa('El teléfono no dio permiso. Mantené presionado el texto y elegí Pegar.'); } if (!t) return avisa('No hay texto copiado'); rango = g; restaura(true); inserta(t.split(/\r?\n/).length > 1 ? t.split(/\r?\n/).map(x => `<p>${esc(x) || '<br>'}</p>`).join('') : esc(t)); },
-  filaArriba: () => enTabla(c => { const f = c.parentNode, n = f.cloneNode(true); n.querySelectorAll('td,th').forEach(x => x.innerHTML = '<p><br></p>'); f.before(n); }),
-  colIzq: () => enTabla(c => { const i = c.cellIndex, t = c.closest('table'); [...t.rows].forEach(r => { const n = document.createElement('td'); n.innerHTML = '<p><br></p>'; r.cells[i] ? r.cells[i].before(n) : r.append(n); }); t.querySelectorAll(':scope > colgroup').forEach(x => x.remove()); }) });
+  pegarTexto: async () => { const g = rango; let t; try { t = await navigator.clipboard.readText(); } catch (e) { return avisa('El teléfono no dio permiso. Mantené presionado el texto y elegí Pegar.'); } if (!t) return avisa('No hay texto copiado'); rango = g; restaura(true); inserta(t.split(/\r?\n/).length > 1 ? t.split(/\r?\n/).map(x => `<p>${esc(x) || '<br>'}</p>`).join('') : esc(t)); } });

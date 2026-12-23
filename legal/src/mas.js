@@ -106,7 +106,7 @@ function examen() {
 
 /* ---------- macros: repetir una serie de pasos ---------- */
 let macros = [], graba = null;
-const MAC_C = /^(bold|italic|underline|strikeThrough|superscript|subscript|justify(Left|Center|Right|Full)|insert(Un)?[oO]rderedList|formatBlock|foreColor|hiliteColor)$/, MAC_A = new Set('salto linea fechaHoy masSangria menosSangria resaltar borraFormato renumerar casillas notaMargen filaMas filaArriba filaMenos colMas colIzq colMenos masAncho menosAncho unir separar bordes todo'.split(' '));
+const MAC_C = /^(bold|italic|underline|strikeThrough|superscript|subscript|justify(Left|Center|Right|Full)|insert(Un)?[oO]rderedList|formatBlock|foreColor|hiliteColor)$/, MAC_A = new Set('salto linea fechaHoy masSangria menosSangria resaltar borraFormato renumerar casillas notaMargen filaMas filaArriba filaMenos colMas colIzq colMenos masAncho menosAncho unir unirAbajo sumaCol versalitas separar bordes todo'.split(' '));
 const anota = (...p) => { if (!graba || graba.en) return; const u = graba.p[graba.p.length - 1]; if (p[0] === 't' && u && u[0] === 't') u[1] += p[1]; else graba.p.push(p); };
 const corre = k => { if (!graba || !MAC_A.has(k)) return A[k](); anota('a', k); graba.en = true; try { A[k](); } finally { graba.en = false; } };
 const pasoOk = p => Array.isArray(p) && (p[0] === 't' && typeof p[1] === 'string' && p[1].length < 5000 || p[0] === 'e' || p[0] === 'b' || p[0] === 'a' && MAC_A.has(p[1]) || p[0] === 'c' && MAC_C.test(p[1]) && (p[2] == null || typeof p[2] === 'string' && p[2].length < 40) || p[0] === 'l' && /^font(Size|Family)$/.test(p[1]) && typeof p[2] === 'string' && p[2].length < 80);
