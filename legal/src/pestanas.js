@@ -1,0 +1,22 @@
+/* ---------- varios documentos abiertos ----------
+   gusto.pest: ids en orden. En la computadora se ven como pestañas; en el teléfono, en "Documentos abiertos".
+   Al cambiar se recuerda, mientras la página siga abierta, el lugar y lo que se puede deshacer de cada uno. */
+const MAX_P = 10, memP = new Map(), titP = new Map(); let turnoP = Promise.resolve(), mudaP = false;
+const pestD = () => Array.isArray(gusto.pest) ? gusto.pest.filter(x => typeof x === 'string' && x[0] !== '_') : [];
+function guardaP() { if (!doc) return; foto(); memP.set(doc.id, { h: doc.html, hist, hi, top: $('#mesa').scrollTop, pos: pos() }); titP.set(doc.id, doc.titulo); if (memP.size > MAX_P) memP.delete(memP.keys().next().value); }
+/* Si el documento no cambió por otro lado, vuelve tal como estaba */
+function vuelveP(d, h) { const m = memP.get(d.id); if (!m || m.h !== h || !m.hist[m.hi]) return; hist = m.hist; hi = m.hi; if (m.pos) { ponPos(m.pos); } $('#mesa').scrollTop = m.top; }
+function pestA(d) { const l = pestD(); titP.set(d.id, d.titulo); if (!l.includes(d.id)) { l.push(d.id); while (l.length > MAX_P) l.splice(l[0] === d.id ? 1 : 0, 1); } gusto.pest = l; pintaPest(); }
+async function limpiaPest() { const h = new Set(await BD.ids()), l = pestD().filter(x => h.has(x) || doc && x === doc.id); if (l.length !== pestD().length) { gusto.pest = l; conf(); } for (const i of l) if (!titP.has(i)) { const d = await BD.da(i).catch(() => null); titP.set(i, d ? d.titulo : 'Documento'); } return l; }
+function pintaPest() {
+  turnoP = turnoP.then(async () => { const l = await limpiaPest(), n = $('#pest'), ver = l.length > 1 && !tel(); n.hidden = !ver; if (!ver) { n.innerHTML = ''; return; } n.innerHTML = l.map(i => { const a = doc && i === doc.id, t = esc(a ? doc.titulo : titP.get(i)); return `<span class="pst${a ? ' on' : ''}"><button data-ir="${i}"${a ? ' aria-current="true"' : ''} title="${t}">${t}</button><button data-ce="${i}" aria-label="Cerrar ${t}">✕</button></span>`; }).join('') + '<button data-nu="1" title="Documento nuevo" aria-label="Documento nuevo">＋</button>'; const o = n.querySelector('.on'); if (o) o.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }).catch(() => 0);
+}
+async function irP(id) { if (mudaP || doc && doc.id === id) return; mudaP = true; try { const d = await BD.da(id); if (!d) { gusto.pest = pestD().filter(x => x !== id); pintaPest(); return avisa('Ese documento ya no está'); } await abre(d); } finally { mudaP = false; } }
+/* Cerrar una pestaña no borra nada */
+async function cierraP(id) { if (mudaP) return; const l = pestD(), k = l.indexOf(id); if (k < 0) return; const r = l.filter(x => x !== id); if (doc && doc.id === id) { if (sucio) await guardar(); if (sucio) return; if (!r.length) return inicio(); gusto.pest = r; await irP(r[Math.min(k, r.length - 1)]); gusto.pest = pestD().filter(x => x !== id); } else gusto.pest = r; memP.delete(id); conf(); pintaPest(); }
+const nuevoP = () => abre(nuevoDoc('Documento nuevo', '<p><br></p>'));
+async function abiertos() { const l = await limpiaPest(), c = panel('Documentos abiertos', l.map(i => { const a = i === doc.id, t = esc(a ? doc.titulo : titP.get(i)); return `<div class="fila"><button data-d="${i}" style="flex:1;text-align:left;min-height:44px">${a ? '✓ ' : ''}${t}</button>${l.length > 1 ? `<button class="x" data-c1="${i}" aria-label="Quitar ${t} de la lista">✕</button>` : ''}</div>`; }).join('') + '<button class="ppal" data-v="nu" style="margin-top:12px">Documento nuevo</button><p class="nota" style="margin-top:10px">Quitar uno de esta lista no lo borra: sigue en Inicio.</p>'); c.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { cerrar(); irP(b.dataset.d); }); c.querySelectorAll('[data-c1]').forEach(b => b.onclick = async () => { await cierraP(b.dataset.c1); abiertos(); }); c.querySelector('[data-v=nu]').onclick = () => { cerrar(); nuevoP(); }; }
+$('#pest').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.ir) irP(b.dataset.ir); else if (b.dataset.ce) cierraP(b.dataset.ce); else nuevoP(); });
+$('#pest').addEventListener('auxclick', e => { const b = e.button === 1 && e.target.closest('.pst'); if (b) { e.preventDefault(); cierraP(b.firstElementChild.dataset.ir); } });
+$('#titulo').addEventListener('input', () => { const b = $('#pest .on button'); if (b) b.textContent = b.title = doc.titulo; }); matchMedia('(max-width:759px)').addEventListener('change', pintaPest);
+Object.assign(A, { abiertos });
