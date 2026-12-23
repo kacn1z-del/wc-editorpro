@@ -1,6 +1,6 @@
 /* ---------- pantalla de inicio y galería "Nuevo", como en Matriz Contable ----------
    Se inserta dentro de app.js. Tapa el editor; al abrir o crear un documento se quita y queda la hoja a pantalla completa. */
-const ICO = { casa: 'M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5', des: 'M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3', reh: 'M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3', lupa: 'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l5 5', comp: 'M12 15V3M8 7l4-4 4 4M5 12v8h14v-8', menu: 'M4 6h16M4 12h16M4 18h16', mas: 'M12 5v14M5 12h14', x: 'M6 6l12 12M18 6L6 18', carp: 'M3 6h6l2 2h10v11H3z', caso: 'M3 8h18v12H3zM9 8V5h6v3M3 13h18', libro: 'M5 4h13v16H7a2 2 0 01-2-2zM5 17h13', hoja: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6', resp: 'M12 4v10M8 10l4 4 4-4M5 19h14' };
+const ICO = { atras: 'M15 5l-7 7 7 7', casa: 'M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5', des: 'M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3', reh: 'M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3', lupa: 'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l5 5', comp: 'M12 15V3M8 7l4-4 4 4M5 12v8h14v-8', menu: 'M4 6h16M4 12h16M4 18h16', mas: 'M12 5v14M5 12h14', x: 'M6 6l12 12M18 6L6 18', carp: 'M3 6h6l2 2h10v11H3z', caso: 'M3 8h18v12H3zM9 8V5h6v3M3 13h18', libro: 'M5 4h13v16H7a2 2 0 01-2-2zM5 17h13', hoja: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6', resp: 'M12 4v10M8 10l4 4 4-4M5 19h14' };
 const ico = (k, n = 22) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${k === 'pts' ? '<g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></g>' : `<path d="${ICO[k]}"/>`}</svg>`;
 document.querySelectorAll('[data-ico]').forEach(b => b.innerHTML = ico(b.dataset.ico));
 const quieto = v => ['#cab', '#mesa', '#info'].forEach(q => $(q).inert = v);
@@ -33,5 +33,7 @@ function galeriaN(g = '') {
   const chip = c.querySelector('[aria-pressed=true]'); if (chip) chip.scrollIntoView({ block: 'nearest', inline: 'center' }); c.querySelectorAll('[data-g]').forEach(b => b.onclick = () => galeriaN(b.dataset.g)); $('#gq').oninput = () => { const q = norL($('#gq').value.trim()); c.querySelectorAll('.gcar').forEach(x => x.hidden = !x.dataset.n.includes(q)); };
   c.querySelectorAll('.gcar').forEach(b => b.onclick = () => b.dataset.bl ? abre(nuevoDoc('Documento nuevo', '<p><br></p>')).then(() => { if (!tel()) ed.focus(); }) : usaMach(b.dataset.mio ? nuevoDoc(misMach[b.dataset.mio].n, misMach[b.dataset.mio].x, { aj: misMach[b.dataset.mio].aj }) : nuevoDoc(PLANTILLAS[b.dataset.i].n, aHTML(PLANTILLAS[b.dataset.i].x))));
 }
+/* Lo que se abre desde ☰ tiene una flecha para devolverse */
+$('#patras').onclick = () => { const t = deMenu; cerrar(); if (t === 'Formato') A.herramientas(); else menuDe(t || 'Inicio'); };
 $('#ix').onclick = () => $('#itit').textContent === 'Nuevo' ? inicio() : cierraInicio();
 Object.assign(A, { inicio, galeriaN: () => galeriaN(), herr: () => menuDe(menuDe.t || 'Inicio') });
