@@ -18,7 +18,7 @@ const Comparar = (() => {
     return ops.concat(cola);
   }
   const palabras = runs => runs.flatMap(r => r.x == null ? [r] : (r.x.match(/[\p{L}\p{N}]+|\s+|[^\p{L}\p{N}\s]/gu) || []).map(x => ({ ...r, x })));
-  const nb = s => s && s.replace(/\u00a0/g, ' '), igP = (a, b) => (nb(a.x) || a.img || a.nota) === (nb(b.x) || b.img || b.nota);
+  const nb = s => s && s.replace(/\u00a0/g, ' '), igP = (a, b) => (nb(a.x) || a.img || a.nota || a.mk) === (nb(b.x) || b.img || b.nota || b.mk);
   const forma = t => t.filas.map(f => f.map(c => c.cs || 1).join()).join('|');
   const conj = b => new Set((Modelo.textoB(b).toLowerCase().match(/[\p{L}\p{N}]+/gu) || []));
   function parecido(a, b, fino) {

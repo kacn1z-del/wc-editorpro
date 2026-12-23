@@ -49,7 +49,7 @@ function hojas() {
     return floats;
   };
   /* Notas al pie: se acomoda, se mira en qué hoja cayó cada llamada y se reserva el alto; se repite hasta que calza */
-  const L = [...ed.querySelectorAll('.nota')].filter(n => !n.closest('del,[data-tc=del]')), P = [...$('#notas').querySelectorAll('p')]; let R = [], por = [], floats;
+  const L = [...ed.querySelectorAll('.nota:not([data-fin])')].filter(n => !n.closest('del,[data-tc=del]')), P = [...$('#notas').querySelectorAll('p')]; let R = [], por = [], floats;
   if (L.length) {
     let md = $('#mideN'); if (!md) { md = document.createElement('div'); md.id = 'mideN'; $('#hoja').append(md); } md.innerHTML = P.map(p => p.outerHTML).join(''); const alt = [...md.children].map(x => x.getBoundingClientRect().height / k + 5.4); md.remove();
     const firma = JSON.stringify([w, h, Docx.margenes(a), alt]), C = hojas.nt && hojas.nt.f === firma ? hojas.nt : hojas.nt = { f: firma, R: [], fijo: {} }; R = C.R.slice();
@@ -69,7 +69,7 @@ function hojas() {
   fr.innerHTML = [...cruces].filter(([i]) => i < n - 1).map(([i, [y, bd]]) => `<div style="top:${y + 1}px;height:${i * paso + h - y - 1}px">${bd ? '<u class="s"></u>' : ''}${pie(i)}</div>${G ? `<div class="g" style="top:${i * paso + h}px;height:${G}px"></div>` : ''}<div style="top:${(i + 1) * paso}px;height:${mt}px">${cab(i + 1)}${bd ? '<u></u>' : ''}</div>`).join('') + por.map((l, p) => l ? `<div class="np" style="top:${(p * paso + h - mb - (R[p] || 0)).toFixed(1)}px;height:${R[p]}px"><hr>${l.map(i => P[i].outerHTML).join('')}</div>` : '').join('');
   mesa.scrollTop = sc;
 }
-$('#hoja').addEventListener('click', e => { const p = e.target.closest('.np [data-n]'); if (p) editaNota([...ed.querySelectorAll('.nota')].filter(n => !n.closest('del,[data-tc=del]'))[p.dataset.n]); });
+$('#hoja').addEventListener('click', e => { const p = e.target.closest('.np [data-n]'); if (p) editaNota([...ed.querySelectorAll('.nota:not([data-fin])')].filter(n => !n.closest('del,[data-tc=del]'))[p.dataset.n]); });
 
 /* ---------- control de cambios mientras se escribe ----------
    Se escribe normal; en cada pausa se compara con el original y se marcan solo los párrafos que cambiaron. Así funciona

@@ -15,7 +15,7 @@ function bloquesSel() {
 const enParrafos = f => { restaura(); const l = bloquesSel(); if (l.length) opera(() => l.forEach(f)); pintaEstado(); };
 /* Fuente o tamaño: a la selección, o a lo que se escriba después si no hay selección */
 function letra(prop, v) {
-  restaura();
+  anota('l', prop, v); restaura();
   if (rango.collapsed) {
     opera(() => { const x = document.createElement('span'), t = document.createTextNode('\u200b'); x.style[prop] = v; x.append(t); rango.insertNode(x); rango = document.createRange(); rango.setStart(t, 1); rango.collapse(true); restaura(true); });
     return pintaEstado();

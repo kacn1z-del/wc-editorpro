@@ -10,8 +10,8 @@ const cuando = n => n < 0 ? `Venció hace ${-n} día${n === -1 ? '' : 's'}` : n 
 const ROLES = [['', 'Sin indicar'], ['ACTOR', 'Actor'], ['DEMANDADO', 'Demandado'], ['ARRENDANTE', 'Arrendante'], ['ARRENDATARIO', 'Arrendatario'], ['ACREEDOR', 'Acreedor'], ['DEUDOR', 'Deudor'], ['PODERDANTE', 'Poderdante'], ['DECLARANTE', 'Declarante']];
 const OPUESTO = { ACTOR: 'DEMANDADO', DEMANDADO: 'ACTOR', ARRENDANTE: 'ARRENDATARIO', ARRENDATARIO: 'ARRENDANTE', ACREEDOR: 'DEUDOR', DEUDOR: 'ACREEDOR' };
 /* Dato de un machote que ya se conoce por el caso del documento */
-function deCaso(k) {
-  const c = caso(doc.exp); if (!c) return '';
+function deCaso(k, c = caso(doc.exp)) {
+  if (!c) return '';
   const m = { 'NÚMERO DE EXPEDIENTE': c.num, 'NOMBRE DEL JUZGADO': c.juz, 'TIPO DE PROCESO': c.tipo, 'NOMBRE DEL CLIENTE': c.n, 'CÉDULA DEL CLIENTE': c.ced };
   if (c.rol) { m['NOMBRE DEL ' + c.rol] = c.n; m['CÉDULA DEL ' + c.rol] = c.ced; const o = OPUESTO[c.rol]; if (o) { m['NOMBRE DEL ' + o] = c.con; m['CÉDULA DEL ' + o] = c.conced; } }
   return m[k] || '';
@@ -55,6 +55,8 @@ async function restaurar(t) {
       const v = new Set(misMach.map(q => q.n + q.x)); for (const q of Array.isArray(x.misMach) ? x.misMach : []) if (q && S(q.n) && S(q.x)) { const h = Modelo.limpiar(q.x); if (!v.has(q.n + h)) misMach.push({ n: q.n, x: h, aj: ajuste(q.aj) }); }
       for (const q of Array.isArray(x.frag) ? x.frag : []) if (q && S(q.n) && S(q.h)) { const h = Modelo.limpiar(q.h); if (!frag.some(y => y.n === q.n && y.h === h)) frag.push({ n: q.n, h }); }
       for (const [y, z] of Object.entries(x.misCif || {})) if (/^20\d\d$/.test(y) && !misCif[y] && z && Array.isArray(z.tr) && z.tr.length === 4 && [z.obr, z.pat, z.hijo, z.cony, ...z.tr].every(Number.isFinite)) misCif[y] = { obr: z.obr, pat: z.pat, tr: z.tr, hijo: z.hijo, cony: z.cony };
+      for (const [y, z] of Object.entries(x.misTra || {})) if (/^20\d\d$/.test(y) && !misTra[y] && traOk(z)) misTra[y] = { f: z.f, j: z.j, b: z.b, hijo: z.hijo, cony: z.cony };
+      for (const q of Array.isArray(x.macros) ? x.macros : []) if (q && S(q.n) && Array.isArray(q.p) && q.p.every(pasoOk) && !macros.some(y => y.n === q.n)) macros.push({ n: q.n.slice(0, 40), p: q.p });
     } else if (x.id === '_tab') { if (Array.isArray(x.l)) { const t = y || { id: '_tab', l: [] }; for (const q of x.l) if (q && S(q.t) && [0, 1, 2].includes(q.c) && !t.l.some(z => z.t === q.t)) { t.l.push({ t: q.t, c: q.c }); n++; } await BD.pon(t); } }
     else if (x.id.startsWith('_exp')) { if (!y && S(x.n)) { const o = { id: x.id, arch: !!x.arch }; for (const k of ['n', 'ced', 'con', 'conced', 'num', 'juz', 'tipo', 'tel', 'nota']) o[k] = S(x[k]); o.rol = ROLES.some(q => q[0] === x.rol) ? x.rol : ''; await BD.pon(o); n++; } }
     else if (x.id.startsWith('_plz')) { if (!y && S(x.t) && /^\d{4}-\d\d-\d\d$/.test(x.f)) { await BD.pon({ id: x.id, t: x.t, f: x.f, exp: idOk(x.exp), ok: !!x.ok }); n++; } }
