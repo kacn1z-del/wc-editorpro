@@ -1,7 +1,7 @@
 /* ---------- cuenta y plan ----------
    Es la misma cuenta de Matriz Contable (Firebase), usada por su dirección web, sin librerías. La cuenta no sube documentos.
    planes/{uid} tiene la fecha en que empezó la prueba, que la pone el servidor. Mientras COBRO sea false, nada se bloquea. */
-const CTA = { k: 'AIzaSyBxyfSmdUMUY5d-QHzh2l1qus6GNsr28EI', p: 'matriz-contable-cr-app', dias: 30 }, COBRO = false, PRO = new Set('plantillas casos delCaso agenda cobros expediente protocolo anotaEsc firmaDig ia nube'.split(' '));
+const CTA = { k: 'AIzaSyBxyfSmdUMUY5d-QHzh2l1qus6GNsr28EI', p: 'matriz-contable-cr-app', dias: 30 }, COBRO = false, PRO = new Set('plantillas casos delCaso agenda cobros expediente protocolo anotaEsc tiempo conflicto firmaDig ia nube'.split(' '));
 const PRECIOS = [['WC Legal Pro', '$21', '$210'], ['Matriz Contable Pro', '$21', '$210'], ['Las dos juntas', '$35', '$350']];
 let cta = null, planC = null;
 const ERR_C = { EMAIL_EXISTS: 'Ya hay una cuenta con ese correo. Tocá “Ya tengo cuenta”.', INVALID_LOGIN_CREDENTIALS: 'El correo o la contraseña no son correctos.', EMAIL_NOT_FOUND: 'El correo o la contraseña no son correctos.', INVALID_PASSWORD: 'El correo o la contraseña no son correctos.', INVALID_EMAIL: 'Revisá el correo.', MISSING_EMAIL: 'Escribí tu correo.', WEAK_PASSWORD: 'La contraseña necesita al menos 6 letras o números.', USER_DISABLED: 'Esa cuenta está desactivada.', TOO_MANY_ATTEMPTS_TRY_LATER: 'Demasiados intentos. Esperá unos minutos.', TOKEN_EXPIRED: 'La sesión venció. Entrá de nuevo.', INVALID_REFRESH_TOKEN: 'La sesión venció. Entrá de nuevo.', USER_NOT_FOUND: 'Esa cuenta ya no existe.' };

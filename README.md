@@ -27,6 +27,7 @@ Editor de documentos para abogados en Costa Rica: la base de Word, con machotes,
 - `legal/src/nube.js`: copia en la nube, cifrada en el aparato. Necesita las reglas de `legal/nube.rules` en Firebase.
 - `legal/src/protocolo.js`: control de escrituras (números, tomos y folios) e índice por quincena.
 - `legal/src/tachar.js`: versión del documento sin los datos marcados, tachar un PDF de afuera y PDF con contraseña (AES-256).
+- `legal/src/tiempo.js`: cronómetro y tiempo por caso, y aviso de conflicto de interés.
 - `legal/src/membrete.js`: membrete con logo, pie y número de página; comentarios con respuestas; sumas de tablas que se actualizan solas.
 - `legal/src/wcarte.js`: WC Arte, texto artístico con estilos y formas.
 - `legal/src/tablas.js`: unir y separar celdas en las dos direcciones, filas y columnas, diseños, encabezado repetido y suma.

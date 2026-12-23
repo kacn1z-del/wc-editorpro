@@ -6,7 +6,7 @@
    Toda subida exige que "rev" sea la que se leyó: si otro aparato se adelantó, primero se baja lo suyo. En el aparato, "_nube" tiene
    la llave y, por cada cosa, su versión en la nube (g) y la huella de lo que había aquí cuando quedaron iguales (h). */
 const NU_B = `projects/${CTA.p}/databases/(default)/documents`, NU_U = 'https://firestore.googleapis.com/v1/', TROZO_N = 700000, TOPE_N = 25e6, DE_CONF = ['perfil', 'misCl', 'noHab', 'glos', 'misMach', 'auto', 'frag', 'misCif', 'misTra', 'macros'];
-let nub = null, llN = null, enN = null, tNub, avN = ''; const raizN = () => `${NU_B}/nubeLegal/${cta.uid}`, sTx = x => ({ stringValue: String(x) }), idN = i => /^(d|_exp|_plz|_hon|_esc)\w{1,38}$/.test(i) || i === '_tab' || i === '_conf';
+let nub = null, llN = null, enN = null, tNub, avN = ''; const raizN = () => `${NU_B}/nubeLegal/${cta.uid}`, sTx = x => ({ stringValue: String(x) }), idN = i => /^(d|_exp|_plz|_hon|_esc|_tim)\w{1,38}$/.test(i) || i === '_tab' || i === '_conf';
 const fsN = async (ruta, cuerpo) => { try { return await pideC(NU_U + ruta, cuerpo, await tokenC()); } catch (e) { if (e.s === 403) throw Object.assign(new Error('La copia en la nube todavía no está activada en el servidor.'), { s: 403 }); throw e; } };
 const compN = async (b, dentro) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(dentro ? new CompressionStream('deflate') : new DecompressionStream('deflate'))).arrayBuffer());
 const ordenaN = x => Array.isArray(x) ? x.map(ordenaN) : x && typeof x === 'object' ? Object.fromEntries(Object.keys(x).sort().filter(k => x[k] !== undefined).map(k => [k, ordenaN(x[k])])) : x;
