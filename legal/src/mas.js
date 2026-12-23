@@ -3,7 +3,7 @@
 
 /* Figuras numeradas y marcadores. El número de cada figura y el texto de sus referencias se ponen al día solos. */
 const destinoDe = id => [...ed.querySelectorAll('[data-mk],[data-cp]')].find(x => (x.dataset.mk || x.dataset.cp.split(':')[1]) === id);
-const paginaDe = e => { if (!hojas.n || movil) return 0; const k = $('#hoja').getBoundingClientRect(), r = e.getClientRects()[0] || e.getBoundingClientRect(); return hojas.pag((r.top - k.top) / (k.width / (anchoHoja.w * 96))) + 1; };
+const paginaDe = e => { if (!hojas.n || movil) return 0; const k = $('#hoja').getBoundingClientRect(), r = e.getClientRects()[0] || e.getBoundingClientRect(); return hojas.pag((r.top - k.top) / (k.width / (anchoHoja.w * 96))) + (doc.aj.n1 || 1); };
 function numeraCampos() {
   const n = {}, vistos = new Set(), pon = (e, t) => { if (e.textContent !== t) { const w = document.createTreeWalker(e, 4), a = w.nextNode(); if (!a) return void (e.textContent = t); a.data = t; let b; while ((b = w.nextNode())) b.data = ''; } };
   ed.querySelectorAll('[data-cp]').forEach(e => { if (!e.textContent.trim()) return; const [t, id] = e.dataset.cp.split(':'); if (vistos.has(id)) e.dataset.cp = t + ':' + Modelo.nid(); vistos.add(e.dataset.cp.split(':')[1]); if (e.closest('del,[data-tc=del]')) return; const m = /\d+$/.exec(e.textContent.trim()), q = `${t} ${n[t] = (n[t] || 0) + 1}`; if (!m || e.textContent.replace(/\u00a0/g, ' ') !== q) pon(e, q); });
