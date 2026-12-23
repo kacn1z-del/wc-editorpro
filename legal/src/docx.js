@@ -50,7 +50,7 @@ const Docx = (() => {
       if (b.an != null || b.de != null || b.il) p += '<w:spacing' + (b.an != null ? ` w:before="${Math.round(b.an * 20)}"` : '') + (b.de != null ? ` w:after="${Math.round(b.de * 20)}"` : '') + (b.il ? ` w:line="${Math.round(b.il * 240)}" w:lineRule="auto"` : '') + '/>';
       if (b.sangria || b.prim) p += '<w:ind' + (b.sangria ? ` w:left="${b.sangria * 720 + (b.lista ? 720 : 0)}"` : '') + (b.prim ? ` w:${b.prim > 0 ? 'firstLine' : 'hanging'}="${Math.round(Math.abs(b.prim) * 20)}"` : '') + '/>';
       if (AL[b.align]) p += `<w:jc w:val="${AL[b.align]}"/>`;
-      if (b.tc) p += `<w:rPr><w:${b.tc} ${tc()}/></w:rPr>`;
+      if (b.tc) p += `<w:rPr><w:${b.tc} ${tc()}/></w:rPr>`; if (b.sect) p += b.sect;
       return `<w:p>${p ? `<w:pPr>${p}</w:pPr>` : ''}${b.runs.map(run).join('')}</w:p>`;
     };
     const [pw, ph] = medidas(op).map(x => Math.round(x * 1440)), mg = Math.round((op.margen || 1) * 1440);
@@ -61,7 +61,11 @@ const Docx = (() => {
       return `<w:tbl><w:tblPr><w:tblW w:w="${an.reduce((x, y) => x + y, 0)}" w:type="dxa"/><w:tblBorders>${bd}</w:tblBorders>${sum ? '<w:tblLayout w:type="fixed"/>' : ''}</w:tblPr><w:tblGrid>${an.map(w => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>` + b.filas.map(f => `<w:tr>${b.tc ? `<w:trPr><w:${b.tc} ${tc()}/></w:trPr>` : ''}` + f.map((c, i) => { const de = f.slice(0, i).reduce((s, x) => s + (x.cs || 1), 0), w = an.slice(de, de + (c.cs || 1)).reduce((x, y) => x + y, 0); const q = c.bloques.map(x => b.tc && x.t === 'p' ? { ...x, runs: x.runs.map(r => ({ ...r, tc: b.tc })) } : x); const u = q[q.length - 1]; return `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${c.cs > 1 ? `<w:gridSpan w:val="${c.cs}"/>` : ''}${c.fondo ? `<w:shd w:val="clear" w:color="auto" w:fill="${c.fondo}"/>` : ''}</w:tcPr>${cuerpo(q, w)}${!u || u.t !== 'p' ? '<w:p/>' : ''}</w:tc>`; }).join('') + '</w:tr>').join('') + '</w:tbl>';
     }).join('');
     // Word une dos tablas contiguas: se separan con un párrafo
-    let doc = cuerpo(bloques, pw - 2 * mg).replace(/<\/w:tbl>(?=<w:tbl>)/g, '</w:tbl><w:p/>'); if (/<\/w:tbl>$/.test(doc)) doc += '<w:p/>';
+    /* Cada cambio de número de columnas es una sección continua: sus datos van en el último párrafo de la sección */
+    const hc = !!(op.encabezado || op.marca), hp = !!(op.pie || op.numerar), sectP = (nc, prim, cont) => `<w:sectPr>${hc ? '<w:headerReference w:type="default" r:id="rH"/>' : ''}${hp ? '<w:footerReference w:type="default" r:id="rF"/>' : ''}${cont ? '<w:type w:val="continuous"/>' : ''}<w:pgSz w:w="${pw}" w:h="${ph}"${op.horiz ? ' w:orient="landscape"' : ''}/><w:pgMar w:top="${mg}" w:right="${mg}" w:bottom="${mg}" w:left="${mg}" w:header="708" w:footer="708" w:gutter="0"/>${op.borde ? `<w:pgBorders w:offsetFrom="page">${['top', 'left', 'bottom', 'right'].map(k => `<w:${k} w:val="${op.borde === 'thick' ? 'single' : e(op.borde)}" w:sz="${op.borde === 'thick' ? 24 : 6}" w:space="24" w:color="${e(op.bcol || '1f3a5f')}"/>`).join('')}</w:pgBorders>` : ''}${nc ? `<w:cols w:num="${nc}" w:space="480"/>` : ''}${op.sinPrim && prim ? '<w:titlePg/>' : ''}</w:sectPr>`;
+    const segs = []; for (const b of bloques) { const u = segs[segs.length - 1]; if (!u || u.nc !== (b.nc || 0)) segs.push({ nc: b.nc || 0, l: [b] }); else u.l.push(b); } if (!segs.length) segs.push({ nc: 0, l: [] });
+    segs.slice(0, -1).forEach((s, i) => { const x = sectP(s.nc, !i, i > 0), u = s.l[s.l.length - 1]; if (u.t === 'p' && !u.indice) s.l[s.l.length - 1] = { ...u, sect: x }; else s.l.push({ t: 'p', estilo: 'normal', align: '', sangria: 0, runs: [], an: 0, de: 0, il: .5, sect: x }); });
+    let doc = segs.map(s => cuerpo(s.l, s.nc ? Math.floor((pw - 2 * mg - 480 * (s.nc - 1)) / s.nc) : pw - 2 * mg)).join('').replace(/<\/w:tbl>(?=<w:tbl>)/g, '</w:tbl><w:p/>'); if (/<\/w:tbl>$/.test(doc)) doc += '<w:p/>';
     const campo = c => `<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> ${c} </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>`;
     const txt = s => `<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:t xml:space="preserve">${e(s)}</w:t></w:r></w:p>`;
     const pie = (op.pie ? txt(op.pie) : '') + (op.numerar ? `<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:t xml:space="preserve">Página </w:t></w:r>${campo('PAGE')}<w:r><w:t xml:space="preserve"> de </w:t></w:r>${campo('NUMPAGES')}</w:p>` : '');
@@ -70,7 +74,7 @@ const Docx = (() => {
     if (cabeza) z.file('word/header1.xml', `${CAB}<w:hdr ${NS}>${cabeza}</w:hdr>`);
     if (notas.length) { const sep = (i, t, x) => `<w:footnote w:type="${t}" w:id="${i}"><w:p><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:${x}/></w:r></w:p></w:footnote>`; z.file('word/footnotes.xml', `${CAB}<w:footnotes ${NS}>${sep(-1, 'separator', 'separator')}${sep(0, 'continuationSeparator', 'continuationSeparator')}${notas.map((t, i) => `<w:footnote w:id="${i + 1}"><w:p><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:rPr><w:sz w:val="20"/><w:vertAlign w:val="superscript"/></w:rPr><w:footnoteRef/></w:r><w:r><w:rPr><w:sz w:val="20"/></w:rPr>${(' ' + t).split('\n').map(x => `<w:t xml:space="preserve">${e(x)}</w:t>`).join('<w:br/>')}</w:r></w:p></w:footnote>`).join('')}</w:footnotes>`); }
     if (pie) z.file('word/footer1.xml', `${CAB}<w:ftr ${NS}>${pie}</w:ftr>`);
-    z.file('word/document.xml', `${CAB}<w:document ${NS}>${op.fondo ? `<w:background w:color="${e(op.fondo)}"/>` : ''}<w:body>${doc}<w:sectPr>${cabeza ? '<w:headerReference w:type="default" r:id="rH"/>' : ''}${pie ? '<w:footerReference w:type="default" r:id="rF"/>' : ''}<w:pgSz w:w="${pw}" w:h="${ph}"${op.horiz ? ' w:orient="landscape"' : ''}/><w:pgMar w:top="${mg}" w:right="${mg}" w:bottom="${mg}" w:left="${mg}" w:header="708" w:footer="708" w:gutter="0"/>${op.borde ? `<w:pgBorders w:offsetFrom="page">${['top', 'left', 'bottom', 'right'].map(k => `<w:${k} w:val="${op.borde === 'thick' ? 'single' : e(op.borde)}" w:sz="${op.borde === 'thick' ? 24 : 6}" w:space="24" w:color="${e(op.bcol || '1f3a5f')}"/>`).join('')}</w:pgBorders>` : ''}${op.sinPrim ? '<w:titlePg/>' : ''}</w:sectPr></w:body></w:document>`);
+    z.file('word/document.xml', `${CAB}<w:document ${NS}>${op.fondo ? `<w:background w:color="${e(op.fondo)}"/>` : ''}<w:body>${doc}${sectP(segs[segs.length - 1].nc, segs.length < 2, segs.length > 1)}</w:body></w:document>`);
     const usados = [...cms.values()].filter(c => vistos.has(c.id));
     if (usados.length) z.file('word/comments.xml', `${CAB}<w:comments ${NS}>${usados.map(c => `<w:comment w:id="${c.n}" w:author="${e(c.autor || 'Autor')}" w:date="${(c.fecha || fecha).slice(0, 19)}Z" w:initials="${e((c.autor || 'A')[0])}">${String(c.texto).split('\n').map(x => `<w:p><w:r><w:t xml:space="preserve">${e(x)}</w:t></w:r></w:p>`).join('')}</w:comment>`).join('')}</w:comments>`);
     const FMT = { '': ['decimal', 'lowerLetter', 'lowerRoman'], '1p': 'decimal', a: 'lowerLetter', ap: 'lowerLetter', A: 'upperLetter', i: 'lowerRoman', I: 'upperRoman', m: 'decimal' };
@@ -152,9 +156,13 @@ const Docx = (() => {
         }
       }
     }
+    let titS = false;
     async function bloquesDe(n) {
-      const out = []; let sig = false;
-      for (const k of hijos(n)) {
+      const out = []; let sig = false, s0 = 0, sc = null;
+      /* Fin de una sección: columnas de sus párrafos y si empezaba en hoja nueva */
+      const cierraS = q => { if (!s0 && si(uno(q, 'titlePg'))) titS = true; const l = out.slice(s0), c = +v(uno(q, 'cols'), 'num'); if (c > 1) l.forEach(b => b.nc = Math.min(3, c)); if (s0 && l[0] && l[0].t === 'p' && !/continuous|nextColumn/.test(v(uno(q, 'type')) || '')) l[0].salto = true; s0 = out.length; };
+      for (const k of [...hijos(n), null]) {
+        if (sc) { cierraS(sc); const u = out[s0 - 1]; if (u && u.vacio) { out.pop(); s0--; } sc = null; } if (!k) break; if (n.localName === 'body') { if (k.localName === 'p') sc = uno(uno(k, 'pPr'), 'sectPr') || null; else if (k.localName === 'sectPr') { cierraS(k); continue; } }
         if (k.localName === 'sdt') { out.push(...await bloquesDe(uno(k, 'sdtContent'))); continue; }
         if (k.localName === 'p') {
           const pp = uno(k, 'pPr'), sid = v(uno(pp, 'pStyle')), cs = cadena(sid || n0), nom = cs.map(s => s.nombre).join('|');
@@ -174,7 +182,7 @@ const Docx = (() => {
           if (b.tc && b.runs.some(r => r.tc !== b.tc)) delete b.tc;
           const pb = uno(pp, 'pBdr'); if (!b.runs.length && pb && uno(pb, 'bottom') && !uno(pb, 'top')) { out.push({ t: 'p', estilo: 'normal', align: '', sangria: 0, runs: [], linea: true }); continue; }
           const i = b.runs.findIndex(r => r.pagina); if (i >= 0) { if (i === 0) b.salto = true; else sig = true; b.runs = b.runs.filter(r => !r.pagina); if (sig && !b.runs.length) continue; }
-          const q = []; for (const r of b.runs) { const u = q[q.length - 1]; if (u && u.x != null && r.x != null && Modelo.mismo(u, r)) u.x += r.x; else q.push(r); } b.runs = q;
+          const q = []; for (const r of b.runs) { const u = q[q.length - 1]; if (u && u.x != null && r.x != null && Modelo.mismo(u, r)) u.x += r.x; else q.push(r); } b.runs = q; if (sc && !q.length) b.vacio = true;
           out.push(b);
         } else if (k.localName === 'tbl') {
           const bd = uno(uno(k, 'tblPr'), 'tblBorders'), filas = []; let tcT = null;
@@ -189,7 +197,7 @@ const Docx = (() => {
     if (sp) {
       let w = v(uno(sp, 'pgSz'), 'w') / 1440, h = v(uno(sp, 'pgSz'), 'h') / 1440; let m = 1e9; if (w > h) { [w, h] = [h, w]; aj.horiz = true; }
       if (w && h) for (const k in PAPEL) { const d = Math.abs(PAPEL[k][0] - w) + Math.abs(PAPEL[k][1] - h); if (d < m) { m = d; aj.papel = k; } }
-      if (si(uno(sp, 'titlePg'))) aj.sinPrim = true;
+      if (titS || si(uno(sp, 'titlePg'))) aj.sinPrim = true;
       const bo = uno(sp, 'pgBorders'), bt = bo && uno(bo, 'top'), bv = bt && v(bt, 'val'); if (bv && !/^(nil|none)$/.test(bv)) { aj.borde = bv === 'double' ? 'double' : /dash|dot/i.test(bv) ? 'dashed' : +v(bt, 'sz') >= 18 ? 'thick' : 'single'; const c = v(bt, 'color'); if (/^[0-9a-f]{6}$/i.test(c)) aj.bcol = c; }
       const l = v(uno(sp, 'pgMar'), 'left'); if (l) aj.margen = Math.round(l / 144) / 10;
       for (const [t, k] of [['headerReference', 'encabezado'], ['footerReference', 'pie']]) for (const r of hijos(sp, t)) {

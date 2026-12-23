@@ -28,7 +28,7 @@ $('#notas').addEventListener('click', e => { const p = e.target.closest('[data-n
 const titulos = () => [...ed.querySelectorAll('h1,h2,h3')].filter(h => h.textContent.trim() && !h.closest('table'));
 function entradas() {
   const l = titulos().map(h => ({ n: +h.nodeName[1], t: h.innerText.replace(/\s+/g, ' ').trim(), h })); if (!l.length) return l;
-  if (hojas.n) { const k = $('#hoja').getBoundingClientRect(), z = k.width / (Docx.medidas(doc.aj)[0] * 96), paso = Docx.medidas(doc.aj)[1] * 96 + 18; l.forEach(x => x.p = Math.floor((x.h.getBoundingClientRect().top - k.top) / z / paso) + 1); }
+  if (hojas.n) { const k = $('#hoja').getBoundingClientRect(), z = k.width / (Docx.medidas(doc.aj)[0] * 96), paso = Docx.medidas(doc.aj)[1] * 96 + (hojas.imp ? 0 : 18); l.forEach(x => x.p = Math.floor((x.h.getBoundingClientRect().top - k.top) / z / paso) + 1); }
   return l;
 }
 /* Los números de página solo existen con las hojas a la vista: se arman un momento y se vuelve */
@@ -42,7 +42,7 @@ function pintaExtras() { pintaIndice(); const n = $('#notas'), h = htmlNotas(); 
 
 /* Ir a: títulos y cláusulas del documento */
 function irA() {
-  const l = [...ed.children].filter(e => /^H[1-3]$/.test(e.nodeName) && e.textContent.trim() || e.classList.contains('clausula')).map(e => { const t = e.innerText.replace(/\s+/g, ' ').trim(), m = /^[^:]{3,80}(?=:)/.exec(t); return [e, e.classList.contains('clausula') ? (m ? m[0] : t.slice(0, 60)) : t.slice(0, 90), e.nodeName[0] === 'H' ? +e.nodeName[1] : 3]; });
+  const l = topes().filter(e => /^H[1-3]$/.test(e.nodeName) && e.textContent.trim() || e.classList.contains('clausula')).map(e => { const t = e.innerText.replace(/\s+/g, ' ').trim(), m = /^[^:]{3,80}(?=:)/.exec(t); return [e, e.classList.contains('clausula') ? (m ? m[0] : t.slice(0, 60)) : t.slice(0, 90), e.nodeName[0] === 'H' ? +e.nodeName[1] : 3]; });
   const c = panel('Ir a', l.length ? l.map(([, t, n], i) => `<button class="fila" data-i="${i}" style="padding-left:${8 + (n - 1) * 16}px"><span${n < 3 ? ' style="font-weight:600"' : ''}>${esc(t)}</span></button>`).join('') : '<p class="nota">Aquí salen los títulos y las cláusulas del documento. Usá los estilos Título o Subtítulo para verlos.</p>');
   c.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { const e = l[b.dataset.i][0]; cerrar(); rango = document.createRange(); rango.selectNodeContents(e); rango.collapse(true); e.scrollIntoView({ block: 'center' }); });
 }

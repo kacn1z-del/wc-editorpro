@@ -3,42 +3,112 @@
 
 /* Hojas: una columna de "flotantes" al lado del texto reserva los márgenes entre página y página, y el navegador
    acomoda las líneas alrededor. Así un párrafo se parte entre hojas sin tocar el documento. */
+const topes = () => [...ed.children].flatMap(e => e.classList.contains('cols') ? [...e.children] : [e]);
 function hojas() {
   let st = $('#saltos'), capa = $('#capa'), cor = $('#cortes'), fr = $('#frente');
   if (!st) { st = document.createElement('style'); st.id = 'saltos'; document.head.append(st); [capa, cor, fr] = ['capa', 'cortes', 'frente'].map(i => { const d = document.createElement('div'); d.id = i; d.setAttribute('aria-hidden', 'true'); return d; }); $('#hoja').prepend(capa); ed.before(cor); $('#hoja').append(fr); }
   if (movil) { st.textContent = ''; capa.innerHTML = cor.innerHTML = fr.innerHTML = ''; hojas.n = 0; $('#hoja').style.minHeight = ''; return; }
-  const a = doc.aj, [w, h] = Docx.medidas(a).map(x => x * 96), m = a.margen * 96, G = 18, paso = h + G, util = h - 2 * m, mesa = $('#mesa'), sc = mesa.scrollTop, nota = $('#notas'), B = [...ed.children, ...(nota.firstChild ? [nota] : [])];
-  const ini = p => p * paso + m, fin = p => p * paso + h - m, pag = y => Math.max(0, Math.floor(y / paso)), reglas = [], libres = new Set(), cruces = new Map();
-  const floats = n => cor.innerHTML = Array.from({ length: n }, (_, i) => `<i style="height:${util}px"></i><b style="height:${2 * m + G}px${libres.has(i) ? ';width:0' : ''}"></b>`).join('');
-  const pone = () => st.textContent = `@media screen{${reglas.join('')}}`;
-  st.textContent = ''; cor.innerHTML = ''; let N = Math.ceil(ed.offsetHeight * 1.4 / util) + ed.querySelectorAll('.salto').length + B.length / 20 + 4 | 0; floats(N);
-  const k = $('#hoja').getBoundingClientRect().width / w, Y0 = () => $('#hoja').getBoundingClientRect().top, sel = e => e === nota ? '#notas' : `#editor>:nth-child(${B.indexOf(e) + 1})`;
+  const a = doc.aj, [w, h] = Docx.medidas(a).map(x => x * 96), m = a.margen * 96, G = hojas.imp ? 0 : 18, paso = h + G, util = h - 2 * m, mesa = $('#mesa'), sc = mesa.scrollTop, B = [...ed.children], pos = new Map(B.map((e, i) => [e, i + 1]));
+  const ini = p => p * paso + m, pag = y => Math.max(0, Math.floor(y / paso)), k = $('#hoja').getBoundingClientRect().width / w, Y0 = () => $('#hoja').getBoundingClientRect().top;
   const caja = (e, y0) => { const r = e.getBoundingClientRect(); return [(r.top - y0) / k, (r.bottom - y0) / k]; };
   // primera y última línea reales; la caja de un párrafo puede empezar en el margen aunque su texto ya esté en la otra hoja
-  const lineas = (e, y0) => { if (e.nodeName === 'TABLE') { const c = caja(e, y0); return [c[0], c[1]]; } const r = document.createRange(); r.selectNodeContents(e); const l = [...r.getClientRects()].filter(q => q.height); return l.length ? [(l[0].top - y0) / k, (l[l.length - 1].bottom - y0) / k] : caja(e, y0); };
-  const hechos = new Map(); let y0 = Y0(), vueltas = 0;
-  for (let i = 0; i < B.length && vueltas < 600; i++) {
-    const e = B[i], pb = i ? Math.max(m, caja(B[i - 1], y0)[1]) : m, regla = v => { hechos.set(e, (hechos.get(e) || 0) + 1); reglas.push(`${sel(e)}{margin-top:${v.toFixed(1)}px!important}`); pone(); y0 = Y0(); vueltas++; };
-    if (e.classList.contains('salto') && i) { const meta = ini(pag(lineas(B[i - 1], y0)[1] - 1) + 1); if (caja(e, y0)[0] < meta - 1 && !hechos.has(e)) regla(meta - pb); }
-    else if (/^H[1-3]$/.test(e.nodeName) && B[i + 1] && !hechos.has(e)) {
-      const l = lineas(e, y0), p = pag(l[0]), s = B[i + 1], q = s.nodeName === 'TABLE' ? (() => { const c = caja(s, y0), f = s.rows[0] ? s.rows[0].getBoundingClientRect().height / k : 0; return l[1] + 8 + f > fin(p) ? p + 1 : c[0] < l[1] ? p : p; })() : pag(lineas(s, y0)[0]);
-      if (q > p && l[0] > ini(p) + 30) { regla(ini(p + 1) - pb); if (i) i -= 2; if (i < -1) i = -1; continue; }
-    } else if (e.nodeName === 'TABLE' && !hechos.has(e)) {
-      const F = [...e.rows].map(r => r.getBoundingClientRect().height / k), alto = F.reduce((x, y) => x + y, 0); let y = pb + (i ? 10.7 : 0), p = pag(y); if (y >= fin(p)) { p++; y = ini(p); }
-      if (y + alto <= fin(p) + 1) continue; hechos.set(e, 1);
-      if (y + (F[0] || 0) > fin(p) && y > ini(p) + 12) { p++; reglas.push(`${sel(e)}{margin-top:${(ini(p) - pb).toFixed(1)}px!important}`); y = ini(p); }
-      F.forEach((f, j) => { if (y + f > fin(p) + 1 && y > ini(p) + 12) { libres.add(p); cruces.set(p, [y, !e.classList.contains('sin-borde')]); const x = ini(p + 1) - y; reglas.push(`${sel(e)}>tbody>tr:nth-child(${j + 1})>*{padding-top:${(x + 5.3).toFixed(1)}px!important}`); y += x; p++; } y += f; while (y > fin(p) + 1) { libres.add(p); p++; } });
-      floats(N); pone(); y0 = Y0(); vueltas++;
+  const lineas = (e, y0) => { if (e.nodeName === 'TABLE' || e.classList.contains('cols')) return caja(e, y0); const r = document.createRange(); r.selectNodeContents(e); const l = [...r.getClientRects()].filter(q => q.height); return l.length ? [(l[0].top - y0) / k, (l[l.length - 1].bottom - y0) / k] : caja(e, y0); };
+  let cruces, y0, N, libres;
+  /* R: alto reservado al pie de cada hoja para sus notas */
+  const acomodaH = R => {
+    const fin = p => p * paso + h - m - (R[p] || 0), reglas = [], hechos = new Map(); libres = new Set(); cruces = new Map();
+    const floats = n => cor.innerHTML = Array.from({ length: n }, (_, i) => `<i style="height:${util - (R[i] || 0)}px"></i><b style="height:${2 * m + G + (R[i] || 0)}px${libres.has(i) ? ';width:0' : ''}"></b>`).join('');
+    const pone = () => st.textContent = `@media ${hojas.imp ? 'all' : 'screen'}{${reglas.join('')}}`, sel = e => `#editor>:nth-child(${pos.get(e)})`;
+    st.textContent = ''; cor.innerHTML = ''; N = Math.ceil(ed.offsetHeight * 1.4 / util) + ed.querySelectorAll('.salto').length + B.length / 20 + R.filter(Boolean).length + 4 | 0; floats(N); y0 = Y0(); let vueltas = 0;
+    for (let i = 0; i < B.length && vueltas < 600; i++) {
+      const e = B[i], pb = i ? Math.max(m, caja(B[i - 1], y0)[1]) : m, regla = v => { hechos.set(e, (hechos.get(e) || 0) + 1); reglas.push(`${sel(e)}{margin-top:${v.toFixed(1)}px!important}`); pone(); y0 = Y0(); vueltas++; };
+      if (e.classList.contains('salto') && i) { const meta = ini(pag(lineas(B[i - 1], y0)[1] - 1) + 1); if (caja(e, y0)[0] < meta - 1 && !hechos.has(e)) regla(meta - pb); }
+      else if (/^H[1-3]$/.test(e.nodeName) && B[i + 1] && !hechos.has(e)) {
+        const l = lineas(e, y0), p = pag(l[0]), s = B[i + 1], q = s.nodeName === 'TABLE' ? (() => { const c = caja(s, y0), f = s.rows[0] ? s.rows[0].getBoundingClientRect().height / k : 0; return l[1] + 8 + f > fin(p) ? p + 1 : c[0] < l[1] ? p : p; })() : s.classList.contains('cols') ? (l[1] + 50 > fin(p) ? p + 1 : p) : pag(lineas(s, y0)[0]);
+        if (q > p && l[0] > ini(p) + 30) { regla(ini(p + 1) - pb); if (i) i -= 2; if (i < -1) i = -1; continue; }
+      } else if (e.nodeName === 'TABLE' && !hechos.has(e)) {
+        const F = [...e.rows].map(r => r.getBoundingClientRect().height / k), alto = F.reduce((x, y) => x + y, 0); let y = pb + (i ? 10.7 : 0), p = pag(y); if (y >= fin(p)) { p++; y = ini(p); }
+        if (y + alto <= fin(p) + 1) continue; hechos.set(e, 1);
+        if (y + (F[0] || 0) > fin(p) && y > ini(p) + 12) { p++; reglas.push(`${sel(e)}{margin-top:${(ini(p) - pb).toFixed(1)}px!important}`); y = ini(p); }
+        F.forEach((f, j) => { if (y + f > fin(p) + 1 && y > ini(p) + 12) { libres.add(p); cruces.set(p, [y, !e.classList.contains('sin-borde')]); const x = ini(p + 1) - y; reglas.push(`${sel(e)}>tbody>tr:nth-child(${j + 1})>*{padding-top:${(x + 5.3).toFixed(1)}px!important}`); y += x; p++; } y += f; while (y > fin(p) + 1) { libres.add(p); p++; } });
+        floats(N); pone(); y0 = Y0(); vueltas++;
+      } else if (e.classList.contains('cols') && !hechos.has(e)) {
+        /* Columnas: si no caben en la hoja, se cortan entre párrafos y siguen arriba en la próxima */
+        hechos.set(e, 1); const C = [...e.children], n = +e.dataset.n || 2, alto = c => [...c.getClientRects()].reduce((x, r) => x + r.height, 0) / k; if (!C.length) continue;
+        let p = pag(pb), y = pb; if (y > fin(p) - 40) { p++; y = ini(p); reglas.push(`${sel(e)}{margin-top:${(y - pb).toFixed(1)}px!important}`); } const p0 = p, L0 = new Set(libres); for (let x = p; x < N; x++) libres.add(x); /* mientras se mide, ningún margen la empuja */ floats(N); pone(); y0 = Y0();
+        const H = C.map(alto), abajo = (x, z) => Math.max(...C.slice(x, z).flatMap(c => [...c.getClientRects()].map(r => (r.bottom - y0) / k))); let j0 = 0;
+        for (let v = 0; v < 80; v++) {
+          vueltas++; if (abajo(j0, C.length) <= fin(p) + 1) break; let j = j0 + 1, s = H[j0]; while (j < C.length - 1 && (s + H[j]) / n <= fin(p) - y) s += H[j++]; if (j >= C.length) break;
+          const R0 = reglas.length, corte = (j, x) => { reglas.length = R0; reglas.push(`${sel(e)}>:nth-child(${j + 1})::before{content:"";display:block;column-span:all;-webkit-column-span:all;height:${Math.max(0, x).toFixed(1)}px}`); pone(); y0 = Y0(); };
+          corte(j, 0); while (j > j0 + 1 && abajo(j0, j) > fin(p) + 1) corte(--j, 0);
+          const x = ini(p + 1) - abajo(j0, j); corte(j, x); const t = document.createRange(); t.selectNodeContents(C[j]); const q = t.getClientRects()[0], d = q ? (q.top - y0) / k - ini(p + 1) : 0; if (d > 1.5 && d < 60) corte(j, x - d); p++; y = ini(p); j0 = j;
+        }
+        const pf = Math.max(p, pag(abajo(0, C.length) - 1)); libres = L0; for (let x = p0; x < pf; x++) libres.add(x); floats(N); y0 = Y0();
+      }
     }
-  }
+    return floats;
+  };
+  /* Notas al pie: se acomoda, se mira en qué hoja cayó cada llamada y se reserva el alto; se repite hasta que calza */
+  const L = [...ed.querySelectorAll('.nota')].filter(n => !n.closest('del,[data-tc=del]')), P = [...$('#notas').querySelectorAll('p')]; let R = [], por = [], floats;
+  if (L.length) {
+    let md = $('#mideN'); if (!md) { md = document.createElement('div'); md.id = 'mideN'; $('#hoja').append(md); } md.innerHTML = P.map(p => p.outerHTML).join(''); const alt = [...md.children].map(x => x.getBoundingClientRect().height / k + 5.4); md.remove();
+    const firma = JSON.stringify([w, h, m, alt]), C = hojas.nt && hojas.nt.f === firma ? hojas.nt : hojas.nt = { f: firma, R: [], fijo: {} }; R = C.R.slice();
+    for (let v = 0; ; v++) {
+      floats = acomodaH(R); por = []; L.forEach((n, i) => { const r = n.getClientRects()[0] || n.getBoundingClientRect(), p = pag((r.top + r.height / 2 - y0) / k); (por[p] = por[p] || []).push(i); });
+      const pide = p => por[p] ? Math.min(util - 80, 14 + por[p].reduce((x, i) => x + alt[i], 0)) : 0; let mal = -1; for (let p = 0; p < Math.max(R.length, por.length); p++) { const q = pide(p), r = R[p] || 0; if (q > r + .5 || q < r - .5 && C.fijo[p] !== r + '|' + q) { mal = p; break; } }
+      if (mal < 0 || v > 14) break; const viejo = R.slice(); let bajo = false;
+      for (let p = mal; p < Math.max(R.length, por.length); p++) { const q = pide(p), r = R[p] || 0; if (q < r && p === mal && v) { C.fijo[p] = r + '|' + q; bajo = true; break; } R[p] = q; } if (!bajo && v > 8) R = R.map((x, i) => Math.max(x || 0, viejo[i] || 0)); for (let i = 0; i < R.length; i++) R[i] = R[i] || 0;
+    }
+    C.R = R.slice();
+  } else { hojas.nt = null; floats = acomodaH(R); }
   const u = B[B.length - 1], n = hojas.n = u ? pag(lineas(u, y0)[1] - 1) + 1 : 1; floats(n - 1);
   $('#hoja').style.minHeight = n * paso - G + 'px';
   const pie = i => a.sinPrim && !i ? '' : `<div class="pe" style="bottom:${m / 2 - 8}px">${esc(a.pie)}${a.numerar ? `<span>Página ${i + 1} de ${n}</span>` : ''}</div>`, cab = i => a.sinPrim && !i ? '' : `<div class="pe" style="top:${m / 2 - 8}px">${esc(a.encabezado)}</div>`;
   capa.innerHTML = Array.from({ length: n }, (_, i) => `<div class="pag" style="top:${i * paso}px;height:${h}px">${a.borde ? '<div class="orl"></div>' : ''}${a.marca ? `<div class="agua">${esc(a.marca)}</div>` : ''}${cab(i)}${pie(i)}</div>`).join('');
   // donde una tabla cruza de hoja, los márgenes se pintan por encima para tapar sus bordes
-  fr.innerHTML = [...cruces].filter(([i]) => i < n - 1).map(([i, [y, bd]]) => `<div style="top:${y + 1}px;height:${i * paso + h - y - 1}px">${bd ? '<u class="s"></u>' : ''}${pie(i)}</div><div class="g" style="top:${i * paso + h}px;height:${G}px"></div><div style="top:${(i + 1) * paso}px;height:${m}px">${cab(i + 1)}${bd ? '<u></u>' : ''}</div>`).join('');
+  fr.innerHTML = [...cruces].filter(([i]) => i < n - 1).map(([i, [y, bd]]) => `<div style="top:${y + 1}px;height:${i * paso + h - y - 1}px">${bd ? '<u class="s"></u>' : ''}${pie(i)}</div>${G ? `<div class="g" style="top:${i * paso + h}px;height:${G}px"></div>` : ''}<div style="top:${(i + 1) * paso}px;height:${m}px">${cab(i + 1)}${bd ? '<u></u>' : ''}</div>`).join('') + por.map((l, p) => l ? `<div class="np" style="top:${(p * paso + h - m - (R[p] || 0)).toFixed(1)}px;height:${R[p]}px"><hr>${l.map(i => P[i].outerHTML).join('')}</div>` : '').join('');
   mesa.scrollTop = sc;
 }
+$('#hoja').addEventListener('click', e => { const p = e.target.closest('.np [data-n]'); if (p) editaNota([...ed.querySelectorAll('.nota')].filter(n => !n.closest('del,[data-tc=del]'))[p.dataset.n]); });
+
+/* ---------- control de cambios mientras se escribe ----------
+   Se escribe normal; en cada pausa se compara con el original y se marcan solo los párrafos que cambiaron. Así funciona
+   igual con cualquier teclado, corrector o dictado, y lo borrado vuelve a aparecer tachado. */
+const enDel = n => { const e = n && (n.nodeType === 1 ? n : n.parentElement); return e && e.closest('del,[data-tc=del]'); };
+const hojasTxt = () => [...ed.querySelectorAll('p,h1,h2,h3,li,blockquote')].filter(b => !b.closest('[data-tc=del]') && ![...b.children].some(k => /^(P|H[1-3]|BLOCKQUOTE)$/.test(k.nodeName)));
+const vivos = b => { const w = document.createTreeWalker(b, 4), o = []; let t; while ((t = w.nextNode())) if (!t.parentElement.closest('del') && bloqueDe(t) === b) o.push(t); return o; };
+/* Un lugar del texto que no depende de las marcas: número de párrafo y letras antes, sin contar lo borrado */
+function lugar(n, o) { if (!ed.contains(n)) return null; const r = document.createRange(); r.setStart(n, o); r.collapse(true); const l = hojasTxt(); let i = l.indexOf(bloqueDe(n)); if (i < 0) { i = 0; while (i < l.length - 1 && r.comparePoint(l[i + 1], 0) <= 0) i++; } if (!l[i]) return null; let c = 0; for (const t of vivos(l[i])) { const x = t === n ? t.data.slice(0, o) : r.comparePoint(t, 0) < 0 ? t.data : ''; c += x.replace(/\u200b/g, '').length; } return [i, c]; }
+function ponLugar([i, c]) { const b = hojasTxt()[i]; if (!b) return null; const l = vivos(b); for (const t of l) { if (c <= t.length && (c || t === l[0])) return [t, c]; c -= t.length; } const u = l[l.length - 1]; return u ? [u, u.length] : [b, 0]; }
+let compone = false; ed.addEventListener('compositionstart', () => compone = true); ed.addEventListener('compositionend', () => { compone = false; rescata(); if (doc.base) vivoPronto(); });
+let baseB = [null, null]; const vivoPronto = () => { clearTimeout(vivoPronto.t); vivoPronto.t = setTimeout(marcaVivo, 350); };
+function marcaVivo() {
+  clearTimeout(vivoPronto.t); if (!doc.base || compone || hojas.imp) return; const s = getSelection(), dentro = s.rangeCount && ed.contains(s.anchorNode), ac = document.activeElement === ed;
+  if (dentro && s.isCollapsed && s.anchorNode.nodeType === 3 && s.anchorNode.data === '\u200b') return; // letra elegida para lo que se va a escribir
+  if (baseB[0] !== doc.base) baseB = [doc.base, Modelo.deHTML(doc.base)];
+  const d = document.createElement('div'); d.innerHTML = Modelo.html(Comparar.comparar(baseB[1], Modelo.resolver(Modelo.leer(ed), true), doc.fino)) || '<p><br></p>'; desfasado = false;
+  const cl = e => e.outerHTML.replace(/ data-cid="[^"]*"| class="foco"| foco(?=")/g, ''), X = [...ed.children], Y = [...d.children], x = X.map(cl), y = Y.map(cl); let i = 0, p = x.length, q = y.length;
+  while (i < p && i < q && x[i] === y[i]) i++; while (p > i && q > i && x[p - 1] === y[q - 1]) { p--; q--; } if (i === p && i === q) return;
+  const h0 = ed.innerHTML, A = dentro && lugar(s.anchorNode, s.anchorOffset), Z = dentro && (s.isCollapsed ? A : lugar(s.focusNode, s.focusOffset)), sc = $('#mesa').scrollTop, ref = X[p] || null; Y.slice(i, q).forEach(e => ed.insertBefore(e, ref)); X.slice(i, p).forEach(e => e.remove());
+  const a = A && ponLugar(A), z = Z && ponLugar(Z); if (a && z) { if (ac) s.setBaseAndExtent(a[0], a[1], z[0], z[1]); rango = document.createRange(); rango.setStart(...a); rango.setEnd(...z); if (rango.collapsed && Z !== A) { rango.setStart(...z); rango.setEnd(...a); } }
+  $('#mesa').scrollTop = sc; if (hist[hi] && hist[hi].h === h0) hist[hi].h = ed.innerHTML; marca(); pinta();
+}
+/* Si el cursor quedó pegado a algo borrado, el navegador escribe dentro del tachado: se saca y queda como texto nuevo */
+let borr = []; function rescata() { for (const [e, t] of borr) { if (!e.isConnected || e.textContent.length <= t.length) continue; const x = e.textContent; let i = 0, f = 0; while (i < t.length && x[i] === t[i]) i++; while (f < t.length - i && x[x.length - 1 - f] === t[t.length - 1 - f]) f++; const nu = x.slice(i, x.length - f), n = document.createElement(e.nodeName === 'DEL' ? 'ins' : 'p'); e.textContent = t; n.textContent = nu; if (e.nodeName === 'LI') { const li = document.createElement('li'); li.textContent = nu; e.after(li); getSelection().collapse(li.firstChild, nu.length); continue; } e.after(n); getSelection().collapse(n.firstChild, nu.length); } borr = []; }
+/* Borrar saltándose lo que ya está tachado */
+function borraVivo(tipo) {
+  const s = getSelection(), atras = /Backward/.test(tipo); if (!s.isCollapsed) return false; const b = bloqueDe(s.anchorNode), n0 = s.anchorNode, o0 = s.anchorOffset, r = document.createRange(); if (!b) return false; r.setStart(n0, o0); r.collapse(true);
+  const T = hojasTxt().flatMap(vivos).filter(t => t.data.replace(/\u200b/g, '')), cmp = t => t === n0 ? (atras ? (o0 > 0 ? -1 : 1) : (o0 < t.length ? 1 : -1)) : r.comparePoint(t, 0); let t = null; if (atras) for (const x of T) { if (cmp(x) < 0) t = x; else break; } else t = T.find(x => cmp(x) > 0);
+  const a0 = document.createRange(); if (t) { if (atras) { a0.setStart(t, t === n0 ? o0 : t.length); a0.setEnd(n0, o0); } else { a0.setStart(n0, o0); a0.setEnd(t, t === n0 ? o0 : 0); } }
+  const pegado = t && (() => { const f = a0.cloneContents(); return !!f.querySelector('del,[data-tc=del]') || !!enDel(n0); })(); if (!pegado) return false;
+  if (bloqueDe(t) === b) { s.collapse(t, atras ? t.length : 0); s.modify('extend', atras ? 'backward' : 'forward', /Word/.test(tipo) ? 'word' : /Line/.test(tipo) ? 'lineboundary' : 'character'); }
+  else { const l = hojasTxt(), i = l.indexOf(b), v = l[i + (atras ? -1 : 1)]; if (i < 0 || !v) return false; const w = vivos(v), z = atras ? [w[w.length - 1] || v, w.length ? w[w.length - 1].length : 0] : [w[0] || v, 0]; if (atras) s.setBaseAndExtent(z[0], z[1], n0, o0); else s.setBaseAndExtent(n0, o0, z[0], z[1]); }
+  document.execCommand('delete'); return true;
+}
+let porMi = false; ed.addEventListener('beforeinput', e => {
+  if (!doc.base || porMi) return; if (/^insert/.test(e.inputType) && !compone) borr = [...ed.querySelectorAll('del,[data-tc=del]')].filter(x => x.nodeName !== 'TABLE').map(x => [x, x.textContent]);
+  if (/^delete(Content|Word|SoftLine)(Backward|Forward)$/.test(e.inputType) && e.cancelable && !compone) { porMi = true; try { if (borraVivo(e.inputType)) e.preventDefault(); } finally { porMi = false; } }
+});
 
 /* Numeración de listas */
 const NUMS = [['', '1. 2. 3.'], ['1p', '1) 2) 3)'], ['a', 'a. b. c.'], ['ap', 'a) b) c)'], ['A', 'A. B. C.'], ['i', 'i. ii. iii.'], ['I', 'I. II. III.'], ['m', '1. 1.1. 1.1.1.']];

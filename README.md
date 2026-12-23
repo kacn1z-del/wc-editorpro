@@ -5,6 +5,7 @@ Editor de documentos para abogados en Costa Rica: la base de Word, con machotes,
 - `index.html` y `sw.js`: lo que se publica. **No se editan a mano**; los genera `npm run build`.
 - `legal/src/`: el código. `despacho.js` tiene casos, agenda, machotes propios y respaldo.
 - `legal/src/formato.js`: formato como en Word (fuente, párrafo, listas, tabulador), hojas separadas y teclado del teléfono.
+- `legal/src/word.js`: hojas, notas al pie por hoja, columnas y cambios marcados al escribir.
 - `legal/src/objetos.js`: figuras (QR, gráficos, organigramas, ecuaciones, firma), columnas, cuadros, portada, citas APA, CSV, RTF y EPUB.
 - `legal/src/calculos.js`: calculadoras. **Las cifras cambian cada año**: `CIFRAS` y `MINIMOS` se revisan en enero contra Hacienda, la CCSS y el MTSS.
 - `legal/src/apoyo.js`: análisis del texto, tareas, presentación, aspecto y datos de Costa Rica.

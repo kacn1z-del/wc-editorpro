@@ -18,34 +18,39 @@ const Comparar = (() => {
     return ops.concat(cola);
   }
   const palabras = runs => runs.flatMap(r => r.x == null ? [r] : (r.x.match(/[\p{L}\p{N}]+|\s+|[^\p{L}\p{N}\s]/gu) || []).map(x => ({ ...r, x })));
-  const igP = (a, b) => (a.x || a.img || a.nota) === (b.x || b.img || b.nota);
+  const nb = s => s && s.replace(/\u00a0/g, ' '), igP = (a, b) => (nb(a.x) || a.img || a.nota) === (nb(b.x) || b.img || b.nota);
+  const forma = t => t.filas.map(f => f.map(c => c.cs || 1).join()).join('|');
   const conj = b => new Set((Modelo.textoB(b).toLowerCase().match(/[\p{L}\p{N}]+/gu) || []));
-  function parecido(a, b) {
-    if (a.t !== 'p' || b.t !== 'p') return 0;
+  function parecido(a, b, fino) {
+    if (a.t !== b.t || a.linea || b.linea || a.indice || b.indice || a.t === 'tabla' && forma(a) !== forma(b)) return 0; if (fino && a.t === 'tabla') return 1;
     const A = conj(a), B = conj(b); if (!A.size || !B.size) return 0;
     let c = 0; A.forEach(x => B.has(x) && c++); return 2 * c / (A.size + B.size);
   }
-  function parrafo(v, n) {
+  function parrafo(v, n, fino) {
+    if (n.t === 'tabla') return { ...n, filas: n.filas.map((f, i) => f.map((c, j) => ({ ...c, bloques: comparar(v.filas[i][j].bloques, c.bloques, fino) }))) };
     const a = palabras(v.runs), b = palabras(n.runs), ops = lcs(a, b, igP);
     // una igualdad que es solo espacio entre dos cambios se absorbe: evita confeti
     for (let i = 1; i < ops.length - 1; i++) if (ops[i][0] === '=' && ops[i - 1][0] !== '=' && ops[i + 1][0] !== '=' && /^\s+$/.test(a[ops[i][1]].x || '')) { ops.splice(i, 1, ['-', ops[i][1]], ['+', , ops[i][2]]); i++; }
     const runs = []; let d = [], s = [];
     const pon = r => { const u = runs[runs.length - 1]; if (u && u.x != null && r.x != null && Modelo.mismo(u, r)) u.x += r.x; else runs.push({ ...r }); };
-    const vacia = () => { d.forEach(pon); s.forEach(pon); d = []; s = []; };
+    const letras = l => l.flatMap(r => r.x == null ? [r] : [...r.x].map(x => ({ ...r, x }))), igual = r => { const q = { ...r }; delete q.tc; return q; };
+    /* fino: dentro de una palabra cambiada, solo marca las letras que cambiaron */
+    const vacia = () => { let fin = []; if (fino && d.length && s.length) { d = letras(d); s = letras(s); while (d.length && s.length && igP(d[0], s[0])) { pon(igual(s.shift())); d.shift(); } while (d.length && s.length && igP(d[d.length - 1], s[s.length - 1])) { fin.unshift(igual(s.pop())); d.pop(); } } d.forEach(pon); s.forEach(pon); fin.forEach(pon); d = []; s = []; };
     for (const [o, i, j] of ops) { if (o === '=') { vacia(); pon(b[j]); } else if (o === '-') d.push({ ...a[i], tc: 'del' }); else s.push({ ...b[j], tc: 'ins' }); }
     vacia(); return { ...n, runs };
   }
+  const clave = b => b.t + (b.linea ? '―' : b.indice ? '≡' : '') + nb(Modelo.textoB(b));
   const todo = (b, tc) => b.t === 'p' ? { ...b, tc, runs: b.runs.map(r => ({ ...r, tc })) } : { ...b, tc };
-  function comparar(viejo, nuevo) {
-    const ka = viejo.map(b => b.t + Modelo.textoB(b)), kb = nuevo.map(b => b.t + Modelo.textoB(b));
+  function comparar(viejo, nuevo, fino) {
+    const ka = viejo.map(clave), kb = nuevo.map(clave);
     const out = []; let D = [], I = [];
     const vacia = () => {
-      let k = 0;
+      let k = 0; if (fino && D.length === 1 && I.length === 1 && D[0].t === 'p' && I[0].t === 'p' && !D[0].linea && !I[0].linea && !D[0].indice && !I[0].indice) { out.push(parrafo(D[0], I[0], fino)); D = []; I = []; return; }
       for (const d of D) {
-        let mej = -1, p = .4; for (let j = k; j < I.length; j++) { const q = parecido(d, I[j]); if (q > p) { p = q; mej = j; } }
+        let mej = -1, p = .4; for (let j = k; j < I.length; j++) { const q = parecido(d, I[j], fino); if (q > p) { p = q; mej = j; } }
         if (mej < 0) { out.push(todo(d, 'del')); continue; }
         while (k < mej) out.push(todo(I[k++], 'ins'));
-        out.push(parrafo(d, I[k++]));
+        out.push(parrafo(d, I[k++], fino));
       }
       while (k < I.length) out.push(todo(I[k++], 'ins'));
       D = []; I = [];

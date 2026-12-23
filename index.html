@@ -70,6 +70,12 @@ body.bloq #editor{cursor:default}body.bloq #estado::after{content:" 🔒"}
 body.gr #tabs button,body.gr #cinta button,body.gr #cinta select{font-size:18px}body.gr #pcuerpo,body.gr .op,body.gr .ch,body.gr label.c,body.gr .nota,body.gr .fila small{font-size:18px}body.gr .fila,body.gr .op{min-height:56px}
 body.osc{--fo:#17191c;--tx:#e8eaed;--su:#a8b0b9;--li:#3a3f45;--az2:#6db3ff;--or:#f0b95a}body.osc #cab{background-color:#17191c}body.osc #hoja,body.osc #previa,body.osc .previa,body.osc .vista{color:#22262b;--su:#5d6670;--az2:#006fd6}body.osc #hoja{background-color:var(--pf,#fff)}body.osc #hoja.pagina{background:none}body.osc #tarjeta{background:#24272bee;border-color:#3a3f45}body.osc #panel,body.osc #mhoja,body.osc #info,body.osc #barra,body.osc.tel #cinta,body.osc #cambio{background:#24272b}body.osc #barra button{color:#e8eaed}body.osc #titulo{border-color:#fff3}body.osc .ch,body.osc #cinta select,body.osc .simb button,body.osc label.c input,body.osc label.c select,body.osc label.c textarea{background:#2f3338;color:#e8eaed;border-color:#4a5057}body.osc .res{background:#2f3338}body.osc .fila,body.osc .datos div,body.osc #kr .datos div,body.osc #menu hr{border-color:#3a3f45}body.osc #tabs [aria-pressed=true],body.osc #tabs button:active,body.osc #cinta button:active,body.osc .op:active,body.osc .fila:active{background:#3a4048}body.osc #cinta button.on,body.osc .sec.on{background:#1d4a75;color:#fff}body.osc #menu h3{color:#a8b0b9}body.osc .x,body.osc .no{color:#ff8a80!important}body.osc .si{color:#6fd39a}body.osc .previa,body.osc .vista{background:#fff}
 @media print{#pant{display:none}}
+#editor .cols{column-gap:.33in;margin:0 0 8pt}#editor .cols[data-n="2"]{column-count:2}#editor .cols[data-n="3"]{column-count:3}#editor .cols>:first-child{margin-top:0}
+@media screen{body.movil #editor .cols{column-count:1;border-left:3px dotted #9db4d0;padding-left:8px}#hoja.pagina #notas{display:none}}
+#mideN{position:absolute;visibility:hidden;left:var(--mg);right:var(--mg);top:0}#mideN,#frente .np{font-size:10pt;line-height:1.35;text-align:left}#mideN p,#frente .np p{margin:0 0 4pt;overflow-wrap:anywhere}#frente .np{left:var(--mg)!important;right:var(--mg)!important;background:none!important;pointer-events:auto;cursor:pointer;color:#000}#frente .np hr{width:35%;margin:6px 0 7px;border:0;border-top:1px solid #808080}
+@media screen{body.cam-final #editor del,body.cam-final #editor [data-tc=del]{display:none}body.cam-final #editor ins{color:inherit;background:none;text-decoration:none}body.cam-final #editor [data-tc=ins]{border:0;padding-left:0}
+body.pilc #editor p::after,body.pilc #editor li::after,body.pilc #editor h1::after,body.pilc #editor h2::after,body.pilc #editor h3::after{content:"¶";color:#4a90e2;font-weight:400;opacity:.7;margin-left:1px}body.pilc #editor p:has(>br:only-child)::after{display:inline-block;margin-top:-1.4em}}
+@media print{body.wys #capa,body.wys #cortes,body.wys #frente{display:block!important}body.wys #hoja{width:var(--ancho)!important;padding:var(--mg)!important;min-height:var(--alto);margin:0!important;position:relative}body.wys #notas,body.wys #marca{display:none!important}body.wys #editor .salto{break-before:auto!important}body.wys #editor h1,body.wys #editor h2,body.wys #editor h3{break-after:auto}body.wys #editor tr{break-inside:auto}body.wys #capa .pag{box-shadow:none}body.wys *{-webkit-print-color-adjust:exact;print-color-adjust:exact}body.wys #editor .nota{color:inherit}body.wys{height:auto!important}}
 </style></head><body>
 <header id="cab"><h1>⚖️ WC Legal</h1><p>EDITOR PARA ABOGADOS</p>
 <div id="tarjeta"><div id="nom"><input id="titulo" aria-label="Nombre del documento" spellcheck="false"><span id="estado" role="status"></span></div><nav id="tabs" aria-label="Menú"></nav><div id="cinta" role="toolbar" aria-label="Herramientas"></div></div></header>
@@ -22797,6 +22803,7 @@ var qrcode = function() {
 /* Modelo del documento: HTML del editor <-> bloques. Word y el comparador trabajan sobre bloques.
    bloque: {t:'p',estilo,align,sangria,lista:{tipo,nivel,id,f,ini} (f: formato del número; ini: primer número),clausula,cid,salto,tc,runs:[...]} | {t:'tabla',borde,tc,filas:[[{bloques}]]}
    run: {x,b,i,u,s,tam,fuente,color,fondo,tc:'ins'|'del',cm,ref,link} | {img,w,h,fig} (fig: datos para volver a editar la figura) | {nota:'texto de la nota al pie'}
+   nc: número de columnas de la sección donde está el bloque (2 o 3).
    Bloques especiales sin texto: {linea} (línea horizontal) e {indice} (se arma con los títulos). */
 const Modelo = (() => {
   const ORD_U = ['PRIMERA','SEGUNDA','TERCERA','CUARTA','QUINTA','SEXTA','SÉPTIMA','OCTAVA','NOVENA'];
@@ -22855,7 +22862,7 @@ const Modelo = (() => {
     const out = []; let cur = null, listaId = 0;
     const cierra = () => { if (cur) { limpiaFin(cur); out.push(cur); cur = null; } };
     const limpiaFin = p => { const r = p.runs, u = r[r.length - 1]; if (u && u.x === '\n') r.pop(); };
-    const nuevo = c => ({ t: 'p', estilo: c.estilo || 'normal', align: c.align || '', sangria: c.sangria || 0, runs: [], ...(c.lista ? { lista: c.lista } : {}), ...(c.salto ? { salto: true } : {}), ...(c.clausula ? { clausula: true, cid: c.cid } : {}), ...(c.tc ? { tc: c.tc } : {}), ...Object.fromEntries(ESP.filter(k => c[k] != null).map(k => [k, c[k]])) });
+    const nuevo = c => ({ t: 'p', estilo: c.estilo || 'normal', align: c.align || '', sangria: c.sangria || 0, runs: [], ...(c.lista ? { lista: c.lista } : {}), ...(c.salto ? { salto: true } : {}), ...(c.clausula ? { clausula: true, cid: c.cid } : {}), ...(c.tc ? { tc: c.tc } : {}), ...(c.nc ? { nc: c.nc } : {}), ...Object.fromEntries(ESP.filter(k => c[k] != null).map(k => [k, c[k]])) });
     const pon = (r, c) => { if (!cur) cur = nuevo(c); const u = cur.runs[cur.runs.length - 1]; if (u && r.x != null && u.x != null && mismo(u, r)) u.x += r.x; else cur.runs.push(r); };
     const camina = (n, f, c) => {
       if (n.nodeType === 3) {
@@ -22866,13 +22873,13 @@ const Modelo = (() => {
       if (n.nodeType !== 1 || /^(SCRIPT|STYLE|TEMPLATE)$/.test(n.nodeName)) return;
       if (n.nodeName === 'BR') return pon({ x: '\n', ...f }, c);
       if (n.dataset.nota) return pon({ nota: n.dataset.nota, ...(f.tc ? { tc: f.tc } : {}), ...(f.cm ? { cm: f.cm } : {}) }, c);
-      if (n.classList.contains('indice')) { cierra(); out.push({ t: 'p', estilo: 'normal', align: '', sangria: 0, runs: [], indice: true }); return; }
+      if (n.classList.contains('indice')) { cierra(); out.push({ t: 'p', estilo: 'normal', align: '', sangria: 0, runs: [], indice: true, ...(c.nc ? { nc: c.nc } : {}) }); return; }
       if (n.nodeName === 'IMG') { const s = n.getAttribute('src') || ''; if (/^data:image\//.test(s)) pon({ img: s, w: n.width || n.naturalWidth || 200, h: n.height || n.naturalHeight || 150, ...(n.dataset.fig && n.dataset.fig.length < 2e4 ? { fig: n.dataset.fig } : {}) }, c); return; }
       if (n.nodeName === 'TABLE') {
         cierra();
         const filas = [...n.rows].map(tr => [...tr.cells].map(td => ({ bloques: leer(td), th: td.nodeName === 'TH', cs: td.colSpan || 1, ...(hex(td.style.backgroundColor) ? { fondo: hex(td.style.backgroundColor) } : {}) })));
         const cs = [...n.querySelectorAll(':scope > colgroup > col')].map(x => parseFloat(x.style.width) || 0), nc = Math.max(0, ...filas.map(f => f.reduce((t, c) => t + c.cs, 0)));
-        out.push({ t: 'tabla', borde: !n.classList.contains('sin-borde'), filas, ...(cs.length === nc && cs.every(x => x > 0) ? { cols: cs } : {}), ...(n.dataset.tc ? { tc: n.dataset.tc } : {}) });
+        out.push({ t: 'tabla', borde: !n.classList.contains('sin-borde'), filas, ...(cs.length === nc && cs.every(x => x > 0) ? { cols: cs } : {}), ...(n.dataset.tc ? { tc: n.dataset.tc } : {}), ...(c.nc ? { nc: c.nc } : {}) });
         return;
       }
       // Listas pegadas desde Word: vienen como párrafos con la viñeta escrita
@@ -22880,8 +22887,8 @@ const Modelo = (() => {
       const g = formato(n, f);
       if (!BLOQUE.test(n.nodeName)) return n.childNodes.forEach(k => camina(k, g, c));
       cierra();
-      if (n.nodeName === 'HR') { out.push({ t: 'p', estilo: 'normal', align: '', sangria: 0, runs: [], linea: true }); return; }
-      const h = { ...c, salto: false };
+      if (n.nodeName === 'HR') { out.push({ t: 'p', estilo: 'normal', align: '', sangria: 0, runs: [], linea: true, ...(c.nc ? { nc: c.nc } : {}) }); return; }
+      const h = { ...c, salto: false }; if (n.nodeName === 'DIV' && n.classList.contains('cols') && !n.parentElement.closest('.cols,table')) h.nc = n.dataset.n === '3' ? 3 : 2;
       if (n.nodeName === 'UL' || n.nodeName === 'OL') { h.lista = { tipo: n.nodeName.toLowerCase(), nivel: c.lista ? c.lista.nivel + 1 : 0, id: c.lista && c.lista.tipo === n.nodeName.toLowerCase() ? c.lista.id : ++listaId }; const f = (/(?:^| )n-(1p|ap|[aAiIm])(?: |$)/.exec(n.className) || [])[1] || (n.nodeName === 'OL' && /^[aAiI]$/.test(n.getAttribute('type') || '') ? n.getAttribute('type') : '') || (c.lista && c.lista.f === 'm' && n.nodeName === 'OL' ? 'm' : ''); if (f) h.lista.f = f; if (n.nodeName === 'OL' && n.start > 1 && n.start < 1000) h.lista.ini = n.start; }
       if (ESTILO[n.nodeName]) h.estilo = ESTILO[n.nodeName];
       const a = n.style.textAlign || n.getAttribute('align'); if (a) h.align = a === 'start' ? 'left' : a;
@@ -22948,7 +22955,8 @@ const Modelo = (() => {
   function html(bs) {
     let h = ''; const pila = [];
     const baja = n => { while (pila.length > n) h += `</${pila.pop().tipo}>`; };
-    for (const b of bs) {
+    let nc = 0; for (const b of bs) {
+      if ((b.nc || 0) !== nc) { baja(0); if (nc) h += '</div>'; nc = b.nc || 0; if (nc) h += `<div class="cols" data-n="${nc}">`; }
       if (b.t === 'p' && b.lista) {
         const L = b.lista;
         if (pila.length && pila.length > L.nivel && (pila[L.nivel].tipo !== L.tipo || pila[L.nivel].id !== L.id)) baja(L.nivel);
@@ -22959,7 +22967,7 @@ const Modelo = (() => {
       if (b.t === 'p') h += b.indice ? '<div class="indice" contenteditable="false"></div>' : b.linea ? '<hr>' : htmlP(b, TAG[b.estilo] || 'p');
       else h += `<table${b.borde ? '' : ' class="sin-borde"'}${b.tc ? ` data-tc="${b.tc}"` : ''}>${b.cols ? `<colgroup>${b.cols.map(x => `<col style="width:${x}%">`).join('')}</colgroup>` : ''}<tbody>` + b.filas.map(f => '<tr>' + f.map(c => { const t = c.th ? 'th' : 'td'; return `<${t}${c.cs > 1 ? ` colspan="${c.cs}"` : ''}${c.fondo ? ` style="background-color:#${c.fondo}"` : ''}>${html(c.bloques) || '<p><br></p>'}</${t}>`; }).join('') + '</tr>').join('') + '</tbody></table>';
     }
-    baja(0); return h;
+    baja(0); return nc ? h + '</div>' : h;
   }
   const deHTML = h => { const d = new DOMParser().parseFromString(h, 'text/html'); return leer(d.body); };
   // Pasar por el modelo elimina scripts, manejadores y enlaces remotos
@@ -23002,34 +23010,39 @@ const Comparar = (() => {
     return ops.concat(cola);
   }
   const palabras = runs => runs.flatMap(r => r.x == null ? [r] : (r.x.match(/[\p{L}\p{N}]+|\s+|[^\p{L}\p{N}\s]/gu) || []).map(x => ({ ...r, x })));
-  const igP = (a, b) => (a.x || a.img || a.nota) === (b.x || b.img || b.nota);
+  const nb = s => s && s.replace(/\u00a0/g, ' '), igP = (a, b) => (nb(a.x) || a.img || a.nota) === (nb(b.x) || b.img || b.nota);
+  const forma = t => t.filas.map(f => f.map(c => c.cs || 1).join()).join('|');
   const conj = b => new Set((Modelo.textoB(b).toLowerCase().match(/[\p{L}\p{N}]+/gu) || []));
-  function parecido(a, b) {
-    if (a.t !== 'p' || b.t !== 'p') return 0;
+  function parecido(a, b, fino) {
+    if (a.t !== b.t || a.linea || b.linea || a.indice || b.indice || a.t === 'tabla' && forma(a) !== forma(b)) return 0; if (fino && a.t === 'tabla') return 1;
     const A = conj(a), B = conj(b); if (!A.size || !B.size) return 0;
     let c = 0; A.forEach(x => B.has(x) && c++); return 2 * c / (A.size + B.size);
   }
-  function parrafo(v, n) {
+  function parrafo(v, n, fino) {
+    if (n.t === 'tabla') return { ...n, filas: n.filas.map((f, i) => f.map((c, j) => ({ ...c, bloques: comparar(v.filas[i][j].bloques, c.bloques, fino) }))) };
     const a = palabras(v.runs), b = palabras(n.runs), ops = lcs(a, b, igP);
     // una igualdad que es solo espacio entre dos cambios se absorbe: evita confeti
     for (let i = 1; i < ops.length - 1; i++) if (ops[i][0] === '=' && ops[i - 1][0] !== '=' && ops[i + 1][0] !== '=' && /^\s+$/.test(a[ops[i][1]].x || '')) { ops.splice(i, 1, ['-', ops[i][1]], ['+', , ops[i][2]]); i++; }
     const runs = []; let d = [], s = [];
     const pon = r => { const u = runs[runs.length - 1]; if (u && u.x != null && r.x != null && Modelo.mismo(u, r)) u.x += r.x; else runs.push({ ...r }); };
-    const vacia = () => { d.forEach(pon); s.forEach(pon); d = []; s = []; };
+    const letras = l => l.flatMap(r => r.x == null ? [r] : [...r.x].map(x => ({ ...r, x }))), igual = r => { const q = { ...r }; delete q.tc; return q; };
+    /* fino: dentro de una palabra cambiada, solo marca las letras que cambiaron */
+    const vacia = () => { let fin = []; if (fino && d.length && s.length) { d = letras(d); s = letras(s); while (d.length && s.length && igP(d[0], s[0])) { pon(igual(s.shift())); d.shift(); } while (d.length && s.length && igP(d[d.length - 1], s[s.length - 1])) { fin.unshift(igual(s.pop())); d.pop(); } } d.forEach(pon); s.forEach(pon); fin.forEach(pon); d = []; s = []; };
     for (const [o, i, j] of ops) { if (o === '=') { vacia(); pon(b[j]); } else if (o === '-') d.push({ ...a[i], tc: 'del' }); else s.push({ ...b[j], tc: 'ins' }); }
     vacia(); return { ...n, runs };
   }
+  const clave = b => b.t + (b.linea ? '―' : b.indice ? '≡' : '') + nb(Modelo.textoB(b));
   const todo = (b, tc) => b.t === 'p' ? { ...b, tc, runs: b.runs.map(r => ({ ...r, tc })) } : { ...b, tc };
-  function comparar(viejo, nuevo) {
-    const ka = viejo.map(b => b.t + Modelo.textoB(b)), kb = nuevo.map(b => b.t + Modelo.textoB(b));
+  function comparar(viejo, nuevo, fino) {
+    const ka = viejo.map(clave), kb = nuevo.map(clave);
     const out = []; let D = [], I = [];
     const vacia = () => {
-      let k = 0;
+      let k = 0; if (fino && D.length === 1 && I.length === 1 && D[0].t === 'p' && I[0].t === 'p' && !D[0].linea && !I[0].linea && !D[0].indice && !I[0].indice) { out.push(parrafo(D[0], I[0], fino)); D = []; I = []; return; }
       for (const d of D) {
-        let mej = -1, p = .4; for (let j = k; j < I.length; j++) { const q = parecido(d, I[j]); if (q > p) { p = q; mej = j; } }
+        let mej = -1, p = .4; for (let j = k; j < I.length; j++) { const q = parecido(d, I[j], fino); if (q > p) { p = q; mej = j; } }
         if (mej < 0) { out.push(todo(d, 'del')); continue; }
         while (k < mej) out.push(todo(I[k++], 'ins'));
-        out.push(parrafo(d, I[k++]));
+        out.push(parrafo(d, I[k++], fino));
       }
       while (k < I.length) out.push(todo(I[k++], 'ins'));
       D = []; I = [];
@@ -23093,7 +23106,7 @@ const Docx = (() => {
       if (b.an != null || b.de != null || b.il) p += '<w:spacing' + (b.an != null ? ` w:before="${Math.round(b.an * 20)}"` : '') + (b.de != null ? ` w:after="${Math.round(b.de * 20)}"` : '') + (b.il ? ` w:line="${Math.round(b.il * 240)}" w:lineRule="auto"` : '') + '/>';
       if (b.sangria || b.prim) p += '<w:ind' + (b.sangria ? ` w:left="${b.sangria * 720 + (b.lista ? 720 : 0)}"` : '') + (b.prim ? ` w:${b.prim > 0 ? 'firstLine' : 'hanging'}="${Math.round(Math.abs(b.prim) * 20)}"` : '') + '/>';
       if (AL[b.align]) p += `<w:jc w:val="${AL[b.align]}"/>`;
-      if (b.tc) p += `<w:rPr><w:${b.tc} ${tc()}/></w:rPr>`;
+      if (b.tc) p += `<w:rPr><w:${b.tc} ${tc()}/></w:rPr>`; if (b.sect) p += b.sect;
       return `<w:p>${p ? `<w:pPr>${p}</w:pPr>` : ''}${b.runs.map(run).join('')}</w:p>`;
     };
     const [pw, ph] = medidas(op).map(x => Math.round(x * 1440)), mg = Math.round((op.margen || 1) * 1440);
@@ -23104,7 +23117,11 @@ const Docx = (() => {
       return `<w:tbl><w:tblPr><w:tblW w:w="${an.reduce((x, y) => x + y, 0)}" w:type="dxa"/><w:tblBorders>${bd}</w:tblBorders>${sum ? '<w:tblLayout w:type="fixed"/>' : ''}</w:tblPr><w:tblGrid>${an.map(w => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>` + b.filas.map(f => `<w:tr>${b.tc ? `<w:trPr><w:${b.tc} ${tc()}/></w:trPr>` : ''}` + f.map((c, i) => { const de = f.slice(0, i).reduce((s, x) => s + (x.cs || 1), 0), w = an.slice(de, de + (c.cs || 1)).reduce((x, y) => x + y, 0); const q = c.bloques.map(x => b.tc && x.t === 'p' ? { ...x, runs: x.runs.map(r => ({ ...r, tc: b.tc })) } : x); const u = q[q.length - 1]; return `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${c.cs > 1 ? `<w:gridSpan w:val="${c.cs}"/>` : ''}${c.fondo ? `<w:shd w:val="clear" w:color="auto" w:fill="${c.fondo}"/>` : ''}</w:tcPr>${cuerpo(q, w)}${!u || u.t !== 'p' ? '<w:p/>' : ''}</w:tc>`; }).join('') + '</w:tr>').join('') + '</w:tbl>';
     }).join('');
     // Word une dos tablas contiguas: se separan con un párrafo
-    let doc = cuerpo(bloques, pw - 2 * mg).replace(/<\/w:tbl>(?=<w:tbl>)/g, '</w:tbl><w:p/>'); if (/<\/w:tbl>$/.test(doc)) doc += '<w:p/>';
+    /* Cada cambio de número de columnas es una sección continua: sus datos van en el último párrafo de la sección */
+    const hc = !!(op.encabezado || op.marca), hp = !!(op.pie || op.numerar), sectP = (nc, prim, cont) => `<w:sectPr>${hc ? '<w:headerReference w:type="default" r:id="rH"/>' : ''}${hp ? '<w:footerReference w:type="default" r:id="rF"/>' : ''}${cont ? '<w:type w:val="continuous"/>' : ''}<w:pgSz w:w="${pw}" w:h="${ph}"${op.horiz ? ' w:orient="landscape"' : ''}/><w:pgMar w:top="${mg}" w:right="${mg}" w:bottom="${mg}" w:left="${mg}" w:header="708" w:footer="708" w:gutter="0"/>${op.borde ? `<w:pgBorders w:offsetFrom="page">${['top', 'left', 'bottom', 'right'].map(k => `<w:${k} w:val="${op.borde === 'thick' ? 'single' : e(op.borde)}" w:sz="${op.borde === 'thick' ? 24 : 6}" w:space="24" w:color="${e(op.bcol || '1f3a5f')}"/>`).join('')}</w:pgBorders>` : ''}${nc ? `<w:cols w:num="${nc}" w:space="480"/>` : ''}${op.sinPrim && prim ? '<w:titlePg/>' : ''}</w:sectPr>`;
+    const segs = []; for (const b of bloques) { const u = segs[segs.length - 1]; if (!u || u.nc !== (b.nc || 0)) segs.push({ nc: b.nc || 0, l: [b] }); else u.l.push(b); } if (!segs.length) segs.push({ nc: 0, l: [] });
+    segs.slice(0, -1).forEach((s, i) => { const x = sectP(s.nc, !i, i > 0), u = s.l[s.l.length - 1]; if (u.t === 'p' && !u.indice) s.l[s.l.length - 1] = { ...u, sect: x }; else s.l.push({ t: 'p', estilo: 'normal', align: '', sangria: 0, runs: [], an: 0, de: 0, il: .5, sect: x }); });
+    let doc = segs.map(s => cuerpo(s.l, s.nc ? Math.floor((pw - 2 * mg - 480 * (s.nc - 1)) / s.nc) : pw - 2 * mg)).join('').replace(/<\/w:tbl>(?=<w:tbl>)/g, '</w:tbl><w:p/>'); if (/<\/w:tbl>$/.test(doc)) doc += '<w:p/>';
     const campo = c => `<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> ${c} </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>`;
     const txt = s => `<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:t xml:space="preserve">${e(s)}</w:t></w:r></w:p>`;
     const pie = (op.pie ? txt(op.pie) : '') + (op.numerar ? `<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:t xml:space="preserve">Página </w:t></w:r>${campo('PAGE')}<w:r><w:t xml:space="preserve"> de </w:t></w:r>${campo('NUMPAGES')}</w:p>` : '');
@@ -23113,7 +23130,7 @@ const Docx = (() => {
     if (cabeza) z.file('word/header1.xml', `${CAB}<w:hdr ${NS}>${cabeza}</w:hdr>`);
     if (notas.length) { const sep = (i, t, x) => `<w:footnote w:type="${t}" w:id="${i}"><w:p><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:${x}/></w:r></w:p></w:footnote>`; z.file('word/footnotes.xml', `${CAB}<w:footnotes ${NS}>${sep(-1, 'separator', 'separator')}${sep(0, 'continuationSeparator', 'continuationSeparator')}${notas.map((t, i) => `<w:footnote w:id="${i + 1}"><w:p><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:rPr><w:sz w:val="20"/><w:vertAlign w:val="superscript"/></w:rPr><w:footnoteRef/></w:r><w:r><w:rPr><w:sz w:val="20"/></w:rPr>${(' ' + t).split('\n').map(x => `<w:t xml:space="preserve">${e(x)}</w:t>`).join('<w:br/>')}</w:r></w:p></w:footnote>`).join('')}</w:footnotes>`); }
     if (pie) z.file('word/footer1.xml', `${CAB}<w:ftr ${NS}>${pie}</w:ftr>`);
-    z.file('word/document.xml', `${CAB}<w:document ${NS}>${op.fondo ? `<w:background w:color="${e(op.fondo)}"/>` : ''}<w:body>${doc}<w:sectPr>${cabeza ? '<w:headerReference w:type="default" r:id="rH"/>' : ''}${pie ? '<w:footerReference w:type="default" r:id="rF"/>' : ''}<w:pgSz w:w="${pw}" w:h="${ph}"${op.horiz ? ' w:orient="landscape"' : ''}/><w:pgMar w:top="${mg}" w:right="${mg}" w:bottom="${mg}" w:left="${mg}" w:header="708" w:footer="708" w:gutter="0"/>${op.borde ? `<w:pgBorders w:offsetFrom="page">${['top', 'left', 'bottom', 'right'].map(k => `<w:${k} w:val="${op.borde === 'thick' ? 'single' : e(op.borde)}" w:sz="${op.borde === 'thick' ? 24 : 6}" w:space="24" w:color="${e(op.bcol || '1f3a5f')}"/>`).join('')}</w:pgBorders>` : ''}${op.sinPrim ? '<w:titlePg/>' : ''}</w:sectPr></w:body></w:document>`);
+    z.file('word/document.xml', `${CAB}<w:document ${NS}>${op.fondo ? `<w:background w:color="${e(op.fondo)}"/>` : ''}<w:body>${doc}${sectP(segs[segs.length - 1].nc, segs.length < 2, segs.length > 1)}</w:body></w:document>`);
     const usados = [...cms.values()].filter(c => vistos.has(c.id));
     if (usados.length) z.file('word/comments.xml', `${CAB}<w:comments ${NS}>${usados.map(c => `<w:comment w:id="${c.n}" w:author="${e(c.autor || 'Autor')}" w:date="${(c.fecha || fecha).slice(0, 19)}Z" w:initials="${e((c.autor || 'A')[0])}">${String(c.texto).split('\n').map(x => `<w:p><w:r><w:t xml:space="preserve">${e(x)}</w:t></w:r></w:p>`).join('')}</w:comment>`).join('')}</w:comments>`);
     const FMT = { '': ['decimal', 'lowerLetter', 'lowerRoman'], '1p': 'decimal', a: 'lowerLetter', ap: 'lowerLetter', A: 'upperLetter', i: 'lowerRoman', I: 'upperRoman', m: 'decimal' };
@@ -23195,9 +23212,13 @@ const Docx = (() => {
         }
       }
     }
+    let titS = false;
     async function bloquesDe(n) {
-      const out = []; let sig = false;
-      for (const k of hijos(n)) {
+      const out = []; let sig = false, s0 = 0, sc = null;
+      /* Fin de una sección: columnas de sus párrafos y si empezaba en hoja nueva */
+      const cierraS = q => { if (!s0 && si(uno(q, 'titlePg'))) titS = true; const l = out.slice(s0), c = +v(uno(q, 'cols'), 'num'); if (c > 1) l.forEach(b => b.nc = Math.min(3, c)); if (s0 && l[0] && l[0].t === 'p' && !/continuous|nextColumn/.test(v(uno(q, 'type')) || '')) l[0].salto = true; s0 = out.length; };
+      for (const k of [...hijos(n), null]) {
+        if (sc) { cierraS(sc); const u = out[s0 - 1]; if (u && u.vacio) { out.pop(); s0--; } sc = null; } if (!k) break; if (n.localName === 'body') { if (k.localName === 'p') sc = uno(uno(k, 'pPr'), 'sectPr') || null; else if (k.localName === 'sectPr') { cierraS(k); continue; } }
         if (k.localName === 'sdt') { out.push(...await bloquesDe(uno(k, 'sdtContent'))); continue; }
         if (k.localName === 'p') {
           const pp = uno(k, 'pPr'), sid = v(uno(pp, 'pStyle')), cs = cadena(sid || n0), nom = cs.map(s => s.nombre).join('|');
@@ -23217,7 +23238,7 @@ const Docx = (() => {
           if (b.tc && b.runs.some(r => r.tc !== b.tc)) delete b.tc;
           const pb = uno(pp, 'pBdr'); if (!b.runs.length && pb && uno(pb, 'bottom') && !uno(pb, 'top')) { out.push({ t: 'p', estilo: 'normal', align: '', sangria: 0, runs: [], linea: true }); continue; }
           const i = b.runs.findIndex(r => r.pagina); if (i >= 0) { if (i === 0) b.salto = true; else sig = true; b.runs = b.runs.filter(r => !r.pagina); if (sig && !b.runs.length) continue; }
-          const q = []; for (const r of b.runs) { const u = q[q.length - 1]; if (u && u.x != null && r.x != null && Modelo.mismo(u, r)) u.x += r.x; else q.push(r); } b.runs = q;
+          const q = []; for (const r of b.runs) { const u = q[q.length - 1]; if (u && u.x != null && r.x != null && Modelo.mismo(u, r)) u.x += r.x; else q.push(r); } b.runs = q; if (sc && !q.length) b.vacio = true;
           out.push(b);
         } else if (k.localName === 'tbl') {
           const bd = uno(uno(k, 'tblPr'), 'tblBorders'), filas = []; let tcT = null;
@@ -23232,7 +23253,7 @@ const Docx = (() => {
     if (sp) {
       let w = v(uno(sp, 'pgSz'), 'w') / 1440, h = v(uno(sp, 'pgSz'), 'h') / 1440; let m = 1e9; if (w > h) { [w, h] = [h, w]; aj.horiz = true; }
       if (w && h) for (const k in PAPEL) { const d = Math.abs(PAPEL[k][0] - w) + Math.abs(PAPEL[k][1] - h); if (d < m) { m = d; aj.papel = k; } }
-      if (si(uno(sp, 'titlePg'))) aj.sinPrim = true;
+      if (titS || si(uno(sp, 'titlePg'))) aj.sinPrim = true;
       const bo = uno(sp, 'pgBorders'), bt = bo && uno(bo, 'top'), bv = bt && v(bt, 'val'); if (bv && !/^(nil|none)$/.test(bv)) { aj.borde = bv === 'double' ? 'double' : /dash|dot/i.test(bv) ? 'dashed' : +v(bt, 'sz') >= 18 ? 'thick' : 'single'; const c = v(bt, 'color'); if (/^[0-9a-f]{6}$/i.test(c)) aj.bcol = c; }
       const l = v(uno(sp, 'pgMar'), 'left'); if (l) aj.margen = Math.round(l / 144) / 10;
       for (const [t, k] of [['headerReference', 'encabezado'], ['footerReference', 'pie']]) for (const r of hijos(sp, t)) {
@@ -23659,7 +23680,7 @@ const BD = (() => {
 let tGuarda, sucio = false;
 const marca = () => { sucio = true; $('#estado').textContent = '…'; clearTimeout(tGuarda); tGuarda = setTimeout(guardar, 700); };
 async function guardar() {
-  clearTimeout(tGuarda); if (!doc) return; const d = doc;
+  if (hojas.imp) return;  clearTimeout(tGuarda); if (!doc) return; const d = doc;
   d.html = ed.innerHTML; d.mod = Date.now(); sucio = false;
   try { await BD.pon(d); $('#estado').textContent = await BD.persiste() ? 'Guardado' : 'Sin guardar'; if (doc === d) versionAuto(); } catch (e) { sucio = true; $('#estado').textContent = 'Sin guardar'; avisa('No se pudo guardar. Exportá una copia en Word.'); }
 }
@@ -23680,12 +23701,12 @@ function restaura(forzar) { const s = getSelection(); if (!forzar && s.rangeCoun
 const pos = () => { if (!rango || !ed.contains(rango.endContainer)) return 0; const r = document.createRange(); r.selectNodeContents(ed); r.setEnd(rango.endContainer, rango.endOffset); return r.toString().length; };
 function ponPos(n) { const w = document.createTreeWalker(ed, 4); let t; while ((t = w.nextNode())) { if (n <= t.length) { rango = document.createRange(); rango.setStart(t, n); rango.collapse(true); return; } n -= t.length; } rango = null; }
 let hist = [], hi = -1, tH;
-const foto = () => { clearTimeout(tH); const h = ed.innerHTML; if (hist[hi] && hist[hi].h === h) { hist[hi].p = pos(); return; } hist = hist.slice(Math.max(0, hi - 99), hi + 1); hist.push({ h, p: pos() }); hi = hist.length - 1; };
-const ve = d => { if (doc.bloq) return; foto(); if (!hist[hi + d]) return avisa(d < 0 ? 'No hay más que deshacer' : 'No hay más que rehacer'); hi += d; ed.innerHTML = hist[hi].h; ponPos(hist[hi].p); restaura(true); cambio(false); };
+const foto = () => { clearTimeout(tH); const h = ed.innerHTML; if (hist[hi] && hist[hi].h === h) { hist[hi].p = pos(); hist[hi].b = doc.base; return; } hist = hist.slice(Math.max(0, hi - 99), hi + 1); hist.push({ h, p: pos(), b: doc.base }); hi = hist.length - 1; };
+const ve = d => { if (doc.bloq) return; foto(); if (!hist[hi + d]) return avisa(d < 0 ? 'No hay más que deshacer' : 'No hay más que rehacer'); hi += d; ed.innerHTML = hist[hi].h; if (doc.base && hist[hi].b) doc.base = hist[hi].b; ponPos(hist[hi].p); restaura(true); cambio(false); };
 const opera = f => { if (doc.bloq) return avisa('El documento está bloqueado. Desbloquealo en Más → Bloquear.'); foto(); const r = f(); foto(); cambio(false); return r; };
-function cambio(h = true) { if (h) { clearTimeout(tH); tH = setTimeout(foto, 450); } marca(); clearTimeout(cambio.t); cambio.t = setTimeout(pinta, 250); }
+function cambio(h = true) { if (h) { clearTimeout(tH); tH = setTimeout(foto, 450); } marca(); if (doc.base) vivoPronto(); clearTimeout(cambio.t); cambio.t = setTimeout(pinta, 250); }
 let desfasado = false;
-ed.addEventListener('input', () => { if (!ed.firstElementChild) document.execCommand('formatBlock', false, 'P'); sinVar(); if (ed.querySelector('ins,del,[data-tc]')) desfasado = true; cambio(); });
+ed.addEventListener('input', () => { if (!ed.firstElementChild) document.execCommand('formatBlock', false, 'P'); sinVar(); if (doc.base) { desfasado = true; if (!compone) rescata(); } cambio(); });
 ed.addEventListener('paste', e => { e.preventDefault(); const h = e.clipboardData.getData('text/html'), t = e.clipboardData.getData('text/plain'); if (h) { const b = Modelo.deHTML(h); inserta(b.length === 1 && b[0].t === 'p' ? Modelo.html(b).replace(/^<[^>]+>|<\/[^>]+>$/g, '') : Modelo.html(b)); } else inserta(t.split(/\r?\n/).length > 1 ? t.split(/\r?\n/).map(x => `<p>${esc(x) || '<br>'}</p>`).join('') : esc(t)); });
 ed.addEventListener('drop', e => e.preventDefault());
 // Safari copia al texto las variables de la hoja al unir párrafos o crear listas: se quitan sin mover el cursor
@@ -23693,8 +23714,8 @@ const sinVar = () => ed.querySelectorAll('[style*="var("]').forEach(x => { for (
 const cmd = (c, v) => { restaura(); opera(() => { const s = getSelection(), [a, i, b, j] = [s.anchorNode, s.anchorOffset, s.focusNode, s.focusOffset], s0 = s.isCollapsed, n0 = pos(); document.execCommand(c, false, v); sinVar(); if (/List$/.test(c)) { sacaListas(); if (a.nodeType === 3 && b.nodeType === 3 && ed.contains(a) && ed.contains(b)) s.setBaseAndExtent(a, Math.min(i, a.length), b, Math.min(j, b.length)); else if (a.nodeType === 3 && s0) { ponPos(n0); restaura(true); } } }); /* Chrome manda el cursor al inicio al crear listas */ pintaEstado(); };
 // Chrome deja las listas dentro del párrafo: se sacan sin perder el cursor
 function sacaListas() { const ps = [...ed.querySelectorAll('p > ol,p > ul')].map(x => x.parentNode); if (!ps.length) return; const s = getSelection(), [a, b, c, d] = [s.anchorNode, s.anchorOffset, s.focusNode, s.focusOffset]; new Set(ps).forEach(p => p.replaceWith(...p.childNodes)); if (a && ed.contains(a) && ed.contains(c)) s.setBaseAndExtent(a, b, c, d); }
-const inserta = h => { restaura(); opera(() => { document.execCommand('insertHTML', false, h); /* Chrome agrega fondos transparentes */ ed.querySelectorAll('[style*="transparent"]').forEach(x => { x.style.removeProperty('background-color'); if (!x.getAttribute('style')) { x.removeAttribute('style'); if (x.nodeName === 'SPAN' && !x.attributes.length) x.replaceWith(...x.childNodes); } }); }); };
-const bloqueAct = () => { let n = rango && rango.startContainer; while (n && n.parentNode !== ed) n = n.parentNode; return n && ed.contains(n) ? n : ed.lastElementChild; };
+const inserta = h => { restaura(); opera(() => { const dl = doc.base && enDel(getSelection().anchorNode); if (dl && getSelection().isCollapsed) { const n = document.createElement(dl.nodeName === 'DEL' ? 'ins' : 'p'); n.textContent = '\u200b'; dl.after(n); getSelection().collapse(n.firstChild, 1); } document.execCommand('insertHTML', false, h); /* Chrome agrega fondos transparentes */ ed.querySelectorAll('[style*="transparent"]').forEach(x => { x.style.removeProperty('background-color'); if (!x.getAttribute('style')) { x.removeAttribute('style'); if (x.nodeName === 'SPAN' && !x.attributes.length) x.replaceWith(...x.childNodes); } }); }); };
+const bloqueAct = () => { let n = rango && rango.startContainer; while (n && n.parentNode !== ed && !(n.parentNode && n.parentNode.classList && n.parentNode.classList.contains('cols') && n.parentNode.parentNode === ed)) n = n.parentNode; return n && ed.contains(n) ? n : ed.lastElementChild; };
 function insertaBloque(h) { const d = document.createElement('div'); d.innerHTML = h; const k = [...d.childNodes]; opera(() => { const b = bloqueAct(); if (b && b.nodeName === 'P' && !b.textContent.trim()) b.replaceWith(...k); else if (b) b.after(...k); else ed.append(...k); }); const u = k[k.length - 1]; rango = document.createRange(); rango.selectNodeContents(u); rango.collapse(false); restaura(true); u.scrollIntoView && u.scrollIntoView({ block: 'center' }); }
 
 /* ---------- vista ---------- */
@@ -23702,7 +23723,7 @@ function aplica() {
   const a = doc.aj, [w, h] = Docx.medidas(a), s = $('#hoja').style;
   s.setProperty('--ancho', w + 'in'); s.setProperty('--alto', h + 'in'); s.setProperty('--mg', a.margen + 'in'); s.setProperty('--fu', `'${a.fuente}','Liberation Serif',serif`); s.setProperty('--ta', a.tam + 'pt'); s.setProperty('--il', a.interlineado);
   document.body.classList.toggle('movil', movil); $('#hoja').classList.toggle('pagina', !movil);
-  s.zoom = movil ? 1 : Math.min(1, (innerWidth - (tel() ? 24 : 40)) / (w * 96)) * (aplica.z || 1);
+  s.zoom = movil || hojas.imp ? 1 : Math.min(1, (innerWidth - (tel() ? 24 : 40)) / (w * 96)) * (aplica.z || 1);
   $('#enc').textContent = movil ? a.encabezado : ''; $('#pie').textContent = movil ? a.pie : ''; $('#bvista').textContent = movil ? 'Ver página' : 'Vista móvil';
   let st = $('#pagina'); if (!st) { st = document.createElement('style'); st.id = 'pagina'; document.head.append(st); }
   st.textContent = cssPagina(a); $('#marca').textContent = a.marca || ''; s.setProperty('--pf', a.fondo ? '#' + a.fondo : '#fff'); s.setProperty('--pb', bordeCss(a) || 'none'); $('#hoja').classList.toggle('orla', !!a.borde); hojas();
@@ -23729,12 +23750,12 @@ const norL = s => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/ᵛ/g, 'v')
 /* Formato: #lengua, luego español|término|nota. Se arma la primera vez que se usa. */
 function diccionario() { if (diccionario.d) return diccionario.d; const N = { bribri: 'Bribri', cabecar: 'Cabécar', maleku: 'Maleku', boruca: 'Boruca', ngabe: 'Ngäbere', terraba: 'Térraba' }, d = []; let l = ''; for (const x of $('#dicc').textContent.split('\n')) { if (x[0] === '#') { l = N[x.slice(1)]; continue; } const [es, t, nota] = x.split('|'); if (t) d.push({ es, t, nota, l, k: norL(es), n: norL(t) }); } return diccionario.d = d; }
 const TABS = {
-  Inicio: () => `<select data-s="estilo" aria-label="Estilo"><option value="P">Normal</option><option value="H1">Título</option><option value="H2">Subtítulo</option><option value="H3">Título 3</option><option value="BLOCKQUOTE">Cita</option></select><select data-s="fuente" aria-label="Fuente">${FUENTES.map(f => `<option>${f}</option>`).join('')}</select><select data-s="tam" aria-label="Tamaño">${[8, 9, 10, 11, 12, 13, 14, 16, 18, 20, 24, 28, 36].map(n => `<option>${n}</option>`).join('')}</select><i class="sep"></i><button data-c="bold" aria-label="Negrita"><b>N</b></button><button data-c="italic" aria-label="Cursiva"><i>K</i></button><button data-c="underline" aria-label="Subrayado"><u>S</u></button><button data-c="strikeThrough" aria-label="Tachado"><s>ab</s></button><button data-c="superscript" aria-label="Superíndice">x²</button><button data-c="subscript" aria-label="Subíndice">x₂</button><button data-a="mayus" aria-label="Mayúsculas y minúsculas">Aa</button><label class="col" title="Color de texto"><b style="border-bottom:4px solid #c00">A</b><input type="color" data-s="color" aria-label="Color de texto" value="#cc0000"></label><button data-a="resaltar" aria-label="Resaltar"><span style="background:#ff0">ab</span></button><i class="sep"></i><button data-c="justifyLeft">Izq.</button><button data-c="justifyCenter">Centro</button><button data-c="justifyRight">Der.</button><button data-c="justifyFull">Justif.</button><i class="sep"></i><button data-c="insertUnorderedList">• Lista</button><button data-c="insertOrderedList">1. Lista</button><button data-a="menosSangria" aria-label="Menos sangría">⇤</button><button data-a="masSangria" aria-label="Más sangría">⇥</button><button data-a="parrafo">Párrafo</button><i class="sep"></i><button data-a="buscar">Buscar</button><button data-a="copiaFormato" class="${molde ? 'on' : ''}">${molde ? 'Pegar formato' : 'Copiar formato'}</button><button data-a="borraFormato">Borrar formato</button>`,
+  Inicio: () => `<select data-s="estilo" aria-label="Estilo"><option value="P">Normal</option><option value="H1">Título</option><option value="H2">Subtítulo</option><option value="H3">Título 3</option><option value="BLOCKQUOTE">Cita</option></select><select data-s="fuente" aria-label="Fuente">${FUENTES.map(f => `<option>${f}</option>`).join('')}</select><select data-s="tam" aria-label="Tamaño">${[8, 9, 10, 11, 12, 13, 14, 16, 18, 20, 24, 28, 36].map(n => `<option>${n}</option>`).join('')}</select><i class="sep"></i><button data-c="bold" aria-label="Negrita"><b>N</b></button><button data-c="italic" aria-label="Cursiva"><i>K</i></button><button data-c="underline" aria-label="Subrayado"><u>S</u></button><button data-c="strikeThrough" aria-label="Tachado"><s>ab</s></button><button data-c="superscript" aria-label="Superíndice">x²</button><button data-c="subscript" aria-label="Subíndice">x₂</button><button data-a="mayus" aria-label="Mayúsculas y minúsculas">Aa</button><label class="col" title="Color de texto"><b style="border-bottom:4px solid #c00">A</b><input type="color" data-s="color" aria-label="Color de texto" value="#cc0000"></label><button data-a="resaltar" aria-label="Resaltar"><span style="background:#ff0">ab</span></button><i class="sep"></i><button data-c="justifyLeft">Izq.</button><button data-c="justifyCenter">Centro</button><button data-c="justifyRight">Der.</button><button data-c="justifyFull">Justif.</button><i class="sep"></i><button data-c="insertUnorderedList">• Lista</button><button data-c="insertOrderedList">1. Lista</button><button data-a="menosSangria" aria-label="Menos sangría">⇤</button><button data-a="masSangria" aria-label="Más sangría">⇥</button><button data-a="parrafo">Párrafo</button><i class="sep"></i><button data-a="buscar">Buscar</button><button data-a="copiaFormato" class="${molde ? 'on' : ''}">${molde ? 'Pegar formato' : 'Copiar formato'}</button><button data-a="borraFormato">Borrar formato</button><i class="sep"></i><button data-a="ordenar" aria-label="Ordenar" title="Ordenar">A↓Z</button><button data-a="pilcrow" aria-label="Marcas de párrafo" title="Marcas de párrafo">¶</button>`,
   Legal: () => `<button data-a="plantillas">📄 Machotes</button><button data-a="campos">✍️ Llenar datos</button><button data-a="dato">Convertir en dato</button><button data-a="guardaMach">Guardar como machote</button><i class="sep"></i><button data-a="clausulas">§ Cláusulas</button><button data-a="renumerar">Renumerar</button><button data-a="referencia">Ref. a cláusula</button><i class="sep"></i><button data-a="plazos">📅 Plazos</button><button data-a="letras">₡ En letras</button><button data-a="firmas">🖋 Firmas</button><button data-a="revisar">✔ Revisar</button>`,
   Casos: () => `<button data-a="casos">🗂 Casos</button><button data-a="delCaso">${caso(doc.exp) ? 'Caso: ' + esc(caso(doc.exp).n.slice(0, 24)) : 'Agregar este documento a un caso'}</button><i class="sep"></i><button data-a="agenda">📅 Agenda</button><button data-a="respaldo">Respaldo</button>`,
   Lenguas: () => `<button data-a="bilingue">Versión bilingüe</button><button data-a="interprete">Constancia de intérprete</button><button data-a="glosario">Diccionario</button><i class="sep"></i>${LETRAS.map(x => `<button data-l="${x}" lang="bzd" aria-label="Letra ${x}">${x}</button>`).join('')}<i class="sep"></i>${MARCAS.map(([m, n]) => `<button data-l="${m}" aria-label="${n}" title="${n}">◌${m}</button>`).join('')}`,
   Insertar: () => `<button data-a="tabla">Tabla</button><button data-a="filaArriba">+ Fila arriba</button><button data-a="filaMas">+ Fila</button><button data-a="colMas">+ Columna</button><button data-a="colIzq">+ Col. izquierda</button><button data-a="filaMenos">− Fila</button><button data-a="colMenos">− Columna</button><button data-a="bordes">Bordes</button><button data-a="borraTabla">Quitar tabla</button><i class="sep"></i><button data-a="masAncho" aria-label="Ensanchar columna">Col. ↔+</button><button data-a="menosAncho" aria-label="Angostar columna">Col. ↔−</button><button data-a="unir">Unir celdas</button><button data-a="separar">Separar</button><button data-a="colorCelda">Color de celda</button><i class="sep"></i><button data-a="imagen">Imagen</button><button data-a="enlace">🔗 Enlace</button><button data-a="notaPie">Nota al pie</button><button data-a="indice">Índice</button><button data-a="simbolos">Símbolos</button><button data-a="linea">Línea</button><button data-a="salto">Salto de página</button><button data-a="fechaHoy">Fecha de hoy</button><button data-a="pagina">Encabezado y pie</button>${cintaDe('Insertar', 2, 5)}`,
-  Revisar: () => `<button data-a="rastrear" class="${doc.base ? 'on' : ''}">Control de cambios${doc.base ? ': sí' : ''}</button><button data-a="mostrar">Mostrar cambios</button><button data-a="cambioAnt" aria-label="Cambio anterior">◀</button><button data-a="cambioSig" aria-label="Cambio siguiente">▶</button><button data-a="aceptarTodo" class="si">Aceptar todo</button><button data-a="rechazarTodo" class="no">Rechazar todo</button><i class="sep"></i><button data-a="comentar">Comentar</button><button data-a="comentarios">Comentarios (${doc.com.length})</button><i class="sep"></i><button data-a="comparar">Comparar con archivo</button><button data-a="versiones">🕐 Versiones</button><button data-a="estadisticas">Estadísticas</button><button data-a="estilo2">Estilo</button><button data-a="claridad">Claridad</button><button data-a="autocorreccion">Autocorrección</button><button data-a="atajos">Atajos</button>`,
+  Revisar: () => `<button data-a="rastrear" class="${doc.base ? 'on' : ''}">Control de cambios${doc.base ? ': sí' : ''}</button><button data-a="sinMarcas">${document.body.classList.contains('cam-final') ? 'Ver marcas' : 'Ver sin marcas'}</button><button data-a="cambioAnt" aria-label="Cambio anterior">◀</button><button data-a="cambioSig" aria-label="Cambio siguiente">▶</button><button data-a="aceptarTodo" class="si">Aceptar todo</button><button data-a="rechazarTodo" class="no">Rechazar todo</button><i class="sep"></i><button data-a="comentar">Comentar</button><button data-a="comentarios">Comentarios (${doc.com.length})</button><i class="sep"></i><button data-a="comparar">Comparar con archivo</button><button data-a="versiones">🕐 Versiones</button><button data-a="estadisticas">Estadísticas</button><button data-a="estilo2">Estilo</button><button data-a="claridad">Claridad</button><button data-a="autocorreccion">Autocorrección</button><button data-a="atajos">Atajos</button>`,
   Diseño: () => `<button data-a="pagina">Página y fuente</button><button data-a="estilos">🅰️ Estilos</button><button data-a="numeracion">Numeración</button><button data-a="vista">${movil ? 'Ver página' : 'Vista móvil'}</button><button data-a="zmenos">Zoom −</button><button data-a="zmas">Zoom +</button><i class="sep"></i><button data-a="lectura">📖 Modo lectura</button><button data-a="voz">🔊 Leer en voz alta</button><button data-a="irA">🧭 Ir a…</button>${cintaDe('Diseño', 2)}`,
   Calcular: () => cintaDe('Calcular'),
   Más: () => cintaDe('Más'),
@@ -23758,7 +23779,12 @@ async function exportaWord(cambios) {
 function exportaPDF() {
   cerrar(); const limpio = Modelo.html(Modelo.resolver(Modelo.leer(ed), true));
   if (nativo()) { const a = doc.aj, [w, h] = Docx.medidas(a); return manda({ type: 'PRINT_PDF', filename: nombre() + '.pdf', width: Math.round(w * 72), height: Math.round(h * 72), margin: Math.round(a.margen * 72), html: `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><style>${document.querySelector('style').textContent}\n${cssPagina(a)}html,body{display:block;height:auto;overflow:visible;background:#fff}#hoja{all:unset;display:block;font-family:'${a.fuente}',serif;font-size:${a.tam}pt;--il:${a.interlineado};color:#000}#editor .salto{border:0;margin:0;padding:0}</style></head><body><div id="hoja"><div id="editor">${limpio.replace(/<div class="indice"[^>]*><\/div>/, () => entradas().map(x => `<p style="margin-left:${(x.n - 1) * 14}pt">${esc(x.t)}</p>`).join(''))}</div><div id="notas">${htmlNotas()}</div>${a.marca ? `<div id="marca">${esc(a.marca)}</div>` : ''}</div></body></html>` }); }
-  const antes = ed.innerHTML; ed.innerHTML = limpio; pintaExtras(); if (ed.querySelector('.indice')) pintaIndice(conHojas(() => { hojas(); return entradas(); })); print(); ed.innerHTML = antes; rango = null; pinta();
+  const antes = ed.innerHTML, m0 = movil, sc = $('#mesa').scrollTop, listo = () => { if (!hojas.imp) return; removeEventListener('afterprint', listo); removeEventListener('pointerdown', listo, true); hojas.imp = false; document.body.classList.remove('wys'); ed.innerHTML = antes; movil = m0; rango = null; aplica(); pinta(); $('#mesa').scrollTop = sc; };
+  hojas.imp = true; ed.innerHTML = limpio; pintaExtras();
+  /* Chrome imprime las hojas tal como se ven, con cada nota en su página. Safari usa su propia paginación. */
+  if (/Chrome\//.test(navigator.userAgent)) { movil = false; document.body.classList.add('wys'); aplica(); if (ed.querySelector('.indice')) { pintaIndice(); hojas(); pintaIndice(); } $('#pagina').textContent = `${cssEst(doc.aj)}@page{size:${Docx.medidas(doc.aj).map(x => x + 'in').join(' ')};margin:0}`; }
+  else if (ed.querySelector('.indice')) pintaIndice(conHojas(() => { hojas(); return entradas(); }));
+  addEventListener('afterprint', listo); setTimeout(() => addEventListener('pointerdown', listo, true), 1500); print();
 }
 let destino = 'abrir';
 const pideArchivo = (d, acc) => { destino = d; if (nativo() && d !== 'imagen') return manda({ type: 'OPEN_FILE' }); if (nativo()) return manda({ type: 'OPEN_GALLERY' }); const f = $('#archivo'); f.accept = acc; f.value = ''; f.click(); };
@@ -23791,9 +23817,9 @@ async function recibe(n, b, mime) {
 /* ---------- control de cambios ---------- */
 const marcas = () => [...ed.querySelectorAll('ins,del,table[data-tc]')];
 const resumen = () => { const n = marcas().length; avisa(n ? `${n} cambio${n === 1 ? '' : 's'}. Tocá uno para aceptarlo o rechazarlo.` : 'No hay cambios de texto'); };
-function mostrar() { const m = Comparar.comparar(Modelo.deHTML(doc.base), Modelo.resolver(Modelo.leer(ed), true)); opera(() => ed.innerHTML = Modelo.html(m)); rango = null; desfasado = false; }
+function mostrar() { const m = Comparar.comparar(Modelo.deHTML(doc.base), Modelo.resolver(Modelo.leer(ed), true), doc.fino); opera(() => ed.innerHTML = Modelo.html(m)); rango = null; desfasado = false; }
 function resuelve(els, ok) {
-  if (desfasado) { mostrar(); return avisa('Marqué lo que escribiste después. Tocá de nuevo el cambio.'); }
+  if (desfasado) { marcaVivo(); $('#cambio').hidden = true; if (els.some(x => !x.isConnected)) return avisa('Marqué lo que escribiste después. Tocá de nuevo el cambio.'); }
   opera(() => { els.forEach(e => { const tc = e.dataset.tc || e.nodeName.toLowerCase(), queda = (tc === 'ins') === ok; if (e.nodeName === 'TABLE') return queda ? e.removeAttribute('data-tc') : e.remove(); const p = e.closest('[data-tc]'); queda ? e.replaceWith(...e.childNodes) : e.remove(); if (p && p.nodeName !== 'TABLE' && !p.querySelector('ins,del')) (p.dataset.tc === 'ins') === ok ? p.removeAttribute('data-tc') : p.remove(); });
     ed.querySelectorAll('ul:empty,ol:empty').forEach(x => x.remove()); if (!ed.firstChild) ed.innerHTML = '<p><br></p>'; doc.base = Modelo.html(Modelo.resolver(Modelo.leer(ed), false)); });
   $('#cambio').hidden = true; if (!marcas().length) avisa('No quedan cambios pendientes');
@@ -23818,7 +23844,7 @@ function envuelve(r, id) { const n = textos().filter(t => r.intersectsNode(t)).m
 const etiqueta = t => { const h = document.createElement('b'); h.className = 'cl-n'; h.textContent = t; return h.outerHTML; };
 const ordDe = (b, n) => /O$/.test(b.textContent) ? Modelo.masc(Modelo.ordinal(n)) : Modelo.ordinal(n); // PRIMERA (cláusula) o PRIMERO (hecho)
 /* La numeración reinicia en cada subtítulo, para que hechos y agravios lleven su propia cuenta. */
-function renumera() { let n = 0; const num = {}; for (let e of [...ed.children]) { if (/^H[1-3]$/.test(e.nodeName)) n = 0; if (!e.classList.contains('clausula') || e.dataset.tc === 'del') continue; let b = e.querySelector('.cl-n'); if (!b && Modelo.RE_CL.test(e.textContent)) { if (e.querySelector('ins,del')) { n++; continue; } const d = document.createElement('div'); d.append(e.cloneNode(true)); d.innerHTML = Modelo.html(Modelo.leer(d)); const x = d.firstChild; e.replaceWith(x); e = x; b = e.querySelector('.cl-n'); } if (!b) { if (!e.textContent.trim()) { e.classList.remove('clausula'); continue; } b = document.createElement('b'); b.className = 'cl-n'; e.prepend(b, '. '); } const o = ordDe(b, ++n); if (b.textContent !== o) b.textContent = o; if (!e.dataset.cid || num[e.dataset.cid]) e.dataset.cid = Modelo.nid(); num[e.dataset.cid] = o; }
+function renumera() { let n = 0; const num = {}; for (let e of topes()) { if (/^H[1-3]$/.test(e.nodeName)) n = 0; if (!e.classList.contains('clausula') || e.dataset.tc === 'del') continue; let b = e.querySelector('.cl-n'); if (!b && Modelo.RE_CL.test(e.textContent)) { if (e.querySelector('ins,del')) { n++; continue; } const d = document.createElement('div'); d.append(e.cloneNode(true)); d.innerHTML = Modelo.html(Modelo.leer(d)); const x = d.firstChild; e.replaceWith(x); e = x; b = e.querySelector('.cl-n'); } if (!b) { if (!e.textContent.trim()) { e.classList.remove('clausula'); continue; } b = document.createElement('b'); b.className = 'cl-n'; e.prepend(b, '. '); } const o = ordDe(b, ++n); if (b.textContent !== o) b.textContent = o; if (!e.dataset.cid || num[e.dataset.cid]) e.dataset.cid = Modelo.nid(); num[e.dataset.cid] = o; }
   let rotas = 0; ed.querySelectorAll('.ref').forEach(r => { const o = num[r.dataset.ref]; if (o) r.textContent = o.toLowerCase(); else rotas++; }); return { n: Object.keys(num).length, rotas }; }
 const htmlCl = (t, x) => `<p class="clausula" data-cid="${Modelo.nid()}" style="text-align:justify">${etiqueta('X')}. <b>${esc(t)}:</b> ${esc(x)}</p>`;
 function aHTML(x) {
@@ -23880,7 +23906,7 @@ const A = {
   firmas: () => { const c = panel('Bloque de firmas', '<label class="c">Una persona por línea. Usá | para agregar su calidad o cédula<textarea id="fx" rows="5" placeholder="Ana Mora Solís | Arrendante&#10;Luis Vega Rojas | Arrendatario"></textarea></label><button class="ppal">Insertar</button>'); c.querySelector('.ppal').onclick = () => { const f = val('fx').split('\n').filter(x => x.trim()).map(x => x.split('|').map(y => y.trim())); if (f.length) { cerrar(); insertaBloque(firmasHTML(f) + '<p><br></p>'); } }; },
   revisar: () => {
     const t = Modelo.texto(Modelo.resolver(Modelo.leer(ed), true)), o = [], c = campos(); if (c.size) o.push(['Datos sin llenar', [...c.keys()].join(', '), 'campos']);
-    const esp = [], raro = {}; let n = 0; for (const e of ed.children) { if (/^H[1-3]$/.test(e.nodeName)) n = 0; if (e.classList.contains('clausula')) { const b = e.querySelector('.cl-n'); if (!b || b.textContent !== ordDe(b, ++n)) esp.push(e.textContent.slice(0, 30)); } } if (esp.length) o.push(['Numeración de cláusulas desordenada', esp.join(' · '), 'renumerar']);
+    const esp = [], raro = {}; let n = 0; for (const e of topes()) { if (/^H[1-3]$/.test(e.nodeName)) n = 0; if (e.classList.contains('clausula')) { const b = e.querySelector('.cl-n'); if (!b || b.textContent !== ordDe(b, ++n)) esp.push(e.textContent.slice(0, 30)); } } if (esp.length) o.push(['Numeración de cláusulas desordenada', esp.join(' · '), 'renumerar']);
     const ids = new Set([...ed.querySelectorAll('.clausula')].map(x => x.dataset.cid)), rot = [...ed.querySelectorAll('.ref')].filter(r => !ids.has(r.dataset.ref)); if (rot.length) o.push(['Referencias a cláusulas borradas', rot.map(r => r.textContent).join(', ')]);
     for (const m of t.matchAll(/([₡$])\s?([\d.,]+\d)\s*\(([^)]+)\)/g)) { const x = Utiles.numero(m[2]), nor = s => s.toLowerCase().replace(/exactos|estadounidenses?|netos/g, '').replace(/[^a-záéíóúñ]+/g, ' ').trim(); if (x < 1e12 && !nor(m[3]).startsWith(nor(Utiles.montoLetras(x, m[1] === '$' ? 'USD' : 'CRC')))) o.push(['Monto en cifras y letras no coincide', m[0]]); }
     for (const m of t.matchAll(/c[ée]dula[^\d\n[]{0,40}(\d[\d\-]*)/gi)) { const d = m[1].replace(/\D/g, ''); if (d.length < 9 || d.length > 12) raro[m[1]] = 1; } if (Object.keys(raro).length) o.push(['Cédulas con cantidad de dígitos inusual', Object.keys(raro).join(', ')]);
@@ -23912,7 +23938,7 @@ FIRMAS: [NOMBRE DEL INTÉRPRETE]\\nINTÉRPRETE | [NOMBRE DE LA PERSONA INTERPRET
   filaMas: () => enTabla(c => { const f = c.parentNode, n = f.cloneNode(true); n.querySelectorAll('td,th').forEach(x => x.innerHTML = '<p><br></p>'); f.after(n); }), filaMenos: () => enTabla(c => { const t = c.closest('table'); t.rows.length > 1 ? c.parentNode.remove() : t.remove(); }), colMas: () => enTabla(c => { const i = c.cellIndex; [...c.closest('table').rows].forEach(r => { const n = document.createElement('td'); n.innerHTML = '<p><br></p>'; (r.cells[i] || r.lastElementChild).after(n); }); c.closest('table').querySelectorAll(':scope > colgroup').forEach(x => x.remove()); }),
   imagen: () => pideArchivo('imagen', 'image/png,image/jpeg'), salto: () => insertaBloque('<p class="salto"><br></p>'), fechaHoy: () => inserta(Utiles.fecha(new Date())), resaltar: () => cmd('hiliteColor', '#ffff00'),
   pagina: () => { const a = doc.aj, fs = ['Times New Roman', 'Arial', 'Calibri', 'Cambria', 'Garamond', 'Georgia', 'Book Antiqua', 'Courier New']; if (!fs.includes(a.fuente)) fs.unshift(a.fuente); const c = panel('Página y fuente', '<div class="dos">' + lista('ap', 'Papel', [['carta', 'Carta'], ['oficio', 'Oficio (8,5 × 13)'], ['legal', 'Legal (8,5 × 14)'], ['a4', 'A4']], a.papel) + lista('ao', 'Orientación', [['', 'Vertical'], ['1', 'Horizontal']], a.horiz ? '1' : '') + campo('am', 'Márgenes (pulgadas)', a.margen, 'type="number" step="0.1" min="0.3" max="3"') + lista('af', 'Fuente', fs.map(x => [esc(x), esc(x)]), a.fuente) + campo('at', 'Tamaño', a.tam, 'type="number" min="8" max="24" step="0.5"') + lista('ai', 'Interlineado', [[1, 'Sencillo'], [1.15, '1,15'], [1.5, '1,5'], [2, 'Doble']].concat([1, 1.15, 1.5, 2].includes(+a.interlineado) ? [] : [[a.interlineado, String(a.interlineado).replace('.', ',')]]), a.interlineado) + '</div>' + campo('ae', 'Encabezado', a.encabezado) + campo('ab', 'Pie de página', a.pie) + campo('aw', 'Marca de agua', a.marca || '', 'maxlength="40" placeholder="BORRADOR, CONFIDENCIAL, COPIA…"') + `<label class="k"><input type="checkbox" id="an"${a.numerar ? ' checked' : ''}>Numerar las páginas</label><label class="k"><input type="checkbox" id="ap1"${a.sinPrim ? ' checked' : ''}>Primera hoja sin encabezado ni número</label><button class="ppal">Aplicar</button>`); c.querySelector('.ppal').onclick = () => { const lim = (i, m, M, d) => { const n = +val(i); return n >= m && n <= M ? n : d; }; doc.aj = { est: a.est, sinPrim: $('#ap1').checked, papel: val('ap'), margen: lim('am', .3, 3, 1), fuente: val('af'), tam: lim('at', 8, 24, 12), interlineado: +val('ai') || 1.5, encabezado: val('ae'), pie: val('ab'), numerar: $('#an').checked, horiz: !!val('ao'), marca: val('aw') }; cerrar(); aplica(); pinta(); marca(); }; },
-  rastrear: () => { if (doc.base) { if (marcas().length) return avisa('Antes aceptá o rechazá los cambios marcados'); const m = Comparar.comparar(Modelo.deHTML(doc.base), Modelo.leer(ed)); if (Modelo.html(m).match(/<ins|<del|data-tc/)) { mostrar(); return avisa('Hay cambios sin resolver. Aceptalos o rechazalos primero.'); } doc.base = null; avisa('Control de cambios desactivado'); } else { doc.base = Modelo.html(Modelo.resolver(Modelo.leer(ed), false)); avisa('Control de cambios activo. Editá normal y tocá Mostrar cambios.'); } marca(); cinta(); },
+  rastrear: () => { if (doc.base) { if (marcas().length) return avisa('Antes aceptá o rechazá los cambios marcados'); clearTimeout(vivoPronto.t); const m = Comparar.comparar(Modelo.deHTML(doc.base), Modelo.leer(ed)); if (Modelo.html(m).match(/<ins|<del|data-tc/)) { mostrar(); return avisa('Hay cambios sin resolver. Aceptalos o rechazalos primero.'); } doc.base = null; avisa('Control de cambios desactivado'); } else { doc.base = Modelo.html(Modelo.resolver(Modelo.leer(ed), false)); doc.fino = true; avisa('Control de cambios activo. Lo que escribás y borrés queda marcado.'); } marca(); cinta(); },
   mostrar: () => { if (!doc.base) return avisa('Primero activá Control de cambios'); mostrar(); resumen(); },
   aceptarTodo: () => todos(true), rechazarTodo: () => todos(false), acepta: () => resuelve([sel], true), rechaza: () => resuelve([sel], false), cambioSig: () => salta(1), cambioAnt: () => salta(-1),
   comentar, comentarios: () => verComentarios(), comparar: () => { const c = panel('Comparar versiones', '<p>Elegí la <b>versión anterior</b> (por ejemplo, la que vos enviaste). El documento abierto se toma como la versión nueva.</p><p class="nota">El resultado se abre como documento aparte. Detecta cambios de texto, no de formato.</p><button class="ppal">Elegir versión anterior</button>'); c.querySelector('.ppal').onclick = () => { cerrar(); pideArchivo('comparar', '.docx,.txt,.html'); }; },
@@ -24037,10 +24063,10 @@ const tel = () => innerWidth < 760;
 const PEST = { Inicio: '', Insertar: '', Diseño: '🎨 ', Revisar: '✅ ', Legal: '⚖️ ', Casos: '🗂️ ', Lenguas: '🌿 ', Calcular: '🧮 ', Más: '🧰 ' };
 let cintaTel = 'Inicio';
 const MENU = {
-  Inicio: () => [['Estilos', [['H1', 'Título', 'b:H1'], ['H2', 'Subtítulo', 'b:H2'], ['H3', 'Título 3', 'b:H3'], ['¶', 'Párrafo normal', 'b:P'], ['💬', 'Cita', 'b:BLOCKQUOTE'], ['🅰️', 'Cambiar los estilos', 'estilos']]], ['Párrafo', [['↔️', 'Interlineado, espacios y sangría', 'parrafo'], ['⬅️', 'Alinear a la izquierda', 'c:justifyLeft'], ['↔', 'Centrar', 'c:justifyCenter'], ['➡️', 'Alinear a la derecha', 'c:justifyRight'], ['☰', 'Justificar', 'c:justifyFull'], ['•', 'Lista con viñetas', 'c:insertUnorderedList'], ['1.', 'Lista numerada', 'c:insertOrderedList'], ['a)', 'Tipo de numeración', 'numeracion']]], ['Texto', [['Aa', 'Mayúsculas y minúsculas', 'mayus'], ['🖌️', molde ? 'Pegar formato' : 'Copiar formato', 'copiaFormato'], ['🧹', 'Borrar formato', 'borraFormato'], ['📋', 'Pegar sin formato', 'pegarTexto'], ['🔎', 'Buscar y reemplazar', 'buscar']]]],
+  Inicio: () => [['Estilos', [['H1', 'Título', 'b:H1'], ['H2', 'Subtítulo', 'b:H2'], ['H3', 'Título 3', 'b:H3'], ['¶', 'Párrafo normal', 'b:P'], ['💬', 'Cita', 'b:BLOCKQUOTE'], ['🅰️', 'Cambiar los estilos', 'estilos']]], ['Párrafo', [['↔️', 'Interlineado, espacios y sangría', 'parrafo'], ['⬅️', 'Alinear a la izquierda', 'c:justifyLeft'], ['↔', 'Centrar', 'c:justifyCenter'], ['➡️', 'Alinear a la derecha', 'c:justifyRight'], ['☰', 'Justificar', 'c:justifyFull'], ['•', 'Lista con viñetas', 'c:insertUnorderedList'], ['1.', 'Lista numerada', 'c:insertOrderedList'], ['a)', 'Tipo de numeración', 'numeracion']]], ['Texto', [['Aa', 'Mayúsculas y minúsculas', 'mayus'], ['🖌️', molde ? 'Pegar formato' : 'Copiar formato', 'copiaFormato'], ['🧹', 'Borrar formato', 'borraFormato'], ['📋', 'Pegar sin formato', 'pegarTexto'], ['🔤', 'Ordenar de la A a la Z', 'ordenar'], ['¶', 'Mostrar u ocultar marcas de párrafo', 'pilcrow'], ['🔎', 'Buscar y reemplazar', 'buscar']]]],
   Insertar: () => [['Insertar', [['▦', 'Tabla', 'tabla'], ['🖼️', 'Imagen', 'imagen'], ['📅', 'Fecha de hoy', 'fechaHoy'], ['🔗', 'Enlace', 'enlace'], ['§', 'Símbolos', 'simbolos'], ['―', 'Línea horizontal', 'linea'], ['📄', 'Salto de página', 'salto']]], ['Referencias', [['¹', 'Nota al pie', 'notaPie'], ['📑', 'Índice', 'indice'], ...(ed.querySelector('.indice') ? [['🗑️', 'Quitar índice', 'quitaIndice']] : []), ['📃', 'Encabezado y pie', 'pagina']]], ['Bloques', [['📣', 'Cuadro destacado, código o cita', 'cuadros'], ['▥', 'Columnas', 'columnas'], ['📝', 'Nota al margen', 'notaMargen'], ['☑️', 'Lista de casillas', 'casillas'], ['📋', 'Formulario', 'formulario'], ['❖', 'Línea decorativa', 'lineasDec'], ['🧩', 'Mis fragmentos', 'fragmentos']]], ['Figuras y gráficos', [['✍️', 'Firma a mano', 'firmaMano'], ['📊', 'Gráfico', 'fig_grafico'], ['🏢', 'Organigrama', 'fig_organigrama'], ['🔀', 'Diagrama de flujo', 'fig_flujo'], ['🧠', 'Mapa mental', 'fig_mental'], ['⏳', 'Línea de tiempo', 'fig_linea'], ['⬟', 'Forma', 'fig_formas'], ['🔡', 'Texto artístico', 'fig_arte'], ['∑', 'Ecuación', 'fig_ecuacion'], ['▣', 'Código QR', 'fig_qr'], ['▮▯', 'Código de barras', 'fig_barras']]], ['Más', [['🖼️', 'Galería de fotos', 'galeria'], ['📍', 'Enlace a un mapa', 'mapa'], ['▶️', 'Enlace a un video', 'video'], ['📈', 'Tabla desde un archivo CSV', 'aCsv'], ['🎓', 'Citas y bibliografía', 'citas2']]], ['Tabla donde está el cursor', [['＋', 'Fila abajo', 'filaMas'], ['＋', 'Fila arriba', 'filaArriba'], ['＋', 'Columna a la derecha', 'colMas'], ['＋', 'Columna a la izquierda', 'colIzq'], ['－', 'Quitar fila', 'filaMenos'], ['－', 'Quitar columna', 'colMenos'], ['↔️', 'Ensanchar columna', 'masAncho'], ['↔', 'Angostar columna', 'menosAncho'], ['⧉', 'Unir con la celda de la derecha', 'unir'], ['◫', 'Separar celda', 'separar'], ['🎨', 'Color de la celda', 'colorCelda'], ['▢', 'Mostrar u ocultar bordes', 'bordes'], ['🗑️', 'Quitar tabla', 'borraTabla']]]],
   Diseño: () => [['Página', [['📐', 'Papel, orientación y márgenes', 'pagina'], ['💧', 'Marca de agua', 'pagina'], ['👁️', movil ? 'Ver como hojas' : 'Vista de teléfono', 'vista'], ['🔍', 'Acercar', 'zmas'], ['🔍', 'Alejar', 'zmenos']]], ['Leer', [['📖', 'Modo lectura', 'lectura'], ['🔊', 'Leer en voz alta', 'voz'], ['🧭', 'Ir a un título o cláusula', 'irA']]], ['Apariencia', [['🎨', 'Formato del documento', 'formatos'], ['📔', 'Portada', 'portada'], ['🔲', 'Borde y fondo de la hoja', 'bordes2']]], ['Presentar', [['📽️', 'Presentación', 'diap'], ['📜', 'Teleprompter', 'tele'], ['🎯', 'Modo enfoque', 'enfoque']]]],
-  Revisar: () => [['Control de cambios', [['✏️', doc.base ? 'Desactivar control de cambios' : 'Activar control de cambios', 'rastrear'], ['👁️', 'Mostrar cambios', 'mostrar'], ['▶', 'Cambio siguiente', 'cambioSig'], ['◀', 'Cambio anterior', 'cambioAnt'], ['✅', 'Aceptar todo', 'aceptarTodo'], ['❌', 'Rechazar todo', 'rechazarTodo']]], ['Comentarios', [['💬', 'Comentar lo seleccionado', 'comentar'], ['🗨️', `Ver comentarios (${doc.com.length})`, 'comentarios']]], ['Documento', [['📐', 'Estadísticas', 'estadisticas'], ['🪶', 'Revisión de estilo', 'estilo2'], ['📊', 'Claridad y palabras clave', 'claridad'], ['✨', 'Autocorrección y abreviaturas', 'autocorreccion'], ['⌨️', 'Atajos de teclado', 'atajos']]], ['Versiones', [['🕐', 'Historial de versiones', 'versiones'], ['⚖️', 'Comparar con otro archivo', 'comparar']]]],
+  Revisar: () => [['Control de cambios', [['✏️', doc.base ? 'Desactivar control de cambios' : 'Activar control de cambios', 'rastrear'], ['👁️', document.body.classList.contains('cam-final') ? 'Ver las marcas' : 'Ver sin marcas', 'sinMarcas'], ['▶', 'Cambio siguiente', 'cambioSig'], ['◀', 'Cambio anterior', 'cambioAnt'], ['✅', 'Aceptar todo', 'aceptarTodo'], ['❌', 'Rechazar todo', 'rechazarTodo']]], ['Comentarios', [['💬', 'Comentar lo seleccionado', 'comentar'], ['🗨️', `Ver comentarios (${doc.com.length})`, 'comentarios']]], ['Documento', [['📐', 'Estadísticas', 'estadisticas'], ['🪶', 'Revisión de estilo', 'estilo2'], ['📊', 'Claridad y palabras clave', 'claridad'], ['✨', 'Autocorrección y abreviaturas', 'autocorreccion'], ['⌨️', 'Atajos de teclado', 'atajos']]], ['Versiones', [['🕐', 'Historial de versiones', 'versiones'], ['⚖️', 'Comparar con otro archivo', 'comparar']]]],
   Legal: () => [['Documento', [['📄', 'Machotes', 'plantillas'], ['✍️', 'Llenar datos', 'campos'], ['🔖', 'Convertir en dato', 'dato'], ['💾', 'Guardar como machote', 'guardaMach']]], ['Cláusulas', [['§', 'Agregar cláusula', 'clausulas'], ['🔢', 'Renumerar', 'renumerar'], ['🔗', 'Referencia a cláusula', 'referencia']]], ['Herramientas', [['📅', 'Calcular plazo', 'plazos'], ['₡', 'Montos y fechas en letras', 'letras'], ['🖋️', 'Bloque de firmas', 'firmas'], ['✔️', 'Revisar el documento', 'revisar'], ['👤', 'Mis datos profesionales', 'perfil']]]],
   Casos: () => [['Despacho', [['🗂️', 'Casos', 'casos'], ['📌', caso(doc.exp) ? 'Caso: ' + caso(doc.exp).n : 'Agregar este documento a un caso', 'delCaso'], ['📅', 'Agenda', 'agenda'], ['🛟', 'Respaldo', 'respaldo']]]],
   Lenguas: () => [['Lenguas indígenas', [['📖', 'Diccionario', 'glosario'], ['ä̀', cintaTel === 'Letras' ? 'Quitar letras de la barra' : 'Letras y tonos en la barra', 'barraLetras'], ['🔤', 'Versión bilingüe', 'bilingue'], ['🗣️', 'Constancia de intérprete', 'interprete']]]],
@@ -24095,7 +24121,7 @@ $('#notas').addEventListener('click', e => { const p = e.target.closest('[data-n
 const titulos = () => [...ed.querySelectorAll('h1,h2,h3')].filter(h => h.textContent.trim() && !h.closest('table'));
 function entradas() {
   const l = titulos().map(h => ({ n: +h.nodeName[1], t: h.innerText.replace(/\s+/g, ' ').trim(), h })); if (!l.length) return l;
-  if (hojas.n) { const k = $('#hoja').getBoundingClientRect(), z = k.width / (Docx.medidas(doc.aj)[0] * 96), paso = Docx.medidas(doc.aj)[1] * 96 + 18; l.forEach(x => x.p = Math.floor((x.h.getBoundingClientRect().top - k.top) / z / paso) + 1); }
+  if (hojas.n) { const k = $('#hoja').getBoundingClientRect(), z = k.width / (Docx.medidas(doc.aj)[0] * 96), paso = Docx.medidas(doc.aj)[1] * 96 + (hojas.imp ? 0 : 18); l.forEach(x => x.p = Math.floor((x.h.getBoundingClientRect().top - k.top) / z / paso) + 1); }
   return l;
 }
 /* Los números de página solo existen con las hojas a la vista: se arman un momento y se vuelve */
@@ -24109,7 +24135,7 @@ function pintaExtras() { pintaIndice(); const n = $('#notas'), h = htmlNotas(); 
 
 /* Ir a: títulos y cláusulas del documento */
 function irA() {
-  const l = [...ed.children].filter(e => /^H[1-3]$/.test(e.nodeName) && e.textContent.trim() || e.classList.contains('clausula')).map(e => { const t = e.innerText.replace(/\s+/g, ' ').trim(), m = /^[^:]{3,80}(?=:)/.exec(t); return [e, e.classList.contains('clausula') ? (m ? m[0] : t.slice(0, 60)) : t.slice(0, 90), e.nodeName[0] === 'H' ? +e.nodeName[1] : 3]; });
+  const l = topes().filter(e => /^H[1-3]$/.test(e.nodeName) && e.textContent.trim() || e.classList.contains('clausula')).map(e => { const t = e.innerText.replace(/\s+/g, ' ').trim(), m = /^[^:]{3,80}(?=:)/.exec(t); return [e, e.classList.contains('clausula') ? (m ? m[0] : t.slice(0, 60)) : t.slice(0, 90), e.nodeName[0] === 'H' ? +e.nodeName[1] : 3]; });
   const c = panel('Ir a', l.length ? l.map(([, t, n], i) => `<button class="fila" data-i="${i}" style="padding-left:${8 + (n - 1) * 16}px"><span${n < 3 ? ' style="font-weight:600"' : ''}>${esc(t)}</span></button>`).join('') : '<p class="nota">Aquí salen los títulos y las cláusulas del documento. Usá los estilos Título o Subtítulo para verlos.</p>');
   c.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { const e = l[b.dataset.i][0]; cerrar(); rango = document.createRange(); rango.selectNodeContents(e); rango.collapse(true); e.scrollIntoView({ block: 'center' }); });
 }
@@ -24219,42 +24245,112 @@ Object.assign(A, { buscar, enlace: () => editaEnlace(), notaPie: () => editaNota
 
 /* Hojas: una columna de "flotantes" al lado del texto reserva los márgenes entre página y página, y el navegador
    acomoda las líneas alrededor. Así un párrafo se parte entre hojas sin tocar el documento. */
+const topes = () => [...ed.children].flatMap(e => e.classList.contains('cols') ? [...e.children] : [e]);
 function hojas() {
   let st = $('#saltos'), capa = $('#capa'), cor = $('#cortes'), fr = $('#frente');
   if (!st) { st = document.createElement('style'); st.id = 'saltos'; document.head.append(st); [capa, cor, fr] = ['capa', 'cortes', 'frente'].map(i => { const d = document.createElement('div'); d.id = i; d.setAttribute('aria-hidden', 'true'); return d; }); $('#hoja').prepend(capa); ed.before(cor); $('#hoja').append(fr); }
   if (movil) { st.textContent = ''; capa.innerHTML = cor.innerHTML = fr.innerHTML = ''; hojas.n = 0; $('#hoja').style.minHeight = ''; return; }
-  const a = doc.aj, [w, h] = Docx.medidas(a).map(x => x * 96), m = a.margen * 96, G = 18, paso = h + G, util = h - 2 * m, mesa = $('#mesa'), sc = mesa.scrollTop, nota = $('#notas'), B = [...ed.children, ...(nota.firstChild ? [nota] : [])];
-  const ini = p => p * paso + m, fin = p => p * paso + h - m, pag = y => Math.max(0, Math.floor(y / paso)), reglas = [], libres = new Set(), cruces = new Map();
-  const floats = n => cor.innerHTML = Array.from({ length: n }, (_, i) => `<i style="height:${util}px"></i><b style="height:${2 * m + G}px${libres.has(i) ? ';width:0' : ''}"></b>`).join('');
-  const pone = () => st.textContent = `@media screen{${reglas.join('')}}`;
-  st.textContent = ''; cor.innerHTML = ''; let N = Math.ceil(ed.offsetHeight * 1.4 / util) + ed.querySelectorAll('.salto').length + B.length / 20 + 4 | 0; floats(N);
-  const k = $('#hoja').getBoundingClientRect().width / w, Y0 = () => $('#hoja').getBoundingClientRect().top, sel = e => e === nota ? '#notas' : `#editor>:nth-child(${B.indexOf(e) + 1})`;
+  const a = doc.aj, [w, h] = Docx.medidas(a).map(x => x * 96), m = a.margen * 96, G = hojas.imp ? 0 : 18, paso = h + G, util = h - 2 * m, mesa = $('#mesa'), sc = mesa.scrollTop, B = [...ed.children], pos = new Map(B.map((e, i) => [e, i + 1]));
+  const ini = p => p * paso + m, pag = y => Math.max(0, Math.floor(y / paso)), k = $('#hoja').getBoundingClientRect().width / w, Y0 = () => $('#hoja').getBoundingClientRect().top;
   const caja = (e, y0) => { const r = e.getBoundingClientRect(); return [(r.top - y0) / k, (r.bottom - y0) / k]; };
   // primera y última línea reales; la caja de un párrafo puede empezar en el margen aunque su texto ya esté en la otra hoja
-  const lineas = (e, y0) => { if (e.nodeName === 'TABLE') { const c = caja(e, y0); return [c[0], c[1]]; } const r = document.createRange(); r.selectNodeContents(e); const l = [...r.getClientRects()].filter(q => q.height); return l.length ? [(l[0].top - y0) / k, (l[l.length - 1].bottom - y0) / k] : caja(e, y0); };
-  const hechos = new Map(); let y0 = Y0(), vueltas = 0;
-  for (let i = 0; i < B.length && vueltas < 600; i++) {
-    const e = B[i], pb = i ? Math.max(m, caja(B[i - 1], y0)[1]) : m, regla = v => { hechos.set(e, (hechos.get(e) || 0) + 1); reglas.push(`${sel(e)}{margin-top:${v.toFixed(1)}px!important}`); pone(); y0 = Y0(); vueltas++; };
-    if (e.classList.contains('salto') && i) { const meta = ini(pag(lineas(B[i - 1], y0)[1] - 1) + 1); if (caja(e, y0)[0] < meta - 1 && !hechos.has(e)) regla(meta - pb); }
-    else if (/^H[1-3]$/.test(e.nodeName) && B[i + 1] && !hechos.has(e)) {
-      const l = lineas(e, y0), p = pag(l[0]), s = B[i + 1], q = s.nodeName === 'TABLE' ? (() => { const c = caja(s, y0), f = s.rows[0] ? s.rows[0].getBoundingClientRect().height / k : 0; return l[1] + 8 + f > fin(p) ? p + 1 : c[0] < l[1] ? p : p; })() : pag(lineas(s, y0)[0]);
-      if (q > p && l[0] > ini(p) + 30) { regla(ini(p + 1) - pb); if (i) i -= 2; if (i < -1) i = -1; continue; }
-    } else if (e.nodeName === 'TABLE' && !hechos.has(e)) {
-      const F = [...e.rows].map(r => r.getBoundingClientRect().height / k), alto = F.reduce((x, y) => x + y, 0); let y = pb + (i ? 10.7 : 0), p = pag(y); if (y >= fin(p)) { p++; y = ini(p); }
-      if (y + alto <= fin(p) + 1) continue; hechos.set(e, 1);
-      if (y + (F[0] || 0) > fin(p) && y > ini(p) + 12) { p++; reglas.push(`${sel(e)}{margin-top:${(ini(p) - pb).toFixed(1)}px!important}`); y = ini(p); }
-      F.forEach((f, j) => { if (y + f > fin(p) + 1 && y > ini(p) + 12) { libres.add(p); cruces.set(p, [y, !e.classList.contains('sin-borde')]); const x = ini(p + 1) - y; reglas.push(`${sel(e)}>tbody>tr:nth-child(${j + 1})>*{padding-top:${(x + 5.3).toFixed(1)}px!important}`); y += x; p++; } y += f; while (y > fin(p) + 1) { libres.add(p); p++; } });
-      floats(N); pone(); y0 = Y0(); vueltas++;
+  const lineas = (e, y0) => { if (e.nodeName === 'TABLE' || e.classList.contains('cols')) return caja(e, y0); const r = document.createRange(); r.selectNodeContents(e); const l = [...r.getClientRects()].filter(q => q.height); return l.length ? [(l[0].top - y0) / k, (l[l.length - 1].bottom - y0) / k] : caja(e, y0); };
+  let cruces, y0, N, libres;
+  /* R: alto reservado al pie de cada hoja para sus notas */
+  const acomodaH = R => {
+    const fin = p => p * paso + h - m - (R[p] || 0), reglas = [], hechos = new Map(); libres = new Set(); cruces = new Map();
+    const floats = n => cor.innerHTML = Array.from({ length: n }, (_, i) => `<i style="height:${util - (R[i] || 0)}px"></i><b style="height:${2 * m + G + (R[i] || 0)}px${libres.has(i) ? ';width:0' : ''}"></b>`).join('');
+    const pone = () => st.textContent = `@media ${hojas.imp ? 'all' : 'screen'}{${reglas.join('')}}`, sel = e => `#editor>:nth-child(${pos.get(e)})`;
+    st.textContent = ''; cor.innerHTML = ''; N = Math.ceil(ed.offsetHeight * 1.4 / util) + ed.querySelectorAll('.salto').length + B.length / 20 + R.filter(Boolean).length + 4 | 0; floats(N); y0 = Y0(); let vueltas = 0;
+    for (let i = 0; i < B.length && vueltas < 600; i++) {
+      const e = B[i], pb = i ? Math.max(m, caja(B[i - 1], y0)[1]) : m, regla = v => { hechos.set(e, (hechos.get(e) || 0) + 1); reglas.push(`${sel(e)}{margin-top:${v.toFixed(1)}px!important}`); pone(); y0 = Y0(); vueltas++; };
+      if (e.classList.contains('salto') && i) { const meta = ini(pag(lineas(B[i - 1], y0)[1] - 1) + 1); if (caja(e, y0)[0] < meta - 1 && !hechos.has(e)) regla(meta - pb); }
+      else if (/^H[1-3]$/.test(e.nodeName) && B[i + 1] && !hechos.has(e)) {
+        const l = lineas(e, y0), p = pag(l[0]), s = B[i + 1], q = s.nodeName === 'TABLE' ? (() => { const c = caja(s, y0), f = s.rows[0] ? s.rows[0].getBoundingClientRect().height / k : 0; return l[1] + 8 + f > fin(p) ? p + 1 : c[0] < l[1] ? p : p; })() : s.classList.contains('cols') ? (l[1] + 50 > fin(p) ? p + 1 : p) : pag(lineas(s, y0)[0]);
+        if (q > p && l[0] > ini(p) + 30) { regla(ini(p + 1) - pb); if (i) i -= 2; if (i < -1) i = -1; continue; }
+      } else if (e.nodeName === 'TABLE' && !hechos.has(e)) {
+        const F = [...e.rows].map(r => r.getBoundingClientRect().height / k), alto = F.reduce((x, y) => x + y, 0); let y = pb + (i ? 10.7 : 0), p = pag(y); if (y >= fin(p)) { p++; y = ini(p); }
+        if (y + alto <= fin(p) + 1) continue; hechos.set(e, 1);
+        if (y + (F[0] || 0) > fin(p) && y > ini(p) + 12) { p++; reglas.push(`${sel(e)}{margin-top:${(ini(p) - pb).toFixed(1)}px!important}`); y = ini(p); }
+        F.forEach((f, j) => { if (y + f > fin(p) + 1 && y > ini(p) + 12) { libres.add(p); cruces.set(p, [y, !e.classList.contains('sin-borde')]); const x = ini(p + 1) - y; reglas.push(`${sel(e)}>tbody>tr:nth-child(${j + 1})>*{padding-top:${(x + 5.3).toFixed(1)}px!important}`); y += x; p++; } y += f; while (y > fin(p) + 1) { libres.add(p); p++; } });
+        floats(N); pone(); y0 = Y0(); vueltas++;
+      } else if (e.classList.contains('cols') && !hechos.has(e)) {
+        /* Columnas: si no caben en la hoja, se cortan entre párrafos y siguen arriba en la próxima */
+        hechos.set(e, 1); const C = [...e.children], n = +e.dataset.n || 2, alto = c => [...c.getClientRects()].reduce((x, r) => x + r.height, 0) / k; if (!C.length) continue;
+        let p = pag(pb), y = pb; if (y > fin(p) - 40) { p++; y = ini(p); reglas.push(`${sel(e)}{margin-top:${(y - pb).toFixed(1)}px!important}`); } const p0 = p, L0 = new Set(libres); for (let x = p; x < N; x++) libres.add(x); /* mientras se mide, ningún margen la empuja */ floats(N); pone(); y0 = Y0();
+        const H = C.map(alto), abajo = (x, z) => Math.max(...C.slice(x, z).flatMap(c => [...c.getClientRects()].map(r => (r.bottom - y0) / k))); let j0 = 0;
+        for (let v = 0; v < 80; v++) {
+          vueltas++; if (abajo(j0, C.length) <= fin(p) + 1) break; let j = j0 + 1, s = H[j0]; while (j < C.length - 1 && (s + H[j]) / n <= fin(p) - y) s += H[j++]; if (j >= C.length) break;
+          const R0 = reglas.length, corte = (j, x) => { reglas.length = R0; reglas.push(`${sel(e)}>:nth-child(${j + 1})::before{content:"";display:block;column-span:all;-webkit-column-span:all;height:${Math.max(0, x).toFixed(1)}px}`); pone(); y0 = Y0(); };
+          corte(j, 0); while (j > j0 + 1 && abajo(j0, j) > fin(p) + 1) corte(--j, 0);
+          const x = ini(p + 1) - abajo(j0, j); corte(j, x); const t = document.createRange(); t.selectNodeContents(C[j]); const q = t.getClientRects()[0], d = q ? (q.top - y0) / k - ini(p + 1) : 0; if (d > 1.5 && d < 60) corte(j, x - d); p++; y = ini(p); j0 = j;
+        }
+        const pf = Math.max(p, pag(abajo(0, C.length) - 1)); libres = L0; for (let x = p0; x < pf; x++) libres.add(x); floats(N); y0 = Y0();
+      }
     }
-  }
+    return floats;
+  };
+  /* Notas al pie: se acomoda, se mira en qué hoja cayó cada llamada y se reserva el alto; se repite hasta que calza */
+  const L = [...ed.querySelectorAll('.nota')].filter(n => !n.closest('del,[data-tc=del]')), P = [...$('#notas').querySelectorAll('p')]; let R = [], por = [], floats;
+  if (L.length) {
+    let md = $('#mideN'); if (!md) { md = document.createElement('div'); md.id = 'mideN'; $('#hoja').append(md); } md.innerHTML = P.map(p => p.outerHTML).join(''); const alt = [...md.children].map(x => x.getBoundingClientRect().height / k + 5.4); md.remove();
+    const firma = JSON.stringify([w, h, m, alt]), C = hojas.nt && hojas.nt.f === firma ? hojas.nt : hojas.nt = { f: firma, R: [], fijo: {} }; R = C.R.slice();
+    for (let v = 0; ; v++) {
+      floats = acomodaH(R); por = []; L.forEach((n, i) => { const r = n.getClientRects()[0] || n.getBoundingClientRect(), p = pag((r.top + r.height / 2 - y0) / k); (por[p] = por[p] || []).push(i); });
+      const pide = p => por[p] ? Math.min(util - 80, 14 + por[p].reduce((x, i) => x + alt[i], 0)) : 0; let mal = -1; for (let p = 0; p < Math.max(R.length, por.length); p++) { const q = pide(p), r = R[p] || 0; if (q > r + .5 || q < r - .5 && C.fijo[p] !== r + '|' + q) { mal = p; break; } }
+      if (mal < 0 || v > 14) break; const viejo = R.slice(); let bajo = false;
+      for (let p = mal; p < Math.max(R.length, por.length); p++) { const q = pide(p), r = R[p] || 0; if (q < r && p === mal && v) { C.fijo[p] = r + '|' + q; bajo = true; break; } R[p] = q; } if (!bajo && v > 8) R = R.map((x, i) => Math.max(x || 0, viejo[i] || 0)); for (let i = 0; i < R.length; i++) R[i] = R[i] || 0;
+    }
+    C.R = R.slice();
+  } else { hojas.nt = null; floats = acomodaH(R); }
   const u = B[B.length - 1], n = hojas.n = u ? pag(lineas(u, y0)[1] - 1) + 1 : 1; floats(n - 1);
   $('#hoja').style.minHeight = n * paso - G + 'px';
   const pie = i => a.sinPrim && !i ? '' : `<div class="pe" style="bottom:${m / 2 - 8}px">${esc(a.pie)}${a.numerar ? `<span>Página ${i + 1} de ${n}</span>` : ''}</div>`, cab = i => a.sinPrim && !i ? '' : `<div class="pe" style="top:${m / 2 - 8}px">${esc(a.encabezado)}</div>`;
   capa.innerHTML = Array.from({ length: n }, (_, i) => `<div class="pag" style="top:${i * paso}px;height:${h}px">${a.borde ? '<div class="orl"></div>' : ''}${a.marca ? `<div class="agua">${esc(a.marca)}</div>` : ''}${cab(i)}${pie(i)}</div>`).join('');
   // donde una tabla cruza de hoja, los márgenes se pintan por encima para tapar sus bordes
-  fr.innerHTML = [...cruces].filter(([i]) => i < n - 1).map(([i, [y, bd]]) => `<div style="top:${y + 1}px;height:${i * paso + h - y - 1}px">${bd ? '<u class="s"></u>' : ''}${pie(i)}</div><div class="g" style="top:${i * paso + h}px;height:${G}px"></div><div style="top:${(i + 1) * paso}px;height:${m}px">${cab(i + 1)}${bd ? '<u></u>' : ''}</div>`).join('');
+  fr.innerHTML = [...cruces].filter(([i]) => i < n - 1).map(([i, [y, bd]]) => `<div style="top:${y + 1}px;height:${i * paso + h - y - 1}px">${bd ? '<u class="s"></u>' : ''}${pie(i)}</div>${G ? `<div class="g" style="top:${i * paso + h}px;height:${G}px"></div>` : ''}<div style="top:${(i + 1) * paso}px;height:${m}px">${cab(i + 1)}${bd ? '<u></u>' : ''}</div>`).join('') + por.map((l, p) => l ? `<div class="np" style="top:${(p * paso + h - m - (R[p] || 0)).toFixed(1)}px;height:${R[p]}px"><hr>${l.map(i => P[i].outerHTML).join('')}</div>` : '').join('');
   mesa.scrollTop = sc;
 }
+$('#hoja').addEventListener('click', e => { const p = e.target.closest('.np [data-n]'); if (p) editaNota([...ed.querySelectorAll('.nota')].filter(n => !n.closest('del,[data-tc=del]'))[p.dataset.n]); });
+
+/* ---------- control de cambios mientras se escribe ----------
+   Se escribe normal; en cada pausa se compara con el original y se marcan solo los párrafos que cambiaron. Así funciona
+   igual con cualquier teclado, corrector o dictado, y lo borrado vuelve a aparecer tachado. */
+const enDel = n => { const e = n && (n.nodeType === 1 ? n : n.parentElement); return e && e.closest('del,[data-tc=del]'); };
+const hojasTxt = () => [...ed.querySelectorAll('p,h1,h2,h3,li,blockquote')].filter(b => !b.closest('[data-tc=del]') && ![...b.children].some(k => /^(P|H[1-3]|BLOCKQUOTE)$/.test(k.nodeName)));
+const vivos = b => { const w = document.createTreeWalker(b, 4), o = []; let t; while ((t = w.nextNode())) if (!t.parentElement.closest('del') && bloqueDe(t) === b) o.push(t); return o; };
+/* Un lugar del texto que no depende de las marcas: número de párrafo y letras antes, sin contar lo borrado */
+function lugar(n, o) { if (!ed.contains(n)) return null; const r = document.createRange(); r.setStart(n, o); r.collapse(true); const l = hojasTxt(); let i = l.indexOf(bloqueDe(n)); if (i < 0) { i = 0; while (i < l.length - 1 && r.comparePoint(l[i + 1], 0) <= 0) i++; } if (!l[i]) return null; let c = 0; for (const t of vivos(l[i])) { const x = t === n ? t.data.slice(0, o) : r.comparePoint(t, 0) < 0 ? t.data : ''; c += x.replace(/\u200b/g, '').length; } return [i, c]; }
+function ponLugar([i, c]) { const b = hojasTxt()[i]; if (!b) return null; const l = vivos(b); for (const t of l) { if (c <= t.length && (c || t === l[0])) return [t, c]; c -= t.length; } const u = l[l.length - 1]; return u ? [u, u.length] : [b, 0]; }
+let compone = false; ed.addEventListener('compositionstart', () => compone = true); ed.addEventListener('compositionend', () => { compone = false; rescata(); if (doc.base) vivoPronto(); });
+let baseB = [null, null]; const vivoPronto = () => { clearTimeout(vivoPronto.t); vivoPronto.t = setTimeout(marcaVivo, 350); };
+function marcaVivo() {
+  clearTimeout(vivoPronto.t); if (!doc.base || compone || hojas.imp) return; const s = getSelection(), dentro = s.rangeCount && ed.contains(s.anchorNode), ac = document.activeElement === ed;
+  if (dentro && s.isCollapsed && s.anchorNode.nodeType === 3 && s.anchorNode.data === '\u200b') return; // letra elegida para lo que se va a escribir
+  if (baseB[0] !== doc.base) baseB = [doc.base, Modelo.deHTML(doc.base)];
+  const d = document.createElement('div'); d.innerHTML = Modelo.html(Comparar.comparar(baseB[1], Modelo.resolver(Modelo.leer(ed), true), doc.fino)) || '<p><br></p>'; desfasado = false;
+  const cl = e => e.outerHTML.replace(/ data-cid="[^"]*"| class="foco"| foco(?=")/g, ''), X = [...ed.children], Y = [...d.children], x = X.map(cl), y = Y.map(cl); let i = 0, p = x.length, q = y.length;
+  while (i < p && i < q && x[i] === y[i]) i++; while (p > i && q > i && x[p - 1] === y[q - 1]) { p--; q--; } if (i === p && i === q) return;
+  const h0 = ed.innerHTML, A = dentro && lugar(s.anchorNode, s.anchorOffset), Z = dentro && (s.isCollapsed ? A : lugar(s.focusNode, s.focusOffset)), sc = $('#mesa').scrollTop, ref = X[p] || null; Y.slice(i, q).forEach(e => ed.insertBefore(e, ref)); X.slice(i, p).forEach(e => e.remove());
+  const a = A && ponLugar(A), z = Z && ponLugar(Z); if (a && z) { if (ac) s.setBaseAndExtent(a[0], a[1], z[0], z[1]); rango = document.createRange(); rango.setStart(...a); rango.setEnd(...z); if (rango.collapsed && Z !== A) { rango.setStart(...z); rango.setEnd(...a); } }
+  $('#mesa').scrollTop = sc; if (hist[hi] && hist[hi].h === h0) hist[hi].h = ed.innerHTML; marca(); pinta();
+}
+/* Si el cursor quedó pegado a algo borrado, el navegador escribe dentro del tachado: se saca y queda como texto nuevo */
+let borr = []; function rescata() { for (const [e, t] of borr) { if (!e.isConnected || e.textContent.length <= t.length) continue; const x = e.textContent; let i = 0, f = 0; while (i < t.length && x[i] === t[i]) i++; while (f < t.length - i && x[x.length - 1 - f] === t[t.length - 1 - f]) f++; const nu = x.slice(i, x.length - f), n = document.createElement(e.nodeName === 'DEL' ? 'ins' : 'p'); e.textContent = t; n.textContent = nu; if (e.nodeName === 'LI') { const li = document.createElement('li'); li.textContent = nu; e.after(li); getSelection().collapse(li.firstChild, nu.length); continue; } e.after(n); getSelection().collapse(n.firstChild, nu.length); } borr = []; }
+/* Borrar saltándose lo que ya está tachado */
+function borraVivo(tipo) {
+  const s = getSelection(), atras = /Backward/.test(tipo); if (!s.isCollapsed) return false; const b = bloqueDe(s.anchorNode), n0 = s.anchorNode, o0 = s.anchorOffset, r = document.createRange(); if (!b) return false; r.setStart(n0, o0); r.collapse(true);
+  const T = hojasTxt().flatMap(vivos).filter(t => t.data.replace(/\u200b/g, '')), cmp = t => t === n0 ? (atras ? (o0 > 0 ? -1 : 1) : (o0 < t.length ? 1 : -1)) : r.comparePoint(t, 0); let t = null; if (atras) for (const x of T) { if (cmp(x) < 0) t = x; else break; } else t = T.find(x => cmp(x) > 0);
+  const a0 = document.createRange(); if (t) { if (atras) { a0.setStart(t, t === n0 ? o0 : t.length); a0.setEnd(n0, o0); } else { a0.setStart(n0, o0); a0.setEnd(t, t === n0 ? o0 : 0); } }
+  const pegado = t && (() => { const f = a0.cloneContents(); return !!f.querySelector('del,[data-tc=del]') || !!enDel(n0); })(); if (!pegado) return false;
+  if (bloqueDe(t) === b) { s.collapse(t, atras ? t.length : 0); s.modify('extend', atras ? 'backward' : 'forward', /Word/.test(tipo) ? 'word' : /Line/.test(tipo) ? 'lineboundary' : 'character'); }
+  else { const l = hojasTxt(), i = l.indexOf(b), v = l[i + (atras ? -1 : 1)]; if (i < 0 || !v) return false; const w = vivos(v), z = atras ? [w[w.length - 1] || v, w.length ? w[w.length - 1].length : 0] : [w[0] || v, 0]; if (atras) s.setBaseAndExtent(z[0], z[1], n0, o0); else s.setBaseAndExtent(n0, o0, z[0], z[1]); }
+  document.execCommand('delete'); return true;
+}
+let porMi = false; ed.addEventListener('beforeinput', e => {
+  if (!doc.base || porMi) return; if (/^insert/.test(e.inputType) && !compone) borr = [...ed.querySelectorAll('del,[data-tc=del]')].filter(x => x.nodeName !== 'TABLE').map(x => [x, x.textContent]);
+  if (/^delete(Content|Word|SoftLine)(Backward|Forward)$/.test(e.inputType) && e.cancelable && !compone) { porMi = true; try { if (borraVivo(e.inputType)) e.preventDefault(); } finally { porMi = false; } }
+});
 
 /* Numeración de listas */
 const NUMS = [['', '1. 2. 3.'], ['1p', '1) 2) 3)'], ['a', 'a. b. c.'], ['ap', 'a) b) c)'], ['A', 'A. B. C.'], ['i', 'i. ii. iii.'], ['I', 'I. II. III.'], ['m', '1. 1.1. 1.1.1.']];
@@ -24381,7 +24477,17 @@ function portada() {
     const h = k === 'banda' ? `<p style="margin-top:120pt"><br></p><table class="sin-borde"><tbody><tr><td style="background-color:#1f3a5f">${P(`<b>${t}</b>`, 30, ';color:#ffffff', 'margin-top:24pt')}${P(s, 16, ';color:#ffffff', 'margin-bottom:24pt')}</td></tr></tbody></table>${P(i, 16, '', 'margin-top:60pt')}${P(a, 14)}${P(f, 12)}` : k === 'academica' ? `${P(`<b>${i}</b>`, 14)}${P(`<b>${t}</b>`, 18, '', 'margin-top:150pt')}${P(s, 14)}${P(a, 13, '', 'margin-top:120pt')}${P(f, 12, '', 'margin-top:100pt')}` : `${P(i, 14, '', 'margin-top:60pt')}${P(`<b>${t}</b>`, 28, ';color:#1f3a5f', 'margin-top:120pt')}<hr>${P(s, 16)}${P(a, 14, '', 'margin-top:140pt')}${P(f, 12)}`;
     opera(() => { const d = document.createElement('div'); d.innerHTML = h; let p = ed.firstElementChild; ed.prepend(...d.childNodes); if (p) { if (p.nodeName === 'TABLE' || p.nodeName === 'HR' || /^[OU]L$/.test(p.nodeName) || p.classList.contains('indice')) { const n = document.createElement('p'); n.innerHTML = '<br>'; p.before(n); p = n; } p.classList.add('salto'); } }); doc.aj = { ...doc.aj, sinPrim: true }; aplica(); pinta(); marca(); $('#mesa').scrollTop = 0; };
 }
-function columnas() { restaura(); const g = rango, s = g && !g.collapsed ? bloquesSel().filter(b => b.parentNode === ed) : [], c = panel('Columnas', `<p>${s.length ? `Se acomodan los ${s.length} párrafos seleccionados.` : 'Se insertan columnas vacías. Si antes seleccionás párrafos, se acomodan en ellas.'}</p><button class="ppal" data-n="2">2 columnas</button><button class="ppal" data-n="3">3 columnas</button><p class="nota" style="margin-top:12px">Son columnas fijas: el texto no pasa solo de una a otra.</p>`); c.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { const n = +b.dataset.n; cerrar(); const tot = s.reduce((x, p) => x + p.textContent.length + 40, 0), k = Array.from({ length: n }, () => ''); let a = 0; s.forEach(p => { k[Math.min(n - 1, Math.floor((a + p.textContent.length / 2) / tot * n))] += p.outerHTML; a += p.textContent.length + 40; }); const h = `<table class="sin-borde"><tbody><tr>${k.map(x => `<td>${x || '<p><br></p>'}</td>`).join('')}</tr></tbody></table>`; if (s.length) return opera(() => { const d = document.createElement('div'); d.innerHTML = h + '<p><br></p>'; s[0].before(...d.childNodes); s.forEach(x => x.remove()); rango = null; }); rango = g; restaura(true); insertaBloque(h + '<p><br></p>'); }); }
+/* Columnas de periódico: el texto pasa solo de una a otra */
+function columnas() {
+  restaura(); const g = rango.cloneRange(), hay = !g.collapsed && g.toString().trim(), c = panel('Columnas', (hay ? '<p>Se aplica a los párrafos seleccionados.</p>' : lista('cd', 'Aplicar a', [['p', 'Este párrafo o sección'], ['t', 'Todo el documento']], 't')) + '<div class="nums" style="grid-template-columns:repeat(3,1fr)">' + [[1, 'Una'], [2, 'Dos'], [3, 'Tres']].map(([n, t]) => `<button class="sec" data-n="${n}">${t}</button>`).join('') + '</div><p class="nota">El texto pasa solo de una columna a la otra. En la vista de teléfono se lee en una sola; tocá "Ver página" para verlas.</p><button class="sec" data-v="f">Dos textos lado a lado</button>');
+  c.querySelector('[data-v=f]').onclick = () => { rango = g; columnasFijas(); };
+  c.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { const n = +b.dataset.n, td = !hay && val('cd') === 't'; cerrar(); rango = g; restaura(true); opera(() => {
+    let l = topes(); if (!td) { const a = bloqueAct(), q = hay ? l.filter(x => { const r = document.createRange(); r.selectNodeContents(x); return g.compareBoundaryPoints(Range.START_TO_END, r) > 0 && g.compareBoundaryPoints(Range.END_TO_START, r) < 0; }) : a && a.parentNode.classList.contains('cols') ? [...a.parentNode.children] : [a]; l = q; } if (!l.length) return; const S = new Set(l), s = getSelection(), k = [s.anchorNode, s.anchorOffset, s.focusNode, s.focusOffset];
+    ed.querySelectorAll('.cols').forEach(d => { if (![...d.children].some(x => S.has(x))) return; let u = null; const m = d.dataset.n; [...d.childNodes].forEach(x => { if (S.has(x)) { u = null; d.before(x); } else { if (!u) { u = document.createElement('div'); u.className = 'cols'; u.dataset.n = m; d.before(u); } u.append(x); } }); d.remove(); });
+    if (n > 1) { const d = document.createElement('div'); d.className = 'cols'; d.dataset.n = n; l[0].before(d); d.append(...l); } if (k[0] && ed.contains(k[0]) && ed.contains(k[2])) s.setBaseAndExtent(...k);
+  }); });
+}
+function columnasFijas() { restaura(); const g = rango, s = g && !g.collapsed ? bloquesSel().filter(b => b.parentNode === ed) : [], c = panel('Columnas fijas', `<p>${s.length ? `Se acomodan los ${s.length} párrafos seleccionados.` : 'Se insertan columnas vacías. Si antes seleccionás párrafos, se acomodan en ellas.'}</p><button class="ppal" data-n="2">2 columnas</button><button class="ppal" data-n="3">3 columnas</button><p class="nota" style="margin-top:12px">Sirven para poner dos textos lado a lado. El texto no pasa solo de una a otra.</p>`); c.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { const n = +b.dataset.n; cerrar(); const tot = s.reduce((x, p) => x + p.textContent.length + 40, 0), k = Array.from({ length: n }, () => ''); let a = 0; s.forEach(p => { k[Math.min(n - 1, Math.floor((a + p.textContent.length / 2) / tot * n))] += p.outerHTML; a += p.textContent.length + 40; }); const h = `<table class="sin-borde"><tbody><tr>${k.map(x => `<td>${x || '<p><br></p>'}</td>`).join('')}</tr></tbody></table>`; if (s.length) return opera(() => { const d = document.createElement('div'); d.innerHTML = h + '<p><br></p>'; s[0].before(...d.childNodes); s.forEach(x => x.remove()); rango = null; }); rango = g; restaura(true); insertaBloque(h + '<p><br></p>'); }); }
 /* Tocar una casilla la marca o la desmarca */
 ed.addEventListener('click', () => { if (document.body.classList.contains('lectura')) return; const s = getSelection(), t = s.anchorNode; if (!s.isCollapsed || !t || t.nodeType !== 3) return; const i = [s.anchorOffset, s.anchorOffset - 1].find(k => /[☐☑]/.test(t.data[k] || '') && !t.data.slice(0, k).trim()); if (i == null) return; opera(() => t.replaceData(i, 1, t.data[i] === '☐' ? '☑' : '☐')); });
 
@@ -24541,9 +24647,16 @@ const PROV = { 'San José': 'San José, Escazú, Desamparados, Puriscal, Tarraz�
 const LEYES = [['Código Civil', 'Ley 63'], ['Código de Trabajo', 'Ley 2'], ['Código de Comercio', 'Ley 3284'], ['Código de Familia', 'Ley 5476'], ['Código Penal', 'Ley 4573'], ['Código Procesal Civil', 'Ley 9342'], ['Código Procesal Penal', 'Ley 7594'], ['Código Procesal Contencioso-Administrativo', 'Ley 8508'], ['Ley General de la Administración Pública', 'Ley 6227'], ['Código Notarial', 'Ley 7764'], ['Ley de Arrendamientos Urbanos y Suburbanos', 'Ley 7527'], ['Ley de Notificaciones Judiciales', 'Ley 8687'], ['Ley de Cobro Judicial', 'Ley 8624'], ['Ley de Protección de la Persona frente al tratamiento de sus datos personales', 'Ley 8968'], ['Ley Reguladora de la Propiedad en Condominio', 'Ley 7933'], ['Ley de Protección al Trabajador', 'Ley 7983'], ['Ley General de Contratación Pública', 'Ley 9986'], ['Ley Indígena', 'Ley 6172'], ['Ley de la Jurisdicción Constitucional', 'Ley 7135'], ['Ley contra el Hostigamiento Sexual en el Empleo y la Docencia', 'Ley 7476'], ['Ley de Promoción de la Competencia y Defensa Efectiva del Consumidor', 'Ley 7472'], ['Ley de Garantías Mobiliarias', 'Ley 9246']];
 const SITIOS = [['Poder Judicial', 'https://www.poder-judicial.go.cr'], ['Leyes y votos (SCIJ, Procuraduría)', 'https://www.pgrweb.go.cr/scij/'], ['Jurisprudencia (Nexus PJ)', 'https://nexuspj.poder-judicial.go.cr'], ['Registro Nacional', 'https://www.rnpdigital.com'], ['La Gaceta', 'https://www.imprentanacional.go.cr'], ['Ministerio de Hacienda', 'https://www.hacienda.go.cr'], ['Ministerio de Trabajo', 'https://www.mtss.go.cr'], ['CCSS', 'https://www.ccss.sa.cr'], ['Colegio de Abogados y Abogadas', 'https://www.abogados.or.cr'], ['Dirección Nacional de Notariado', 'https://www.dnn.go.cr'], ['Tribunal Supremo de Elecciones', 'https://www.tse.go.cr'], ['Contratación pública (SICOP)', 'https://www.sicop.go.cr']];
 /* Con el documento bloqueado solo funciona lo que no lo cambia */
-const LIBRES = new Set('cerrar archivo exportar guarda copiar vista zmas zmenos lectura voz irA buscar estadisticas claridad estilo2 similitud tablero reloj clave diap tele aspecto bloquear enfoque sinEnfoque casos agenda respaldo glosario atajos sitios comentarios perfil k_cif herramientas'.split(' '));
+const LIBRES = new Set('sinMarcas pilcrow cerrar archivo exportar guarda copiar vista zmas zmenos lectura voz irA buscar estadisticas claridad estilo2 similitud tablero reloj clave diap tele aspecto bloquear enfoque sinEnfoque casos agenda respaldo glosario atajos sitios comentarios perfil k_cif herramientas'.split(' '));
 function codigo() { const c = panel('Código del documento', `<label class="c">HTML<textarea id="cg" rows="14" spellcheck="false" autocapitalize="off" style="font-family:monospace;font-size:13px">${esc(Modelo.html(Modelo.leer(ed)).replace(/<\/(p|h[1-3]|li|tr|table|ul|ol|blockquote)>/g, '$&\n'))}</textarea></label><button class="ppal">Aplicar cambios</button><p class="nota" style="margin-top:12px">Lo que no sea parte de un documento se quita.</p>`); c.querySelector('.ppal').onclick = () => { const h = Modelo.limpiar($('#cg').value.replace(/\n/g, '')); cerrar(); opera(() => ed.innerHTML = h || '<p><br></p>'); rango = null; }; }
-Object.assign(A, { codigo, estilo2, claridad, resumir, sinonimos, similitud, tablero, reloj, clave, fragmentos, dictado, aspecto, bordes2, diap: () => pantalla('diap'), tele: () => pantalla('tele'),
+/* Ordena los párrafos seleccionados, o las filas de la tabla donde está el cursor por esa columna */
+function ordenar() {
+  restaura(); const g = rango, td = (e => e && e.closest('td,th'))(g.startContainer.nodeType === 1 ? g.startContainer : g.startContainer.parentElement), l = td ? [] : bloquesSel().filter(b => b.textContent.trim()); if (!td && l.length < 2) return avisa('Seleccioná los párrafos, o poné el cursor en la columna de una tabla');
+  const c = panel('Ordenar', `<p>${td ? 'Se ordenan las filas de la tabla según esta columna.' : `Se ordenan los ${l.length} párrafos seleccionados.`}</p>` + (td ? '<label class="k"><input type="checkbox" id="oh" checked>La primera fila es el encabezado</label>' : '') + '<button class="ppal" data-d="1">De la A a la Z · menor a mayor</button><button class="ppal" data-d="-1">De la Z a la A · mayor a menor</button>');
+  const clave = t => { t = t.trim(); const f = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(t); return f ? +(f[3] + f[2].padStart(2, '0') + f[1].padStart(2, '0')) : /^[-₡$\s]*[\d.,]+\s*%?$/.test(t) && /\d/.test(t) ? Utiles.numero(t) * (/^\s*-/.test(t) ? -1 : 1) : t; }, cmp = d => (a, b) => d * (typeof a[0] === 'number' && typeof b[0] === 'number' ? a[0] - b[0] : String(a[0]).localeCompare(String(b[0]), 'es', { numeric: true }));
+  c.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { const d = +b.dataset.d, en = td && $('#oh').checked; cerrar(); rango = g; restaura(true); opera(() => { if (td) { const tb = td.closest('tbody') || td.closest('table'), i = td.cellIndex, f = [...tb.rows].slice(en ? 1 : 0); f.map(r => [clave(r.cells[i] ? r.cells[i].innerText : ''), r]).sort(cmp(d)).forEach(x => tb.append(x[1])); } else { const o = l.map(b => [clave(b.textContent), b.cloneNode(true)]).sort(cmp(d)); l.forEach((b, i) => b.replaceWith(o[i][1])); rango = null; } }); });
+}
+Object.assign(A, { ordenar, pilcrow: () => { document.body.classList.toggle('pilc'); aplica(); }, sinMarcas: () => { const f = document.body.classList.toggle('cam-final'); $('#cambio').hidden = true; cinta(); aplica(); pinta(); avisa(f ? 'Así quedaría con los cambios aceptados. Las marcas siguen guardadas.' : 'Marcas a la vista'); }, codigo, estilo2, claridad, resumir, sinonimos, similitud, tablero, reloj, clave, fragmentos, dictado, aspecto, bordes2, diap: () => pantalla('diap'), tele: () => pantalla('tele'),
   enfoque: () => { document.body.classList.add('enfoque'); barrita('<button data-a="sinEnfoque">✕ Salir del enfoque</button>'); if (!tel()) ed.focus(); }, sinEnfoque: () => { document.body.classList.remove('enfoque'); $('#cambio').hidden = true; },
   bloquear: () => { doc.bloq = !doc.bloq; bloquea(); marca(); cinta(); avisa(doc.bloq ? 'Documento bloqueado contra cambios. No es una contraseña.' : 'Ya podés editar'); },
   cantones: () => { restaura(); const g = rango, c = panel('Provincias y cantones', '<p class="nota">Tocá un cantón para escribirlo.</p>' + Object.entries(PROV).map(([p, l]) => `<h3>${p}</h3><div class="chs">${l.split(', ').map(x => `<button class="ch" data-s="${x}, ${p}">${x}</button>`).join('')}</div>`).join('')); c.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const [x, p] = b.dataset.s.split(', '); cerrar(); rango = g; restaura(true); inserta(x === p ? p : `cantón de ${x}, provincia de ${p}`); }); },
@@ -24612,7 +24725,7 @@ async function restaurar(t) {
     else if (x.id.startsWith('_exp')) { if (!y && S(x.n)) { const o = { id: x.id, arch: !!x.arch }; for (const k of ['n', 'ced', 'con', 'conced', 'num', 'juz', 'tipo', 'tel', 'nota']) o[k] = S(x[k]); o.rol = ROLES.some(q => q[0] === x.rol) ? x.rol : ''; await BD.pon(o); n++; } }
     else if (x.id.startsWith('_plz')) { if (!y && S(x.t) && /^\d{4}-\d\d-\d\d$/.test(x.f)) { await BD.pon({ id: x.id, t: x.t, f: x.f, exp: idOk(x.exp), ok: !!x.ok }); n++; } }
     else if (x.id[0] !== '_' && S(x.html)) {
-      const o = { id: x.id, titulo: S(x.titulo) || 'Documento', html: Modelo.limpiar(x.html), aj: ajuste(x.aj), com: (Array.isArray(x.com) ? x.com : []).filter(q => q && /^[\w-]{1,40}$/.test(q.id)), base: S(x.base) ? Modelo.limpiar(x.base) : null, mod: +x.mod || Date.now(), exp: idOk(x.exp), bloq: x.bloq === true, bib: (Array.isArray(x.bib) ? x.bib : []).filter(q => q && S(q.t)).map(q => ({ k: /^(libro|articulo|web|ley)$/.test(q.k) ? q.k : 'libro', a: S(q.a), y: S(q.y), o: S(q.o), t: q.t, u: S(q.u) })) };
+      const o = { id: x.id, titulo: S(x.titulo) || 'Documento', html: Modelo.limpiar(x.html), aj: ajuste(x.aj), com: (Array.isArray(x.com) ? x.com : []).filter(q => q && /^[\w-]{1,40}$/.test(q.id)), base: S(x.base) ? Modelo.limpiar(x.base) : null, mod: +x.mod || Date.now(), exp: idOk(x.exp), bloq: x.bloq === true, fino: x.fino === true, bib: (Array.isArray(x.bib) ? x.bib : []).filter(q => q && S(q.t)).map(q => ({ k: /^(libro|articulo|web|ley)$/.test(q.k) ? q.k : 'libro', a: S(q.a), y: S(q.y), o: S(q.o), t: q.t, u: S(q.u) })) };
       /* Nunca pisa un documento: si cambió, entra como copia */
       if (y) { if (y.titulo === o.titulo && Modelo.limpiar(y.html) === o.html) continue; o.id = nid2('d'); o.titulo += ' (respaldo)'; } await BD.pon(o); n++;
     }

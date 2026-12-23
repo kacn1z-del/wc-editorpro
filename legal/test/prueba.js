@@ -52,7 +52,7 @@ const ok = (n, c, x = '') => { console.log((c ? '✓ ' : '✗ ') + n + (c ? '' :
   // cambios
   const orig = await js(() => Modelo.texto(Modelo.leer(document.querySelector('#editor')))); await a('rastrear');
   await js(() => { const e = document.querySelectorAll('.clausula'); const w = document.createTreeWalker(e[1], 4); let x; while ((x = w.nextNode())) x.data = x.data.replace('exclusivamente a dato', 'únicamente a vivienda'); e[6].remove(); e[7].insertAdjacentHTML('afterend', '<p>Párrafo nuevo &amp; final.</p>'); document.querySelector('#editor').dispatchEvent(new Event('input')); });
-  const nuevo = await js(() => Modelo.texto(Modelo.leer(document.querySelector('#editor')))); await a('mostrar');
+  const nuevo = await js(() => Modelo.texto(Modelo.leer(document.querySelector('#editor')))); await p.waitForTimeout(500);
   ok('marca cambios', await p.locator('#editor ins').count() >= 2 && await p.locator('#editor del').count() >= 2); await js(() => document.querySelector('#editor ins').scrollIntoView({ block: 'center' })); await p.click('#editor ins >> nth=0'); await p.screenshot({ path: SAL + '/3-cambios.png' });
   const r2 = await js(() => { const b = Modelo.leer(document.querySelector('#editor')); return [Modelo.texto(Modelo.resolver(b, true)), Modelo.texto(Modelo.resolver(b, false))]; });
   ok('aceptar = nuevo y rechazar = original', r2[0] === nuevo && r2[1] === orig, [r2[1].length, orig.length]);
