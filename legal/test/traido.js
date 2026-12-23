@@ -5,7 +5,7 @@ const ok = (n, c, x = '') => { console.log((c ? '✓ ' : '✗ ') + n + (c ? '' :
 (async () => {
   const srv = http.createServer((q, r) => { const f = path.join(RAIZ, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'Content-Type': { '.html': 'text/html', '.js': 'text/javascript' }[path.extname(f)] || 'application/octet-stream' }); r.end(d); }); }).listen(0); const URLB = `http://localhost:${srv.address().port}/`;
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1200, height: 850 }, locale: 'es-CR', ...(WK ? {} : { acceptDownloads: true }) }), errs = []; p.setDefaultTimeout(4000); p.on('pageerror', e => errs.push(e.message));
-  await p.goto(WK ? 'file://' + path.join(RAIZ, 'index.html') : URLB); await p.waitForSelector('#editor p');
+  await p.goto(WK ? 'file://' + path.join(RAIZ, 'index.html') + '#doc' : URLB + '#doc'); await p.waitForSelector('#editor p');
   const K = p.keyboard, W = n => p.waitForTimeout(n), H = async () => (await p.innerHTML('#editor')).replace(/&nbsp;/g, ' '), T = () => p.innerText('#editor'), P = () => p.innerText('#pcuerpo'), ppal = () => p.click('#pcuerpo .ppal');
   const a = async (t, x) => { await p.click(`#tabs [data-t="${t}"]`); await p.click(`#cinta [data-a="${x}"]`); }, cierra = async () => { if (await p.isVisible('.pcab button')) await p.click('.pcab button'); };
   const pon = async h => { await p.evaluate(h => { const e = document.querySelector('#editor'); e.innerHTML = h; e.focus(); getSelection().collapse(e.firstElementChild, 0); e.dispatchEvent(new InputEvent('input', { bubbles: true })); }, h); await W(350); };
@@ -55,6 +55,6 @@ const ok = (n, c, x = '') => { console.log((c ? '✓ ' : '✗ ') + n + (c ? '' :
   await nuevo('<p>uno</p><p>dos</p>'); await a('Inicio', 'todo'); ok('seleccionar todo', (await p.evaluate(() => getSelection().toString())).replace(/\s+/g, ' ').trim() === 'uno dos');
 
   /* se recuerda al volver a abrir */
-  await W(900); await (WK ? p.goto('file://' + path.join(RAIZ, 'index.html')) : p.reload()); await p.waitForSelector('#editor p'); await a('Más', 'macros'); ok('las macros se recuerdan', /Mi macro 1/.test(await P())); await cierra();
+  await W(900); await (WK ? p.goto('file://' + path.join(RAIZ, 'index.html') + '#doc') : p.reload()); await p.waitForSelector('#editor p'); await a('Más', 'macros'); ok('las macros se recuerdan', /Mi macro 1/.test(await P())); await cierra();
   ok('sin errores de JavaScript', !errs.length, errs); await b.close(); srv.close(); console.log(mal ? `\n${mal} fallas` : '\nTodo bien'); process.exit(mal ? 1 : 0);
 })().catch(e => { console.error('✗ se cortó: ' + e.message); process.exit(1); });

@@ -4,7 +4,7 @@ const SAL = process.env.SALIDA || fs.mkdtempSync(path.join(os.tmpdir(), 'wc-'));
 const ok = (n, c, x = '') => { console.log((c ? '✓ ' : '✗ ') + n + (c ? '' : '  → ' + JSON.stringify(x).slice(0, 1200))); if (!c) mal++; };
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1200, height: 850 }, locale: 'es-CR', ...(WK ? {} : { acceptDownloads: true }) }), errs = []; p.setDefaultTimeout(4000); p.on('pageerror', e => errs.push(e.message));
-  await p.goto('file://' + path.join(__dirname, '../../index.html')); await p.waitForSelector('#editor p');
+  await p.goto('file://' + path.join(__dirname, '../../index.html') + '#doc'); await p.waitForSelector('#editor p');
   const W = n => p.waitForTimeout(n), H = async () => (await p.innerHTML('#editor')).replace(/&nbsp;/g, ' '), ppal = () => p.click('#pcuerpo .ppal'), a = async (t, x) => { await p.click(`#tabs [data-t="${t}"]`); await p.click(`#cinta [data-a="${x}"]`); }, ti = x => a('Insertar', x);
   const pon = async h => { await p.evaluate(h => { const e = document.querySelector('#editor'); e.innerHTML = h; e.focus(); getSelection().collapse(e.firstElementChild, 0); e.dispatchEvent(new InputEvent('input', { bubbles: true })); }, h); await W(380); };
   const nuevo = async h => { await p.click('.arch'); await p.click('[data-f=nuevo]'); await W(80); await pon(h); };

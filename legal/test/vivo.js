@@ -4,7 +4,7 @@ const SAL = process.env.SALIDA || fs.mkdtempSync(path.join(os.tmpdir(), 'wc-'));
 const ok = (n, c, x = '') => { console.log((c ? '✓ ' : '✗ ') + n + (c ? '' : '  → ' + JSON.stringify(x))); if (!c) mal++; };
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1200, height: 850 }, locale: 'es-CR' }), errs = []; p.setDefaultTimeout(4000); p.on('pageerror', e => errs.push(e.message));
-  await p.goto('file://' + path.join(__dirname, '../../index.html')); await p.waitForSelector('#editor p');
+  await p.goto('file://' + path.join(__dirname, '../../index.html') + '#doc'); await p.waitForSelector('#editor p');
   const K = p.keyboard, W = n => p.waitForTimeout(n), H = async () => (await p.innerHTML('#editor')).replace(/ data-cid="[^"]*"/g, '').replace(/&nbsp;/g, ' '), a = async (t, x) => { await p.click(`#tabs [data-t="${t}"]`); await p.click(`#cinta [data-a="${x}"]`); };
   const pon = async (h, fin = true) => { await p.evaluate(([h, fin]) => { const e = document.querySelector('#editor'); e.innerHTML = h; e.focus(); const s = getSelection(); s.selectAllChildren(e.firstElementChild); fin ? s.collapseToEnd() : s.collapseToStart(); e.dispatchEvent(new InputEvent('input', { bubbles: true })); }, [h, fin]); await W(60); };
   const sel = (t, d = 0, l = t.length) => p.evaluate(([t, d, l]) => { const w = document.createTreeWalker(document.querySelector('#editor'), 4); let n; while ((n = w.nextNode())) { const i = n.data.indexOf(t); if (i >= 0) { getSelection().setBaseAndExtent(n, i + d, n, i + d + l); return; } } throw new Error('no está: ' + t); }, [t, d, l]);
