@@ -2,7 +2,7 @@
    Se inserta dentro de app.js. En la base: "_exp…" = caso, "_plz…" = plazo o cita. */
 let casos = [], citas = [];
 const nid2 = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-const recarga = async () => { const t = await BD.todos(); casos = t.filter(x => x.id.startsWith('_exp')).sort((a, b) => a.n.localeCompare(b.n, 'es')); citas = t.filter(x => x.id.startsWith('_plz')).sort((a, b) => a.f < b.f ? -1 : 1); movs = t.filter(x => x.id.startsWith('_hon')); return t.filter(x => x.id[0] !== '_').sort((a, b) => b.mod - a.mod); };
+const recarga = async () => { const t = await BD.todos(); casos = t.filter(x => x.id.startsWith('_exp')).sort((a, b) => a.n.localeCompare(b.n, 'es')); citas = t.filter(x => x.id.startsWith('_plz')).sort((a, b) => a.f < b.f ? -1 : 1); movs = t.filter(x => x.id.startsWith('_hon')); escs = t.filter(x => x.id.startsWith('_esc')); return t.filter(x => x.id[0] !== '_').sort((a, b) => b.mod - a.mod); };
 const caso = id => casos.find(x => x.id === id);
 const dosToques = (b, f) => b.onclick = () => { if (b.dataset.ok) return f(); b.dataset.ok = 1; b.textContent = '¿Borrar?'; b.style.width = 'auto'; };
 const faltan = f => Math.round((Utiles.deIso(f) - Utiles.deIso(Utiles.iso(new Date()))) / 864e5);
@@ -60,6 +60,7 @@ async function restaurar(t) {
       for (const q of Array.isArray(x.macros) ? x.macros : []) if (q && S(q.n) && Array.isArray(q.p) && q.p.every(pasoOk) && !macros.some(y => y.n === q.n)) macros.push({ n: q.n.slice(0, 40), p: q.p });
     } else if (x.id === '_tab') { if (Array.isArray(x.l)) { const t = y || { id: '_tab', l: [] }; for (const q of x.l) if (q && S(q.t) && [0, 1, 2].includes(q.c) && !t.l.some(z => z.t === q.t)) { t.l.push({ t: q.t, c: q.c }); n++; } await BD.pon(t); } }
     else if (x.id.startsWith('_exp')) { if (!y && S(x.n)) { const o = { id: x.id, arch: !!x.arch }; for (const k of ['n', 'ced', 'con', 'conced', 'num', 'juz', 'tipo', 'tel', 'nota']) o[k] = S(x[k]); o.rol = ROLES.some(q => q[0] === x.rol) ? x.rol : ''; await BD.pon(o); n++; } }
+    else if (x.id.startsWith('_esc')) { const q = !y && sanoE(x); if (q) { await BD.pon(q); n++; } }
     else if (x.id.startsWith('_hon')) { const q = !y && sanoH(x); if (q) { await BD.pon(q); n++; } }
     else if (x.id.startsWith('_plz')) { if (!y && S(x.t) && /^\d{4}-\d\d-\d\d$/.test(x.f)) { await BD.pon({ id: x.id, t: x.t, f: x.f, exp: idOk(x.exp), ok: !!x.ok }); n++; } }
     else if (x.id[0] !== '_' && S(x.html)) {
