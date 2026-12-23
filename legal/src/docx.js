@@ -6,6 +6,8 @@ const Docx = (() => {
   const NS = `xmlns:w="${W}" xmlns:r="${R}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office"`;
   const PAPEL = { carta: [8.5, 11], oficio: [8.5, 13], legal: [8.5, 14], a4: [8.27, 11.69] };
   const medidas = a => { const p = PAPEL[a.papel] || PAPEL.carta; return a.horiz ? [p[1], p[0]] : p; };
+  /* Márgenes en pulgadas: arriba, derecha, abajo, izquierda */
+  const margenes = a => Array.isArray(a.mar) && a.mar.length === 4 ? a.mar : Array(4).fill(a.margen ?? 1);
   const EST0 = { h1: { tam: 16, align: 'center', b: true, an: 12, de: 6 }, h2: { tam: 13, align: '', b: true, an: 12, de: 6 }, h3: { tam: 12, align: '', b: true, an: 12, de: 6 } }, estilo = (a, k) => (a.est && a.est[k]) || EST0[k];
   const EST = { h1: 'Heading1', h2: 'Heading2', h3: 'Heading3', cita: 'Quote' }, AL = { left: 'left', center: 'center', right: 'right', justify: 'both' };
 
@@ -17,7 +19,8 @@ const Docx = (() => {
     const ultimo = {}; const cuenta = bs => bs.forEach(b => b.t === 'p' ? b.runs.forEach(r => { if (r.cm) ultimo[r.cm] = r; }) : b.filas.forEach(f => f.forEach(c => cuenta(c.bloques)))); cuenta(bloques);
     const rpr = r => { // orden exigido por el esquema
       const p = (r.fuente ? `<w:rFonts w:ascii="${e(r.fuente)}" w:hAnsi="${e(r.fuente)}" w:cs="${e(r.fuente)}"/>` : '') + (r.b ? '<w:b/>' : '') + (r.i ? '<w:i/>' : '') + (r.s ? '<w:strike/>' : '') + (r.color ? `<w:color w:val="${r.color}"/>` : '') + (r.tam ? `<w:sz w:val="${Math.round(r.tam * 2)}"/>` : '') + (r.u ? '<w:u w:val="single"/>' : '') + (r.fondo ? `<w:shd w:val="clear" w:color="auto" w:fill="${r.fondo}"/>` : '') + (r.va ? `<w:vertAlign w:val="${r.va === 'sup' ? 'superscript' : 'subscript'}"/>` : '');
-      return p ? `<w:rPr>${p}</w:rPr>` : '';
+      const v = r.fm && !r.tc && op.cambios ? `<w:rPrChange ${tc()}>${rpr(JSON.parse(r.fm)) || '<w:rPr/>'}</w:rPrChange>` : '';
+      return p || v ? `<w:rPr>${p}${v}</w:rPr>` : '';
     };
     const run = r => {
       let h;
@@ -41,19 +44,19 @@ const Docx = (() => {
       if (b.indice) {
         const l = op.indice || [], fc = t => `<w:r><w:fldChar w:fldCharType="${t}"/></w:r>`, ini = fc('begin') + '<w:r><w:instrText xml:space="preserve"> TOC \\o "1-3" \\h \\z \\u </w:instrText></w:r>' + fc('separate');
         if (!l.length) return `<w:p><w:pPr><w:pStyle w:val="TOC1"/></w:pPr>${ini}${fc('end')}</w:p>`;
-        return l.map((x, i) => `<w:p><w:pPr><w:pStyle w:val="TOC${x.n}"/><w:tabs><w:tab w:val="right" w:leader="dot" w:pos="${pw - 2 * mg}"/></w:tabs></w:pPr>${i ? '' : ini}<w:r><w:t xml:space="preserve">${e(x.t)}</w:t></w:r>${x.p ? `<w:r><w:tab/></w:r><w:r><w:t>${x.p}</w:t></w:r>` : ''}${i === l.length - 1 ? fc('end') : ''}</w:p>`).join('');
+        return l.map((x, i) => `<w:p><w:pPr><w:pStyle w:val="TOC${x.n}"/><w:tabs><w:tab w:val="right" w:leader="dot" w:pos="${pw - mi - mD}"/></w:tabs></w:pPr>${i ? '' : ini}<w:r><w:t xml:space="preserve">${e(x.t)}</w:t></w:r>${x.p ? `<w:r><w:tab/></w:r><w:r><w:t>${x.p}</w:t></w:r>` : ''}${i === l.length - 1 ? fc('end') : ''}</w:p>`).join('');
       }
       let p = EST[b.estilo] ? `<w:pStyle w:val="${EST[b.estilo]}"/>` : '';
       if (b.salto) p += '<w:pageBreakBefore/>';
       if (b.lista) { const k = b.lista.tipo + b.lista.id, l = Math.min(b.lista.nivel, 8); if (!nums.has(k)) nums.set(k, { n: nums.size + 1, ol: b.lista.tipo === 'ol', f: {}, i: {} }); const q = nums.get(k); if (!(l in q.f)) { q.f[l] = b.lista.f || ''; q.i[l] = b.lista.ini || 1; } p += `<w:numPr><w:ilvl w:val="${Math.min(b.lista.nivel, 8)}"/><w:numId w:val="${nums.get(k).n}"/></w:numPr>`; }
       if (b.linea) p += '<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="808080"/></w:pBdr>';
       if (b.an != null || b.de != null || b.il) p += '<w:spacing' + (b.an != null ? ` w:before="${Math.round(b.an * 20)}"` : '') + (b.de != null ? ` w:after="${Math.round(b.de * 20)}"` : '') + (b.il ? ` w:line="${Math.round(b.il * 240)}" w:lineRule="auto"` : '') + '/>';
-      if (b.sangria || b.prim) p += '<w:ind' + (b.sangria ? ` w:left="${b.sangria * 720 + (b.lista ? 720 : 0)}"` : '') + (b.prim ? ` w:${b.prim > 0 ? 'firstLine' : 'hanging'}="${Math.round(Math.abs(b.prim) * 20)}"` : '') + '/>';
+      if (b.sangria || b.prim) p += '<w:ind' + (b.sangria ? ` w:left="${Math.round(b.sangria * 720) + (b.lista ? 720 : 0)}"` : '') + (b.prim ? ` w:${b.prim > 0 ? 'firstLine' : 'hanging'}="${Math.round(Math.abs(b.prim) * 20)}"` : '') + '/>';
       if (AL[b.align]) p += `<w:jc w:val="${AL[b.align]}"/>`;
       if (b.tc) p += `<w:rPr><w:${b.tc} ${tc()}/></w:rPr>`; if (b.sect) p += b.sect;
       return `<w:p>${p ? `<w:pPr>${p}</w:pPr>` : ''}${b.runs.map(run).join('')}</w:p>`;
     };
-    const [pw, ph] = medidas(op).map(x => Math.round(x * 1440)), mg = Math.round((op.margen || 1) * 1440);
+    const [pw, ph] = medidas(op).map(x => Math.round(x * 1440)), [mA, mD, mB, mi] = margenes(op).map(x => Math.round(x * 1440));
     const cuerpo = (bs, ancho) => bs.map(b => {
       if (b.t === 'p') return parr(b);
       const cols = Math.max(1, ...b.filas.map(f => f.reduce((s, c) => s + (c.cs || 1), 0))), sum = b.cols && b.cols.length === cols ? b.cols.reduce((x, y) => x + y, 0) : 0, an = Array.from({ length: cols }, (_, i) => Math.floor(sum ? ancho * b.cols[i] / sum : ancho / cols));
@@ -62,10 +65,10 @@ const Docx = (() => {
     }).join('');
     // Word une dos tablas contiguas: se separan con un párrafo
     /* Cada cambio de número de columnas es una sección continua: sus datos van en el último párrafo de la sección */
-    const hc = !!(op.encabezado || op.marca), hp = !!(op.pie || op.numerar), sectP = (nc, prim, cont) => `<w:sectPr>${hc ? '<w:headerReference w:type="default" r:id="rH"/>' : ''}${hp ? '<w:footerReference w:type="default" r:id="rF"/>' : ''}${cont ? '<w:type w:val="continuous"/>' : ''}<w:pgSz w:w="${pw}" w:h="${ph}"${op.horiz ? ' w:orient="landscape"' : ''}/><w:pgMar w:top="${mg}" w:right="${mg}" w:bottom="${mg}" w:left="${mg}" w:header="708" w:footer="708" w:gutter="0"/>${op.borde ? `<w:pgBorders w:offsetFrom="page">${['top', 'left', 'bottom', 'right'].map(k => `<w:${k} w:val="${op.borde === 'thick' ? 'single' : e(op.borde)}" w:sz="${op.borde === 'thick' ? 24 : 6}" w:space="24" w:color="${e(op.bcol || '1f3a5f')}"/>`).join('')}</w:pgBorders>` : ''}${nc ? `<w:cols w:num="${nc}" w:space="480"/>` : ''}${op.sinPrim && prim ? '<w:titlePg/>' : ''}</w:sectPr>`;
+    const hc = !!(op.encabezado || op.marca), hp = !!(op.pie || op.numerar), sectP = (nc, prim, cont) => `<w:sectPr>${hc ? '<w:headerReference w:type="default" r:id="rH"/>' : ''}${hp ? '<w:footerReference w:type="default" r:id="rF"/>' : ''}${cont ? '<w:type w:val="continuous"/>' : ''}<w:pgSz w:w="${pw}" w:h="${ph}"${op.horiz ? ' w:orient="landscape"' : ''}/><w:pgMar w:top="${mA}" w:right="${mD}" w:bottom="${mB}" w:left="${mi}" w:header="${Math.min(708, Math.round(mA / 2))}" w:footer="${Math.min(708, Math.round(mB / 2))}" w:gutter="0"/>${op.borde ? `<w:pgBorders w:offsetFrom="page">${['top', 'left', 'bottom', 'right'].map(k => `<w:${k} w:val="${op.borde === 'thick' ? 'single' : e(op.borde)}" w:sz="${op.borde === 'thick' ? 24 : 6}" w:space="24" w:color="${e(op.bcol || '1f3a5f')}"/>`).join('')}</w:pgBorders>` : ''}${nc ? `<w:cols w:num="${nc}" w:space="480"/>` : ''}${op.sinPrim && prim ? '<w:titlePg/>' : ''}</w:sectPr>`;
     const segs = []; for (const b of bloques) { const u = segs[segs.length - 1]; if (!u || u.nc !== (b.nc || 0)) segs.push({ nc: b.nc || 0, l: [b] }); else u.l.push(b); } if (!segs.length) segs.push({ nc: 0, l: [] });
     segs.slice(0, -1).forEach((s, i) => { const x = sectP(s.nc, !i, i > 0), u = s.l[s.l.length - 1]; if (u.t === 'p' && !u.indice) s.l[s.l.length - 1] = { ...u, sect: x }; else s.l.push({ t: 'p', estilo: 'normal', align: '', sangria: 0, runs: [], an: 0, de: 0, il: .5, sect: x }); });
-    let doc = segs.map(s => cuerpo(s.l, s.nc ? Math.floor((pw - 2 * mg - 480 * (s.nc - 1)) / s.nc) : pw - 2 * mg)).join('').replace(/<\/w:tbl>(?=<w:tbl>)/g, '</w:tbl><w:p/>'); if (/<\/w:tbl>$/.test(doc)) doc += '<w:p/>';
+    let doc = segs.map(s => cuerpo(s.l, s.nc ? Math.floor((pw - mi - mD - 480 * (s.nc - 1)) / s.nc) : pw - mi - mD)).join('').replace(/<\/w:tbl>(?=<w:tbl>)/g, '</w:tbl><w:p/>'); if (/<\/w:tbl>$/.test(doc)) doc += '<w:p/>';
     const campo = c => `<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> ${c} </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>`;
     const txt = s => `<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:t xml:space="preserve">${e(s)}</w:t></w:r></w:p>`;
     const pie = (op.pie ? txt(op.pie) : '') + (op.numerar ? `<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:t xml:space="preserve">Página </w:t></w:r>${campo('PAGE')}<w:r><w:t xml:space="preserve"> de </w:t></w:r>${campo('NUMPAGES')}</w:p>` : '');
@@ -139,7 +142,7 @@ const Docx = (() => {
         else if (L === 'r') {
           const rp = uno(k, 'rPr'); let g = f; cadena(v(uno(rp, 'rStyle'))).forEach(s => g = fmt(s.rpr, g)); g = { ...fmt(rp, g) };
           const caps = g.caps; delete g.caps; if (g.fuente === def.fuente) delete g.fuente; if (g.tam === def.tam) delete g.tam;
-          if (tc) g.tc = tc; const cm = abiertos[abiertos.length - 1]; if (cm) g.cm = cm;
+          if (tc) g.tc = tc; const rc = uno(rp, 'rPrChange'); if (rc && !tc) { const o = { ...fmt(uno(rc, 'rPr'), f) }; if (o.fuente === def.fuente) delete o.fuente; if (o.tam === def.tam) delete o.tam; const q = Modelo.pinta(o); if (q !== Modelo.pinta(g)) g.fm = q; } const cm = abiertos[abiertos.length - 1]; if (cm) g.cm = cm;
           for (const m of hijos(k)) {
             const T = m.localName;
             if (T === 'fldChar') { const y = v(m, 'fldCharType'); campo = y === 'begin' ? 1 : 0; }
@@ -174,7 +177,7 @@ const Docx = (() => {
           np = uno(pp, 'numPr') || np; jc = v(uno(pp, 'jc')) || jc; ind = uno(pp, 'ind');
           b.align = { both: 'justify', center: 'center', right: 'right', end: 'right' }[jc] || ''; if (/^h/.test(b.estilo)) { const o = estT[b.estilo].align; b.align = b.align === o ? '' : b.align || 'left'; }
           const ni = v(uno(np, 'numId')); if (np && ni && ni !== '0') { const l = +(v(uno(np, 'ilvl')) || 0); const q = (num[ni] || [])[l] || {}, p = /\)\s*$/.test(q.t || ''), ff = /%\d.*%\d/.test(q.t || '') || !l && q.f === 'decimal' && /%1.*%2/.test(((num[ni] || [])[1] || {}).t || '') ? 'm' : { decimal: p ? '1p' : '', lowerLetter: p ? 'ap' : 'a', upperLetter: 'A', lowerRoman: 'i', upperRoman: 'I' }[q.f] || '', pre = l % 3 === 1 ? /^ap?$/.test(ff) && 'a' : l % 3 === 2 ? ff === 'i' && 'i' : 0; b.lista = { tipo: q.f === 'bullet' ? 'ul' : 'ol', nivel: l, id: +ni }; if (ff && !pre && q.f !== 'bullet') b.lista.f = ff; if (q.i > 1 && q.f !== 'bullet') b.lista.ini = q.i; }
-          else if (ind && b.estilo !== 'cita') b.sangria = Math.max(0, Math.round((+(v(ind, 'left') || v(ind, 'start')) || 0) / 720));
+          else if (ind && b.estilo !== 'cita') b.sangria = Math.max(0, Math.round((+(v(ind, 'left') || v(ind, 'start')) || 0) / 36) / 20);
           const es = esp(pp, cs.reduce((g, s) => esp(s.ppr, g, nor.tam), e0), nor.tam), tit = /^h/.test(b.estilo); if (es.il !== eN.il) b.il = es.il; if (es.an !== (tit ? estT[b.estilo].an : 0)) b.an = es.an; if (es.de !== (tit ? estT[b.estilo].de : 8)) b.de = es.de; if (es.prim && !b.lista) b.prim = es.prim;
           if (si(uno(pp, 'pageBreakBefore')) || sig) b.salto = true; sig = false;
           const mk = uno(pp, 'rPr'); if (uno(mk, 'ins')) b.tc = 'ins'; if (uno(mk, 'del')) b.tc = 'del';
@@ -199,7 +202,7 @@ const Docx = (() => {
       if (w && h) for (const k in PAPEL) { const d = Math.abs(PAPEL[k][0] - w) + Math.abs(PAPEL[k][1] - h); if (d < m) { m = d; aj.papel = k; } }
       if (titS || si(uno(sp, 'titlePg'))) aj.sinPrim = true;
       const bo = uno(sp, 'pgBorders'), bt = bo && uno(bo, 'top'), bv = bt && v(bt, 'val'); if (bv && !/^(nil|none)$/.test(bv)) { aj.borde = bv === 'double' ? 'double' : /dash|dot/i.test(bv) ? 'dashed' : +v(bt, 'sz') >= 18 ? 'thick' : 'single'; const c = v(bt, 'color'); if (/^[0-9a-f]{6}$/i.test(c)) aj.bcol = c; }
-      const l = v(uno(sp, 'pgMar'), 'left'); if (l) aj.margen = Math.round(l / 144) / 10;
+      const pm = uno(sp, 'pgMar'), l = v(pm, 'left'); if (l) { aj.margen = Math.round(l / 1.44) / 1000; const q = ['top', 'right', 'bottom', 'left'].map(k => Math.round(Math.abs(v(pm, k) ?? l) / 1.44) / 1000); if (q.some(x => x !== q[3])) aj.mar = q; }
       for (const [t, k] of [['headerReference', 'encabezado'], ['footerReference', 'pie']]) for (const r of hijos(sp, t)) {
         if (v(r, 'type') && v(r, 'type') !== 'default') continue; const x = rels[r.getAttributeNS(R, 'id')], d = x && await xml(ruta(x)); if (!d) continue;
         const wm = [...d.getElementsByTagNameNS('urn:schemas-microsoft-com:vml', 'textpath')].map(x => x.getAttribute('string')).find(Boolean); if (wm) aj.marca = wm.slice(0, 40);
@@ -212,5 +215,5 @@ const Docx = (() => {
     for (const k in estT) if (JSON.stringify(estT[k]) !== JSON.stringify(EST0[k])) (aj.est = aj.est || {})[k] = estT[k];
     return { bloques, comentarios, ajustes: aj };
   }
-  return { escribir, leer, PAPEL, medidas, estilo };
+  return { escribir, leer, PAPEL, medidas, margenes, estilo };
 })();

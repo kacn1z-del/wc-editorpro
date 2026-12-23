@@ -33,13 +33,14 @@ const Comparar = (() => {
     for (let i = 1; i < ops.length - 1; i++) if (ops[i][0] === '=' && ops[i - 1][0] !== '=' && ops[i + 1][0] !== '=' && /^\s+$/.test(a[ops[i][1]].x || '')) { ops.splice(i, 1, ['-', ops[i][1]], ['+', , ops[i][2]]); i++; }
     const runs = []; let d = [], s = [];
     const pon = r => { const u = runs[runs.length - 1]; if (u && u.x != null && r.x != null && Modelo.mismo(u, r)) u.x += r.x; else runs.push({ ...r }); };
-    const letras = l => l.flatMap(r => r.x == null ? [r] : [...r.x].map(x => ({ ...r, x }))), igual = r => { const q = { ...r }; delete q.tc; return q; };
+    const letras = l => l.flatMap(r => r.x == null ? [r] : [...r.x].map(x => ({ ...r, x }))), igual = r => { const q = { ...r }; delete q.tc; return q; }, conF = (v, n) => { if (!fino || n.x == null) return n; const a = Modelo.pinta(v), q = { ...n }; delete q.fm; if (a !== Modelo.pinta(n)) q.fm = a; return q; };
     /* fino: dentro de una palabra cambiada, solo marca las letras que cambiaron */
-    const vacia = () => { let fin = []; if (fino && d.length && s.length) { d = letras(d); s = letras(s); while (d.length && s.length && igP(d[0], s[0])) { pon(igual(s.shift())); d.shift(); } while (d.length && s.length && igP(d[d.length - 1], s[s.length - 1])) { fin.unshift(igual(s.pop())); d.pop(); } } d.forEach(pon); s.forEach(pon); fin.forEach(pon); d = []; s = []; };
-    for (const [o, i, j] of ops) { if (o === '=') { vacia(); pon(b[j]); } else if (o === '-') d.push({ ...a[i], tc: 'del' }); else s.push({ ...b[j], tc: 'ins' }); }
+    const vacia = () => { let fin = []; if (fino && d.length && s.length) { d = letras(d); s = letras(s); while (d.length && s.length && igP(d[0], s[0])) { pon(conF(d.shift(), igual(s.shift()))); } while (d.length && s.length && igP(d[d.length - 1], s[s.length - 1])) { fin.unshift(conF(d.pop(), igual(s.pop()))); } } d.forEach(pon); s.forEach(pon); fin.forEach(pon); d = []; s = []; };
+    for (const [o, i, j] of ops) { if (o === '=') { vacia(); pon(conF(a[i], b[j])); } else if (o === '-') d.push({ ...a[i], tc: 'del' }); else s.push({ ...b[j], tc: 'ins' }); }
     vacia(); return { ...n, runs };
   }
   const clave = b => b.t + (b.linea ? '―' : b.indice ? '≡' : '') + nb(Modelo.textoB(b));
+  const cambioF = (a, b) => a.t === 'p' ? a.runs.length !== b.runs.length || a.runs.some((r, i) => !Modelo.mismo(r, b.runs[i])) : forma(a) === forma(b);
   const todo = (b, tc) => b.t === 'p' ? { ...b, tc, runs: b.runs.map(r => ({ ...r, tc })) } : { ...b, tc };
   function comparar(viejo, nuevo, fino) {
     const ka = viejo.map(clave), kb = nuevo.map(clave);
@@ -55,7 +56,7 @@ const Comparar = (() => {
       while (k < I.length) out.push(todo(I[k++], 'ins'));
       D = []; I = [];
     };
-    for (const [o, i, j] of lcs(ka, kb, (x, y) => x === y)) { if (o === '=') { vacia(); out.push(nuevo[j]); } else if (o === '-') D.push(viejo[i]); else I.push(nuevo[j]); }
+    for (const [o, i, j] of lcs(ka, kb, (x, y) => x === y)) { if (o === '=') { vacia(); out.push(fino && cambioF(viejo[i], nuevo[j]) ? parrafo(viejo[i], nuevo[j], true) : nuevo[j]); } else if (o === '-') D.push(viejo[i]); else I.push(nuevo[j]); }
     vacia(); return out;
   }
   return { comparar };

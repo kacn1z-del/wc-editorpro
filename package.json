@@ -5,7 +5,7 @@
   "main": "main.js",
   "scripts": {
     "build": "node legal/build.js",
-    "test": "node legal/build.js && node legal/test/prueba.js && node legal/test/word.js && node legal/test/editor.js && node legal/test/paginas.js && node legal/test/objetos.js && node legal/test/vivo.js",
+    "test": "node legal/build.js && node legal/test/prueba.js && node legal/test/word.js && node legal/test/editor.js && node legal/test/paginas.js && node legal/test/objetos.js && node legal/test/vivo.js && node legal/test/oficina.js",
     "start": "electron .",
     "package-win": "electron-packager . wc-legal --platform=win32 --arch=x64 --out=dist --overwrite --icon=icon.ico"
   },
