@@ -94,7 +94,7 @@ const Modelo = (() => {
       if (n.classList.contains('tab')) return pon({ x: '\t', ...f }, c); const mt = /mso-tab-count:\s*(\d+)/.exec(n.getAttribute('style') || ''); if (mt) return pon({ x: '\t'.repeat(Math.min(12, mt[1])), ...f }, c);
       if (n.dataset.nota) return pon({ nota: n.dataset.nota, ...(n.dataset.fin ? { fin: 1 } : {}), ...(f.tc ? { tc: f.tc } : {}), ...(f.cm ? { cm: f.cm } : {}) }, c);
       if (n.classList.contains('finales')) return; if (n.dataset.mk) { if (ID.test(n.dataset.mk)) pon({ mk: n.dataset.mk, ...(f.tc ? { tc: f.tc } : {}) }, c); return; }
-      if (n.classList.contains('indice')) { cierra(); out.push({ t: 'p', estilo: 'normal', align: '', sangria: 0, runs: [], indice: true, ...(c.nc ? { nc: c.nc } : {}), ...(c.or ? { or: c.or } : {}) }); return; }
+      if (n.classList.contains('indice')) { cierra(); out.push({ t: 'p', estilo: 'normal', align: '', sangria: 0, runs: [], indice: /^(l|c:[\p{L} ]{1,20})$/u.test(n.dataset.in || '') ? n.dataset.in : true, ...(c.nc ? { nc: c.nc } : {}), ...(c.or ? { or: c.or } : {}) }); return; }
       if (n.nodeName === 'IMG') { const s = n.getAttribute('src') || ''; if (/^data:image\//.test(s)) pon({ img: s, /* el atributo, no lo que mide en pantalla: en el teléfono las imágenes grandes se ven achicadas */ w: +n.getAttribute('width') || n.width || n.naturalWidth || 200, h: +n.getAttribute('height') || n.height || n.naturalHeight || 150, ...(/^[lr]$/.test(n.dataset.fl || '') ? { fl: n.dataset.fl } : {}), ...(n.dataset.fig && n.dataset.fig.length < 2e4 ? { fig: n.dataset.fig } : {}) }, c); return; }
       if (n.nodeName === 'TABLE') {
         cierra();
@@ -199,7 +199,7 @@ const Modelo = (() => {
         h += htmlP(b, 'li'); continue;
       }
       baja(0);
-      if (b.t === 'p') h += b.indice ? '<div class="indice" contenteditable="false"></div>' : b.linea ? '<hr>' : htmlP(b, TAG[b.estilo] || 'p');
+      if (b.t === 'p') h += b.indice ? `<div class="indice"${b.indice === true ? '' : ` data-in="${esc(b.indice)}"`} contenteditable="false"></div>` : b.linea ? '<hr>' : htmlP(b, TAG[b.estilo] || 'p');
       else h += `<table${b.borde && !b.cab && !b.ap ? '' : ` class="${[b.borde ? '' : 'sin-borde', b.cab ? 'cab' : '', b.ap ? 'ap' : ''].filter(Boolean).join(' ')}"`}${b.mx ? ` data-mx="${esc(b.mx)}"` : ''}${b.tc ? ` data-tc="${b.tc}"` : ''}>${b.cols ? `<colgroup>${b.cols.map(x => `<col style="width:${x}%">`).join('')}</colgroup>` : ''}<tbody>` + b.filas.map(f => '<tr>' + f.map(c => { const t = c.th ? 'th' : 'td'; return `<${t}${c.cs > 1 ? ` colspan="${c.cs}"` : ''}${c.rs > 1 ? ` rowspan="${c.rs}"` : ''}${c.fo ? ` data-fo="${c.fo}"` : ''}${c.fondo || c.va ? ` style="${[c.fondo ? 'background-color:#' + c.fondo : '', c.va ? 'vertical-align:' + c.va : ''].filter(Boolean).join(';')}"` : ''}>${html(c.bloques) || '<p><br></p>'}</${t}>`; }).join('') + '</tr>').join('') + '</tbody></table>';
     }
     baja(0); return h + (nc ? '</div>' : '') + (or ? '</div>' : '');

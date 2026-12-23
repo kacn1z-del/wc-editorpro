@@ -30,6 +30,7 @@ Editor de documentos para abogados en Costa Rica: la base de Word, con machotes,
 - `legal/src/tiempo.js`: cronómetro y tiempo por caso, y aviso de conflicto de interés.
 - `legal/src/formularios.js`: estilos propios, campos para llenar (controles de contenido de Word) y formulario con el texto fijo.
 - `legal/src/pestanas.js` y `recorte.js`: varios documentos abiertos; recortar, girar y ajustar imágenes.
+- `legal/src/ortografia.js` e `indices.js`: corrector propio; índices de figuras, tablas y leyes citadas.
 - `legal/src/membrete.js`: membrete con logo, pie y número de página; comentarios con respuestas; sumas de tablas que se actualizan solas.
 - `legal/src/wcarte.js`: WC Arte, texto artístico con estilos y formas.
 - `legal/src/tablas.js`: unir y separar celdas en las dos direcciones, filas y columnas, diseños, encabezado repetido y suma.
@@ -39,6 +40,7 @@ Editor de documentos para abogados en Costa Rica: la base de Word, con machotes,
 - `legal/src/ia.js`: asistente opcional con la clave de Groq de cada persona. Es lo único que manda texto a internet, y solo al tocar Enviar.
 - `legal/src/mensajes.js`: correos, WhatsApp, redes, y los machotes de contratación pública y académicos.
 - `lib/`: pdf.js y Tesseract con el español (licencia Apache 2.0). Se descargan la primera vez que se usan y quedan guardados. `pdf-lib` (licencia MIT) une los expedientes.
+- `lib/orto-es.js`: diccionario es_CR de RLA-ES, sin cambios (licencia MPL 1.1).
 - `legal/vendor/`: JSZip y qrcode-generator (licencia MIT).
 - `legal/src/diccionario.txt`: diccionario de seis lenguas, tomado de Matriz Contable. Es gratuito: no debe quedar detrás de un pago. Las fuentes conocidas están en la pantalla Diccionario; falta documentar el resto y confirmar los permisos.
 - `wc-diccionario.json`: las mismas palabras en el formato que descarga el editor anterior. No cambiarlo de lugar.
