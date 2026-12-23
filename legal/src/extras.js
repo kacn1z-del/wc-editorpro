@@ -61,7 +61,7 @@ function editaImagen(im, tam) {
   c.querySelector('.ppal').onclick = () => { const k = im.naturalHeight && im.naturalWidth ? im.naturalHeight / im.naturalWidth : im.height / (+im.getAttribute('width') || im.width), w = Math.round(tot() * $('#ir').value / 100); cerrar(); opera(() => { im.setAttribute('width', w); im.setAttribute('height', Math.round(w * k)); if (pos.length === 1) return alLado(im, pos); alLado(im, ''); if (p()) p().style.textAlign = pos; }); };
   c.querySelector('[data-v=q]').onclick = () => { cerrar(); opera(() => { const b = p(); im.remove(); if (b && !b.textContent && !b.querySelector('br,img')) b.innerHTML = '<br>'; }); };
 }
-ed.addEventListener('click', e => { const n = e.target.closest('.nota'), a = e.target.closest('a'), im = e.target.closest('img'); if (a) e.preventDefault(); if (document.body.classList.contains('lectura')) { const q = (a && a.getAttribute('href') || '')[0] === '#' ? a.getAttribute('href').slice(1) : (e.target.closest('[data-rf]') || { dataset: {} }).dataset.rf; if (q) return vaA(q); const u = a && Modelo.enlace(a.getAttribute('href')); if (u) window.open(u, '_blank', 'noopener'); return; } if (n) editaNota(n); else if (e.target.closest('[data-mk]')) editaMarcador(e.target.closest('[data-mk]')); else if (im) editaImagen(im); else if (a && getSelection().isCollapsed) editaEnlace(a); });
+ed.addEventListener('click', e => { const n = e.target.closest('.nota'), a = e.target.closest('a'), im = e.target.closest('img'); if (a) e.preventDefault(); if (document.body.classList.contains('lectura')) { const q = (a && a.getAttribute('href') || '')[0] === '#' ? a.getAttribute('href').slice(1) : (e.target.closest('[data-rf]') || { dataset: {} }).dataset.rf; if (q) return vaA(q); const u = a && Modelo.enlace(a.getAttribute('href')); if (u) window.open(u, '_blank', 'noopener'); return; } if (e.target.closest('.ct')) return llenaCt(e.target.closest('.ct')); if (cerradoD() && !a) return; if (n) editaNota(n); else if (e.target.closest('[data-mk]')) editaMarcador(e.target.closest('[data-mk]')); else if (im) editaImagen(im); else if (a && getSelection().isCollapsed) editaEnlace(a); });
 
 /* Tablas: color de celda, unir, separar y ancho de columnas */
 const colDe = c => lugarC(rejaT(c.closest('table')), c)[1];
@@ -117,7 +117,7 @@ function estadisticas() {
 
 /* Modo lectura y lectura en voz alta */
 function barrita(h) { const c = $('#cambio'); c.innerHTML = h; c.hidden = false; }
-function lectura(si = !document.body.classList.contains('lectura')) { document.body.classList.toggle('lectura', si); ed.contentEditable = String(!si && !doc.bloq); if (si) { ed.blur(); barrita('<button data-a="lectura">✕ Salir de lectura</button><button data-a="voz">🔊 Escuchar</button>'); } else { calla(); $('#cambio').hidden = true; } }
+function lectura(si = !document.body.classList.contains('lectura')) { document.body.classList.toggle('lectura', si); ed.contentEditable = String(!si && !cerradoD()); if (si) { ed.blur(); barrita('<button data-a="lectura">✕ Salir de lectura</button><button data-a="voz">🔊 Escuchar</button>'); } else { calla(); $('#cambio').hidden = true; } }
 let hablando = false; const calla = () => { hablando = false; if (window.speechSynthesis) speechSynthesis.cancel(); resalta('voz', []); };
 function voz() {
   if (hablando) { calla(); return document.body.classList.contains('lectura') ? lectura(true) : void ($('#cambio').hidden = true); } if (!window.speechSynthesis) return avisa('Este dispositivo no puede leer en voz alta');

@@ -34,7 +34,7 @@ const Modelo = (() => {
   /* Espaciado del párrafo: il = interlineado, an/de = espacio antes/después (pt), prim = primera línea (pt) */
   const TABS = /^\d{1,4}(\.\d)?[lcrd][._-]?(,\d{1,4}(\.\d)?[lcrd][._-]?){0,11}$/;
   const VIN = { vc: '✅', vf: '➡️', ve: '⭐', vd: '🔹', vp: '📌', vg: '–', vs: '▪' };
-  const ESP = ['il', 'an', 'de', 'prim', 'sig', 'jun', 'fondo', 'marco', 'tabs', 'pm'];
+  const ESP = ['il', 'an', 'de', 'prim', 'sig', 'jun', 'fondo', 'marco', 'tabs', 'pm', 'ep'];
   function espacio(s, h) {
     const l = s.getPropertyValue('--il') || (/%$/.test(s.lineHeight) ? parseFloat(s.lineHeight) / 100 : /^[\d.]+$/.test(s.lineHeight) ? s.lineHeight : ''), a = pt(s.marginTop), d = pt(s.marginBottom), p = pt(s.textIndent);
     if (+l >= .5 && +l <= 6) h.il = Math.round(l * 100) / 100; if (a >= 0 && a !== null && a <= 200) h.an = a; if (d >= 0 && d !== null && d <= 200) h.de = d; if (p && Math.abs(p) <= 200) h.prim = p;
@@ -45,7 +45,7 @@ const Modelo = (() => {
   const pinta = r => { const o = {}; for (const k in FK) if (r[k] && (FK[k] === 1 || FK[k](r[k]))) o[k] = FK[k] === 1 ? true : r[k]; return JSON.stringify(o); };
   const fmDe = s => { try { const o = JSON.parse(s); return o && typeof o === 'object' ? pinta(o) : ''; } catch (e) { return ''; } };
   /* Lo mismo para el párrafo */
-  const nu = (a, z) => x => typeof x === 'number' && x >= a && x <= z, FP = { estilo: x => /^(h[1-3]|cita)$/.test(x), align: x => /^(left|center|right|justify)$/.test(x), sangria: x => nu(.01, 40)(x), il: nu(.5, 6), an: nu(0, 200), de: nu(0, 200), prim: x => x !== 0 && nu(-200, 200)(x), sig: x => x === true, jun: x => x === true, fondo: x => /^[0-9a-f]{6}$/.test(x), marco: x => /^(caja|izq|sup|inf|aye)$/.test(x), tabs: x => TABS.test(x) };
+  const nu = (a, z) => x => typeof x === 'number' && x >= a && x <= z, FP = { estilo: x => /^(h[1-3]|cita)$/.test(x), align: x => /^(left|center|right|justify)$/.test(x), sangria: x => nu(.01, 40)(x), il: nu(.5, 6), an: nu(0, 200), de: nu(0, 200), prim: x => x !== 0 && nu(-200, 200)(x), sig: x => x === true, jun: x => x === true, fondo: x => /^[0-9a-f]{6}$/.test(x), marco: x => /^(caja|izq|sup|inf|aye)$/.test(x), tabs: x => TABS.test(x), ep: x => /^[a-z0-9]{4,12}$/.test(x) };
   const pintaP = b => { const o = {}; for (const k in FP) if (b[k] != null && FP[k](b[k]) && !(k === 'align' && b[k] === 'left' && !/^h/.test(b.estilo))) o[k] = b[k]; return JSON.stringify(o); }, pmDe = s => { try { const o = JSON.parse(s); return o && typeof o === 'object' ? pintaP(o) : ''; } catch (e) { return ''; } };
   const ponP = (b, s) => { const c = { ...b }; for (const k in FP) delete c[k]; return Object.assign(c, { estilo: 'normal', align: '', sangria: 0 }, JSON.parse(s)); };
   /* Columna en que empieza cada celda, contando las que bajan de filas anteriores */
@@ -104,6 +104,7 @@ const Modelo = (() => {
         return;
       }
       // Listas pegadas desde Word: vienen como párrafos con la viñeta escrita
+      if (n.dataset.ct && n.nodeName === 'SPAN') { const q = ct(n.dataset.ct); if (q) { let y = n; const w = document.createTreeWalker(n, 4), a = w.nextNode(); let g = formato(n, f); const cad = []; for (y = a && a.parentElement; y && y !== n; y = y.parentElement) cad.unshift(y); cad.forEach(z => g = formato(z, g)); const x = n.textContent.replace(/[\t\r\n]+/g, ' ').replace(/\u200b/g, ''); if (x) pon({ x, ...g, ct: q }, c); return; } }
       const mso = /mso-list:\s*l(\d+) level(\d+)/.exec(n.getAttribute('style') || ''); if (/mso-list:\s*ignore/i.test(n.getAttribute('style') || '')) return;
       const g = formato(n, f); if (n.dataset && /^[2-4]$/.test(n.dataset.ci || '')) g.ci = +n.dataset.ci;
       if (!BLOQUE.test(n.nodeName)) return n.childNodes.forEach(k => camina(k, g, c));
@@ -118,7 +119,7 @@ const Modelo = (() => {
       if (mso) { const v = [...n.querySelectorAll('span')].find(x => /mso-list:\s*ignore/i.test(x.getAttribute('style') || '')); h.lista = { tipo: v && /^\s*[\da-z]{1,4}[.)]/i.test(v.textContent) ? 'ol' : 'ul', nivel: Math.min(8, mso[2] - 1), id: 'w' + mso[1] }; h.sangria = 0; delete h.prim; }
       if (n.classList.contains('salto')) h.salto = true; if (n.dataset.sec && !n.closest('table,li,.cols')) h.sec = sec(n.dataset.sec);
       if (n.classList.contains('clausula')) { h.clausula = true; h.cid = n.dataset.cid; }
-      if (/^(P|DIV|H[1-6]|LI|BLOCKQUOTE)$/.test(n.nodeName)) { const q = hex(n.style.backgroundColor), M = /(?:^| )m-(caja|izq|sup|inf|aye)(?: |$)/.exec(n.className); if (q && q !== 'ffffff') h.fondo = q; if (M) h.marco = M[1]; if (TABS.test(n.dataset.tabs || '')) h.tabs = n.dataset.tabs; for (const k of ['sig', 'jun']) if (n.classList.contains(k)) h[k] = true; if (n.dataset.pm) { const v = pmDe(n.dataset.pm); if (v) h.pm = v; } }
+      if (/^(P|DIV|H[1-6]|LI|BLOCKQUOTE)$/.test(n.nodeName)) { const q = hex(n.style.backgroundColor), M = /(?:^| )m-(caja|izq|sup|inf|aye)(?: |$)/.exec(n.className); if (q && q !== 'ffffff') h.fondo = q; if (M) h.marco = M[1]; if (TABS.test(n.dataset.tabs || '')) h.tabs = n.dataset.tabs; for (const k of ['sig', 'jun']) if (n.classList.contains(k)) h[k] = true; const EP = /(?:^| )ep-([a-z0-9]{4,12})(?: |$)/.exec(n.className); if (EP && /^(P|DIV|LI)$/.test(n.nodeName)) h.ep = EP[1]; if (n.dataset.pm) { const v = pmDe(n.dataset.pm); if (v) h.pm = v; } }
       if (n.dataset.tc) h.tc = n.dataset.tc;
       const antes = out.length;
       if (!/^(UL|OL)$/.test(n.nodeName) && ![...n.children].some(k => BLOQUE.test(k.nodeName))) cur = nuevo(h);
@@ -131,9 +132,11 @@ const Modelo = (() => {
     return out;
   }
 
-  const CL = ['b', 'i', 'u', 's', 'tam', 'fuente', 'color', 'fondo', 'va', 'cap', 'tc', 'fm', 'cm', 'ref', 'link', 'nota', 'fin', 'mk', 'cp', 'rf', 'ci'];
+  const CL = ['b', 'i', 'u', 's', 'tam', 'fuente', 'color', 'fondo', 'va', 'cap', 'tc', 'fm', 'cm', 'ref', 'link', 'nota', 'fin', 'mk', 'cp', 'rf', 'ci', 'ct'];
   /* Parte con otro encabezado: se guarda solo lo que se entiende */
   const sec = s => { try { const o = JSON.parse(s); if (!o || typeof o !== 'object') return ''; if (o.off === true) return '{"off":true}'; const t = (x, n) => typeof x === 'string' ? x.split('\n').map(q => q.trim()).filter(Boolean).slice(0, n).join('\n').slice(0, 1500) : ''; return JSON.stringify({ e: t(o.e, 6), p: t(o.p, 6), ...(Number.isInteger(o.n) && o.n > 0 && o.n < 10000 ? { n: o.n } : {}) }); } catch (e) { return ''; } };
+  /* Campo para llenar, escrito siempre igual; '' si no se entiende */
+  const ct = s => { try { const o = JSON.parse(s), t = (x, n) => typeof x === 'string' ? x.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n) : ''; if (!/^[a-z0-9]{3,12}$/.test(o.i) || !/^[tlcf]$/.test(o.k) || !t(o.n, 80)) return ''; const p = o.k === 'l' && Array.isArray(o.o) ? o.o.map(x => t(x, 200)).filter(Boolean).slice(0, 100) : []; if (o.k === 'l' && !p.length) return ''; return JSON.stringify({ i: o.i, k: o.k, n: t(o.n, 80), ...(p.length ? { o: p } : {}), ...(o.v ? { v: 1 } : {}) }); } catch (e) { return ''; } };
   const mismo = (a, b) => CL.every(k => (a[k] || '') === (b[k] || ''));
   const textoB = b => b.t === 'p' ? b.runs.map(r => r.x || (r.img ? '\ufffc' : r.nota ? ` [Nota: ${r.nota}]` : '')).join('') : b.filas.map(f => f.map(c => c.bloques.map(textoB).join('\n')).join('\t')).join('\n');
   const texto = bs => bs.map(textoB).join('\n');
@@ -148,6 +151,7 @@ const Modelo = (() => {
     if (r.color) s.push('color:#' + r.color); if (r.fondo) s.push('background-color:#' + r.fondo); if (r.cap) s.push(r.cap === 'may' ? 'text-transform:uppercase' : 'font-variant:small-caps');
     if (r.va) h = `<${r.va}>${h}</${r.va}>`; if (r.s) h = `<s>${h}</s>`; if (r.u) h = `<u>${h}</u>`; if (r.i) h = `<i>${h}</i>`; if (r.b) h = `<b>${h}</b>`;
     if (s.length) h = `<span style="${s.join(';')}">${h}</span>`;
+    if (r.ct) h = `<span class="ct" data-ct="${esc(r.ct)}" contenteditable="false">${h}</span>`;
     if (r.ci) h = `<span data-ci="${r.ci}">${h}</span>`;
     if (r.fm && !r.tc) h = `<span class="fm" data-fm="${esc(r.fm)}">${h}</span>`;
     if (r.link) h = `<a href="${esc(r.link)}">${h}</a>`;
@@ -173,7 +177,7 @@ const Modelo = (() => {
         runs = [...(r.x.length > m[0].length ? [{ ...r, x: r.x.slice(m[0].length) }] : []), ...runs.slice(k + 1)];
       }
     } else if (b.clausula) cl.push('clausula');
-    if (b.salto) cl.push('salto'); if (b.sig) cl.push('sig'); if (b.jun) cl.push('jun'); if (b.marco) cl.push('m-' + b.marco);
+    if (b.salto) cl.push('salto'); if (b.sig) cl.push('sig'); if (b.jun) cl.push('jun'); if (b.marco) cl.push('m-' + b.marco); if (b.ep) cl.push('ep-' + b.ep);
     const at = (cl.length ? ` class="${cl.join(' ')}"` : '') + (cl.includes('clausula') ? ` data-cid="${b.cid || nid()}"` : '') + (st.length ? ` style="${st.join(';')}"` : '') + (b.tabs ? ` data-tabs="${b.tabs}"` : '') + (b.sec ? ` data-sec="${esc(b.sec)}"` : '') + (b.tc ? ` data-tc="${b.tc}"` : b.pm ? ` data-pm="${esc(b.pm)}"` : '');
     // une ins/del contiguos en un solo cambio
     const cuerpo = (pre + runs.map(htmlRun).join('')).replace(/<\/ins><ins>|<\/del><del>/g, '');
@@ -214,6 +218,6 @@ const Modelo = (() => {
     }
     return out;
   }
-  return { sec, leer, html, deHTML, limpiar, texto, textoB, resolver, ordinal, masc, RE_CL, esc, nid, mismo, formato, pinta, pintaP, ponP, pmDe, rejilla, htmlRun, pt, enlace, ID, TABS, VIN };
+  return { ct, sec, leer, html, deHTML, limpiar, texto, textoB, resolver, ordinal, masc, RE_CL, esc, nid, mismo, formato, pinta, pintaP, ponP, pmDe, rejilla, htmlRun, pt, enlace, ID, TABS, VIN };
 })();
 if (typeof module !== 'undefined') module.exports = Modelo;
