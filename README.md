@@ -14,6 +14,7 @@ Editor de documentos para abogados en Costa Rica: la base de Word, con machotes,
 - `legal/src/resto.js` y `legal/src/oficina.js`: stickers, viñetas, citas, sobre, portapapeles, frases, zoom, vocabulario, audio a texto y machotes de oficina.
 - `legal/src/sala.js`: edición entre varias personas, cifrada, sobre la base de datos en vivo de Firebase. Las reglas deben permitir leer y escribir en `docs/$sala`, sin permitir leer `docs`.
 - `legal/src/mundo.js`: idioma del editor (no se inventa vocabulario), himno en bribri, imágenes con IA y código de integridad.
+- `legal/src/animo.js`: mensaje del día de Sibö. Solo usa palabras que están en el diccionario.
 - `legal/src/office.js`: puente con Matriz Contable (misma dirección web). Lee `mcr_libros` sin escribir en ella y usa la base `kcn_office`; también lee archivos .xlsx.
 - `legal/src/wcarte.js`: WC Arte, texto artístico con estilos y formas.
 - `legal/src/tablas.js`: unir y separar celdas en las dos direcciones, filas y columnas, diseños, encabezado repetido y suma.

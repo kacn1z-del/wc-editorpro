@@ -329,6 +329,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (hablan
 /*SALA*/
 /*MUNDO*/
 /*OFFICE*/
+/*ANIMO*/
 /*TABULA*/
 /*INICIO*/
 /*MAS*/
@@ -347,7 +348,7 @@ window.wcAtras = () => { const pn = $('#pant'); if (pn) { pn.querySelector('[dat
   if (!d) { const t = (await BD.todos()).filter(x => x.id[0] !== '_').sort((a, b) => b.mod - a.mod); d = t[0]; }
   if (!d) { let v = ''; try { v = localStorage.getItem('wc_editor_autosave') || localStorage.getItem('wc_autosave') || ''; } catch (e) { /* sin acceso */ } d = nuevoDoc(v ? 'Documento del editor anterior' : 'Documento nuevo', v ? Modelo.limpiar(v) : '<p><br></p>'); }
   await abre(d); if (gusto.idi && gusto.idi !== 'es') ponIdioma(); const iv = RE_SALA.exec(location.hash); if (iv) { history.replaceState(null, '', location.pathname + '#doc'); entraS(iv[1], iv[2]); } else if (location.hash === '#matriz') { history.replaceState(null, '', location.pathname + '#doc'); await llegaMx(); } else if (gusto.inicio !== false && location.hash !== '#doc') await inicio();
-  const u = citas.filter(x => !x.ok && faltan(x.f) <= 3).length; if (u) avisa(u === 1 ? 'Tenés 1 plazo vencido o por vencer. Mirá Casos → Agenda.' : `Tenés ${u} plazos vencidos o por vencer. Mirá Casos → Agenda.`);
+  const u = citas.filter(x => !x.ok && faltan(x.f) <= 3).length; if (u) avisa(u === 1 ? 'Tenés 1 plazo vencido o por vencer. Mirá Casos → Agenda.' : `Tenés ${u} plazos vencidos o por vencer. Mirá Casos → Agenda.`); setTimeout(saludaA, u ? 6000 : 900);
 })();
 if ('serviceWorker' in navigator && !nativo() && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => { /* sin copia local */ });
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
