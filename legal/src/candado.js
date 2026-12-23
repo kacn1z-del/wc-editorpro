@@ -22,10 +22,11 @@ const BD = (() => {
   const escribe = f => new Promise((s, n) => { const t = db.transaction('d', 'readwrite'), o = t.objectStore('d'), g = o.get('_llave'); let mal = false; g.onsuccess = () => { if (!igual(g.result)) { mal = true; t.abort(); } else f(o); }; t.oncomplete = () => s(); t.onerror = t.onabort = () => { if (mal) ajena(); n(t.error || new Error('no se pudo guardar')); }; });
   const cifR = async (k, o) => ({ id: o.id, z: 1, ...await CAND.cierra(k, CAND.te.encode(JSON.stringify(o)), o.id) }), desR = async r => { if (!r || !r.z) return r; if (!K) { ajena(); throw new Error('cerrado'); } return JSON.parse(CAND.td.decode(await CAND.abre(K.k, r, r.id))); };
   const llave = async () => { await abre; return db ? await lee(s => s.get('_llave')) : null; }, abreCon = async (l, t, cod) => { const c = await CAND.desenvuelve(cod ? CAND.limpiaCod(t) : CAND.normaliza(t), cod ? l.r : l.p); K = { id: l.id2, k: await CAND.importa(c) }; return c; };
-  return {
-    pon: o => fila(async () => { await abre; if (!db) return void mem.set(o.id, structuredClone(o)); const r = K ? await cifR(K.k, o) : o; await escribe(s => s.put(r)); }),
+  const B = {
+    pon: o => fila(async () => { await abre; if (!db) return void mem.set(o.id, structuredClone(o)); const r = K ? await cifR(K.k, o) : o; await escribe(s => s.put(r)); if (B.alCambiar) B.alCambiar(o.id); }),
+    ids: () => fila(async () => { await abre; return db ? (await lee(s => s.getAllKeys())).filter(x => x !== '_llave') : [...mem.keys()]; }),
     da: i => fila(async () => { await abre; return db ? desR(await lee(s => s.get(i))) : mem.get(i); }),
-    borra: i => fila(async () => { await abre; if (!db) return void mem.delete(i); await escribe(s => s.delete(i)); }),
+    borra: i => fila(async () => { await abre; if (!db) return void mem.delete(i); await escribe(s => s.delete(i)); if (B.alCambiar) B.alCambiar(i); }),
     /* Con candado no se abren las versiones viejas: nadie las pide desde aquí y pesan mucho */
     todos: () => fila(async () => { await abre; if (!db) return [...mem.values()]; const l = (await lee(s => s.getAll())).filter(x => x.id !== '_llave' && !(x.z && x.id.startsWith('_ver'))), o = await Promise.all(l.map(x => desR(x).catch(e => { console.error('No se pudo abrir ' + x.id); return null; }))); return o.filter(Boolean); }),
     persiste: () => abre.then(() => !!db), llave, cerrado: async () => !K && !!await llave(), conClave: () => !!K,
@@ -36,6 +37,7 @@ const BD = (() => {
     quitar: clave => fila(async () => { const l = await llave(); if (!l) return; await abreCon(l, clave); const N = await Promise.all((await lee(s => s.getAll())).filter(x => x.id !== '_llave').map(desR)); await escribe(s => { for (const r of N) s.put(r); s.delete('_llave'); }); K = null; }),
     vaciar: () => fila(async () => { await abre; if (db) await new Promise((s, n) => { const t = db.transaction('d', 'readwrite'); t.objectStore('d').clear(); t.oncomplete = s; t.onerror = t.onabort = () => n(t.error); }); })
   };
+  return B;
 })();
 /* Respaldo con contraseña: el archivo dice qué es, y todo lo demás va cifrado */
 const b64R = b => { let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode.apply(null, b.subarray(i, i + 32768)); return btoa(s); }, deR = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
