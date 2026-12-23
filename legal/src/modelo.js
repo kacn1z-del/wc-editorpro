@@ -6,7 +6,7 @@
    nc: número de columnas de la sección donde está el bloque (2 o 3).
    sig: no separar del párrafo siguiente; jun: no partir entre hojas; fondo y marco ('caja','izq','sup','inf','aye'): sombreado y borde del párrafo.
    pm: formato que tenía antes el párrafo (cambio marcado), en JSON. cap en un run: 'may' o 'ver' (versalitas).
-   Celda: {bloques,cs,rs (filas que ocupa),va:'middle'|'bottom',fondo}. tabla.cab: la primera fila se repite en cada hoja.
+   Celda: {bloques,cs,rs (filas que ocupa),va:'middle'|'bottom',fondo}. tabla.mx: de qué libro, hoja y celdas de Matriz Contable salió. tabla.cab: la primera fila se repite en cada hoja.
    or: 'h' u 'v', posición de la hoja de los bloques que van en otra posición que el resto (<div class="giro" data-o="h">).
    tabs: posiciones de tabulación del párrafo ('468r.,113l': puntos, alineación y relleno); en el texto, '\t' es una tabulación.
    Bloques especiales sin texto: {linea} (línea horizontal) e {indice} (se arma con los títulos). */
@@ -99,7 +99,7 @@ const Modelo = (() => {
         cierra();
         const NR = n.rows.length, filas = [...n.rows].map((tr, y) => [...tr.cells].map(td => ({ bloques: leer(td), th: td.nodeName === 'TH', cs: td.colSpan || 1, ...(td.rowSpan > 1 && NR - y > 1 ? { rs: Math.min(td.rowSpan, NR - y) } : {}), ...(/^(middle|bottom)$/.test(td.style.verticalAlign) ? { va: td.style.verticalAlign } : {}), ...(hex(td.style.backgroundColor) ? { fondo: hex(td.style.backgroundColor) } : {}) })));
         const cs = [...n.querySelectorAll(':scope > colgroup > col')].map(x => parseFloat(x.style.width) || 0), nc = rejilla(filas).n;
-        out.push({ t: 'tabla', borde: !n.classList.contains('sin-borde'), filas, ...(n.classList.contains('cab') ? { cab: true } : {}), ...(cs.length === nc && cs.every(x => x > 0) ? { cols: cs } : {}), ...(n.dataset.tc ? { tc: n.dataset.tc } : {}), ...(c.nc ? { nc: c.nc } : {}), ...(c.or ? { or: c.or } : {}) });
+        out.push({ t: 'tabla', borde: !n.classList.contains('sin-borde'), filas, ...(n.classList.contains('cab') ? { cab: true } : {}), ...(/^\{"l":"dev_[\w-]{4,40}","h":"(?:[^"\\<>]|\\["\\]){1,100}","r":"[A-Z]{1,3}\d{1,4}:[A-Z]{1,3}\d{1,4}"\}$/.test(n.dataset.mx || '') ? { mx: n.dataset.mx } : {}), ...(cs.length === nc && cs.every(x => x > 0) ? { cols: cs } : {}), ...(n.dataset.tc ? { tc: n.dataset.tc } : {}), ...(c.nc ? { nc: c.nc } : {}), ...(c.or ? { or: c.or } : {}) });
         return;
       }
       // Listas pegadas desde Word: vienen como párrafos con la viñeta escrita
@@ -190,7 +190,7 @@ const Modelo = (() => {
       }
       baja(0);
       if (b.t === 'p') h += b.indice ? '<div class="indice" contenteditable="false"></div>' : b.linea ? '<hr>' : htmlP(b, TAG[b.estilo] || 'p');
-      else h += `<table${b.borde && !b.cab ? '' : ` class="${[b.borde ? '' : 'sin-borde', b.cab ? 'cab' : ''].filter(Boolean).join(' ')}"`}${b.tc ? ` data-tc="${b.tc}"` : ''}>${b.cols ? `<colgroup>${b.cols.map(x => `<col style="width:${x}%">`).join('')}</colgroup>` : ''}<tbody>` + b.filas.map(f => '<tr>' + f.map(c => { const t = c.th ? 'th' : 'td'; return `<${t}${c.cs > 1 ? ` colspan="${c.cs}"` : ''}${c.rs > 1 ? ` rowspan="${c.rs}"` : ''}${c.fondo || c.va ? ` style="${[c.fondo ? 'background-color:#' + c.fondo : '', c.va ? 'vertical-align:' + c.va : ''].filter(Boolean).join(';')}"` : ''}>${html(c.bloques) || '<p><br></p>'}</${t}>`; }).join('') + '</tr>').join('') + '</tbody></table>';
+      else h += `<table${b.borde && !b.cab ? '' : ` class="${[b.borde ? '' : 'sin-borde', b.cab ? 'cab' : ''].filter(Boolean).join(' ')}"`}${b.mx ? ` data-mx="${esc(b.mx)}"` : ''}${b.tc ? ` data-tc="${b.tc}"` : ''}>${b.cols ? `<colgroup>${b.cols.map(x => `<col style="width:${x}%">`).join('')}</colgroup>` : ''}<tbody>` + b.filas.map(f => '<tr>' + f.map(c => { const t = c.th ? 'th' : 'td'; return `<${t}${c.cs > 1 ? ` colspan="${c.cs}"` : ''}${c.rs > 1 ? ` rowspan="${c.rs}"` : ''}${c.fondo || c.va ? ` style="${[c.fondo ? 'background-color:#' + c.fondo : '', c.va ? 'vertical-align:' + c.va : ''].filter(Boolean).join(';')}"` : ''}>${html(c.bloques) || '<p><br></p>'}</${t}>`; }).join('') + '</tr>').join('') + '</tbody></table>';
     }
     baja(0); return h + (nc ? '</div>' : '') + (or ? '</div>' : '');
   }
