@@ -22,6 +22,7 @@ Editor de documentos para abogados en Costa Rica: la base de Word, con machotes,
 - `legal/src/cobros.js`: honorarios, gastos y pagos por caso, estado de cuenta, recibos y paso a Matriz.
 - `legal/src/encuaderna.js`: PDF para encuadernar, cuadernillo y copias compaginadas.
 - `legal/src/partes.js`: encabezado distinto por partes, letra capital y panel de títulos.
+- `legal/src/sibo.js`: la conversación con Sibö, igual que en Matriz y con su mismo servidor.
 - `legal/src/membrete.js`: membrete con logo, pie y número de página; comentarios con respuestas; sumas de tablas que se actualizan solas.
 - `legal/src/wcarte.js`: WC Arte, texto artístico con estilos y formas.
 - `legal/src/tablas.js`: unir y separar celdas en las dos direcciones, filas y columnas, diseños, encabezado repetido y suma.

@@ -336,9 +336,10 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (hablan
 /*COBROS*/
 /*ENCUA*/
 /*PARTES*/
+/*SIBOJS*/
 addEventListener('resize', () => { if (!doc) return; if (tel() !== document.body.classList.contains('tel')) acomoda(); aplica(); });
 /* Botón atrás de Android: true si había algo que cerrar */
-window.wcAtras = () => { const pn = $('#pant'); if (pn) { pn.querySelector('[data-p=x]').click(); return true; } if (document.body.classList.contains('lectura')) { lectura(false); return true; } if (!$('#menu').hidden) { cierraMenu(); return true; } if (!$('#velo').hidden) { cerrar(); return true; } return false; };
+window.wcAtras = () => { if (cierraS()) return true; const pn = $('#pant'); if (pn) { pn.querySelector('[data-p=x]').click(); return true; } if (document.body.classList.contains('lectura')) { lectura(false); return true; } if (!$('#menu').hidden) { cierraMenu(); return true; } if (!$('#velo').hidden) { cerrar(); return true; } return false; };
 
 (async () => {
   document.body.classList.toggle('tel', tel()); if (tel()) $('#mtabs').append($('#tabs'));
