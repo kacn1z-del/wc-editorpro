@@ -23,7 +23,7 @@ Editor de documentos para abogados en Costa Rica: la base de Word, con machotes,
 - `legal/src/encuaderna.js`: PDF para encuadernar, cuadernillo y copias compaginadas.
 - `legal/src/partes.js`: encabezado distinto por partes, letra capital y panel de títulos.
 - `legal/src/sibo.js`: la conversación con Sibö, igual que en Matriz y con su mismo servidor.
-- `legal/src/cuenta.js`: la misma cuenta de Matriz, mes de prueba y planes (`COBRO` apagado: nada se bloquea).
+- `legal/src/cuenta.js`: la misma cuenta de Matriz, mes de prueba y planes (`COBRO` apagado: nada se bloquea). `pagar/` es la página de pago con PayPal.
 - `legal/src/nube.js`: copia en la nube, cifrada en el aparato. Necesita las reglas de `legal/nube.rules` en Firebase.
 - `legal/src/protocolo.js`: control de escrituras (números, tomos y folios) e índice por quincena.
 - `legal/src/tachar.js`: versión del documento sin los datos marcados, tachar un PDF de afuera y PDF con contraseña (AES-256).
