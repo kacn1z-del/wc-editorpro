@@ -7,6 +7,7 @@ function regla() {
   let h = `<div class="bl" style="left:${mi * z}px;right:${md * z}px"></div>`; for (let k = Math.ceil(-mi * 2.54); k < (w - mi) * 2.54; k++) { const x = mi * z + k * c; if (x < 8 || x > W - 8) continue; h += k ? `<i style="left:${x}px">${Math.abs(k)}</i>` : ''; if (x + c / 2 < W - 8) h += `<i class="t" style="left:${x + c / 2}px"></i>`; }
   const b = (k, n, x) => `<button class="${k}" data-h="${k === 'mg' ? (n[7] === 'i' ? 'mi' : 'md') : k}" title="${n}" aria-label="${n}" style="left:${x}px"></button>`; h += b('mg', 'Margen izquierdo', mi * z) + b('mg', 'Margen derecho', W - md * z);
   const s = sangriaDe(); if (s) h += b('pr', 'Sangría de primera línea', (mi + s[0] + s[1]) * z) + b('fr', 'Sangría de las demás líneas', (mi + s[0]) * z) + b('iz', 'Sangría izquierda', (mi + s[0]) * z);
+  const bt = rango && ed.contains(rango.startContainer) && bloqueDe(rango.startContainer); if (bt && !bt.closest('table,.cols')) leeTabs(bt.dataset.tabs).forEach((t, i) => h += `<button class="tb" data-h="t${i}" title="Tabulación. Arrastrala para moverla" aria-label="Tabulación ${i + 1}" style="left:${(mi + t.p / 72) * z}px">${{ l: '└', r: '┘', c: '┴', d: '┴' }[t.a]}</button>`);
   if (r.h !== h) { const f = r.contains(document.activeElement) && document.activeElement.dataset.h; r.innerHTML = r.h = h; if (f) { const q = r.querySelector(`[data-h=${f}]`); if (q) q.focus(); } }
 }
 /* Sangría izquierda y de primera línea del párrafo actual, en pulgadas */
@@ -14,6 +15,7 @@ function sangriaDe() { const n = rango && ed.contains(rango.startContainer) && b
 function ponRegla(k, x) {
   if (doc.bloq) return avisa('El documento está bloqueado'); const w = medE(rango && rango.startContainer)[0], m = Docx.margenes(doc.aj).slice(), q = v => Math.round(v * 2.54 * 4) / 4 / 2.54, r3 = v => Math.round(v * 1000) / 1000;
   if (k === 'mi' || k === 'md') { const i = k === 'mi' ? 3 : 1, v = Math.min(w - m[4 - i] - 1, 4, Math.max(.2, k === 'mi' ? q(x) : q(w - x))); if (Math.abs(v - m[i]) < .004) return regla(); m[i] = r3(v); doc.aj = { ...doc.aj, margen: m[3], mar: m.every(y => y === m[3]) ? null : m }; aplica(); pinta(); marca(); return; }
+  if (k[0] === 't') { const p = Math.max(5, Math.min((w - m[1] - m[3]) * 72, Math.round(q(x - m[3]) * 144) / 2)); enParrafos(b => { const T = leeTabs(b.dataset.tabs); if (T[k[1]]) { T[k[1]].p = p; ponTabs(b, T); } }); pinta(); return regla(); }
   const s = sangriaDe(); if (!s) return; const util = w - m[1] - m[3] - .5; let v = Math.min(util, Math.max(0, q(x - m[3]))), [iz, pr] = s; if (k === 'pr') pr = v - iz; else if (k === 'fr') { pr = iz + pr - v; iz = v; } else { iz = v; if (iz + pr < 0) pr = -iz; }
   if (Math.abs(iz - s[0]) + Math.abs(pr - s[1]) < .004) return regla();
   enParrafos(b => { if (b.closest('table,.cols,li')) return; b.style.marginLeft = iz > .004 ? +(Math.round(iz * 40) / 40 * 96).toFixed(1) + 'px' : ''; b.style.textIndent = Math.abs(pr) > .004 ? Math.round(pr * 144) / 2 + 'pt' : ''; if (!b.getAttribute('style')) b.removeAttribute('style'); }); regla();

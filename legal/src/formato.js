@@ -55,7 +55,7 @@ function copiaFormato() {
   });
   cinta();
 }
-function borraFormato() { restaura(); opera(() => { document.execCommand('removeFormat'); if (!rango.collapsed) tramos().forEach(([t]) => { for (let x = t.parentNode; x && x !== ed && !esBloque(x); x = x.parentNode) if (x.nodeName === 'SPAN' && !x.className) x.removeAttribute('style'); }); bloquesSel().forEach(b => { b.removeAttribute('style'); b.classList.remove('sig', 'jun', 'm-caja', 'm-izq', 'm-sup', 'm-inf', 'm-aye'); if (!b.className) b.removeAttribute('class'); if (/^(H[1-3]|BLOCKQUOTE)$/.test(b.nodeName)) document.execCommand('formatBlock', false, 'P'); }); }); pintaEstado(); }
+function borraFormato() { restaura(); opera(() => { document.execCommand('removeFormat'); if (!rango.collapsed) tramos().forEach(([t]) => { for (let x = t.parentNode; x && x !== ed && !esBloque(x); x = x.parentNode) if (x.nodeName === 'SPAN' && !x.className) x.removeAttribute('style'); }); bloquesSel().forEach(b => { b.removeAttribute('style'); b.removeAttribute('data-tabs'); b.classList.remove('sig', 'jun', 'm-caja', 'm-izq', 'm-sup', 'm-inf', 'm-aye'); if (!b.className) b.removeAttribute('class'); if (/^(H[1-3]|BLOCKQUOTE)$/.test(b.nodeName)) document.execCommand('formatBlock', false, 'P'); }); }); pintaEstado(); }
 /* Sangría: las listas cambian de nivel; los párrafos se corren media pulgada */
 const mueve = d => { restaura(); const l = bloquesSel(); if (l.some(b => b.nodeName === 'LI')) return cmd(d > 0 ? 'indent' : 'outdent'); enParrafos(b => { const n = Math.max(0, Math.round((parseFloat(b.style.marginLeft) || 0) / 48) + d); b.style.marginLeft = n ? n * 48 + 'px' : ''; if (!b.getAttribute('style')) b.removeAttribute('style'); }); };
 const alInicio = b => { const r = document.createRange(); r.selectNodeContents(b); r.setEnd(rango.startContainer, rango.startOffset); return !r.toString().replace(/\u200b/g, ''); };
@@ -64,7 +64,7 @@ function tabula(atras) {
   if (c && ed.contains(c)) { const t = c.closest('table'), l = [...t.querySelectorAll('td,th')], i = l.indexOf(c) + (atras ? -1 : 1); if (i < 0) return; if (i >= l.length) { A.filaMas(); l.splice(0, l.length, ...t.querySelectorAll('td,th')); } const r = document.createRange(); r.selectNodeContents(l[i]); if (!l[i].textContent) { r.selectNodeContents(l[i].firstElementChild || l[i]); r.collapse(true); } rango = r; return restaura(true); }
   if (b && b.nodeName === 'LI' || !rango.collapsed) return mueve(atras ? -1 : 1);
   if (b && alInicio(b)) { if (atras ? !b.style.textIndent : b.style.textIndent) return mueve(atras ? -1 : 1); return enParrafos(x => { x.style.textIndent = atras ? '' : '36pt'; if (!x.getAttribute('style')) x.removeAttribute('style'); }); }
-  if (!atras) inserta('\u2003');
+  if (!atras) meteTab();
 }
 /* "1. " o "- " al inicio de un párrafo crea la lista, como en Word */
 function autoLista(e) {
