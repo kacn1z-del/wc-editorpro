@@ -11,6 +11,7 @@ Editor de documentos para abogados en Costa Rica: la base de Word, con machotes,
 - `legal/src/calculos.js`: calculadoras. **Las cifras cambian cada año**: `CIFRAS` y `MINIMOS` se revisan en enero contra Hacienda, la CCSS y el MTSS.
 - `legal/src/apoyo.js`: análisis del texto, tareas, presentación, aspecto y datos de Costa Rica.
 - `legal/src/inicio.js`: pantalla de inicio y galería "Nuevo". Con `#doc` al final de la dirección se abre directo el último documento.
+- `legal/src/resto.js` y `legal/src/oficina.js`: stickers, viñetas, citas, sobre, portapapeles, frases, zoom, vocabulario, audio a texto y machotes de oficina.
 - `legal/src/wcarte.js`: WC Arte, texto artístico con estilos y formas.
 - `legal/src/tablas.js`: unir y separar celdas en las dos direcciones, filas y columnas, diseños, encabezado repetido y suma.
 - `legal/src/tabulaciones.js`: tabulaciones con puntos, raya o guiones, y listas de precios.

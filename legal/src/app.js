@@ -212,7 +212,9 @@ function renumera() { let n = 0; const num = {}; for (let e of topes()) { if (/^
 const htmlCl = (t, x) => `<p class="clausula" data-cid="${Modelo.nid()}" style="text-align:justify">${etiqueta('X')}. <b>${esc(t)}:</b> ${esc(x)}</p>`;
 function aHTML(x) {
   const neg = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
-  return x.trim().split('\n').map(l => { let m;
+  /* Las filas de tabla seguidas se juntan */
+  const filaT = (l, n) => { const h = l.startsWith('|='), c = l.slice(h ? 2 : 1).split('|').map(q => q.trim()); return '<tr>' + Array.from({ length: n }, (_, i) => `<td${h ? ' style="background-color:#1f3a5f"' : ''}><p>${h ? `<span style="color:#ffffff"><b>${neg(c[i] || '')}</b></span>` : neg(c[i] || '')}</p></td>`).join('') + '</tr>'; }, T = [], ls = []; for (const l of x.trim().split('\n')) { const u = T[T.length - 1]; if (l[0] === '|') { if (ls[ls.length - 1] === '\u0001' && !(l.startsWith('|=') && u.length)) u.push(l); else { T.push([l]); ls.push('\u0001'); } } else ls.push(l); } let nT = 0;
+  return ls.map(l => { let m; if (l === '\u0001') { const t = T[nT++], n = Math.max(...t.map(q => q.split('|').length - 1)); return `<table><tbody>${t.map(q => filaT(q, n)).join('')}</tbody></table>`; } if ((m = /^(.+?) \.{5,} (.+)$/.exec(l))) return `<p data-tabs="468r.">${neg(m[1])}${TAB_H}${neg(m[2])}</p>`;
     if ((m = /^FIRMAS: (.+)/.exec(l))) return firmasHTML(m[1].split(' | ').map(f => f.split('\\n')));
     if (l.startsWith('# ')) return `<h1>${neg(l.slice(2))}</h1>`; if (l.startsWith('## ')) return `<h2>${neg(l.slice(3))}</h2>`; if (l.startsWith('> ')) return `<p style="text-align:right">${neg(l.slice(2))}</p>`;
     if (l.startsWith('¶ ')) return `<p class="clausula" data-cid="${Modelo.nid()}" style="text-align:justify">${etiqueta('PRIMERO')}. ${neg(l.slice(2))}</p>`;
@@ -309,7 +311,7 @@ const todos = ok => { const m = marcas(); if (!m.length) return resumen(); resue
 const enTabla = f => { const n = rango && (rango.startContainer.nodeType === 1 ? rango.startContainer : rango.startContainer.parentElement), c = n && ed.contains(n) && n.closest('td,th'); if (!c) return avisa('Poné el cursor dentro de una tabla'); opera(() => f(c)); };
 /* Antes de entregar una versión final, avisa si algo quedó pendiente. */
 function final(f) { const n = campos().size, m = marcas().length; if (!n && !m && !doc.com.length) return f(); const c = panel('Antes de exportar', `<p>Quedan pendientes:</p><ul>${n ? `<li>${n} dato(s) sin llenar</li>` : ''}${m ? `<li>${m} cambio(s) sin resolver; saldrán como aceptados</li>` : ''}${doc.com.length ? `<li>${doc.com.length} comentario(s); el Word los incluye</li>` : ''}</ul><button class="ppal">Exportar igual</button>`); c.querySelector('.ppal').onclick = f; }
-document.addEventListener('mousedown', e => { if (e.target.closest('#cinta button,#tabs button,#cambio button,#barra button,#menu button,.fab')) e.preventDefault(); });
+document.addEventListener('mousedown', e => { if (e.target.closest('#cinta button,#tabs button,#cambio button,#barra button,#menu button,.fab,#suger')) e.preventDefault(); });
 document.addEventListener('click', e => { const t = e.target.closest('[data-t]'), c = e.target.closest('[data-c]'), a = e.target.closest('[data-a]'), x = e.target.closest('#menu [data-e]'); if (a && !e.target.closest('#panel')) deMenu = tel() && e.target.closest('#menu #mcuerpo') ? menuDe.f ? 'Formato' : menuDe.t || '' : ''; if (e.target.id === 'menu' || e.target.closest('#menu') && (a || c || x)) cierraMenu(); if (doc.bloq && (c || x || a && !LIBRES.has(a.dataset.a) || e.target.closest('#cinta [data-l]'))) return avisa('El documento está bloqueado. Desbloquealo en Más → Bloquear.'); if (t) { if (tel()) return menuDe(t.dataset.t); tab = t.dataset.t; cinta(); $('#cinta').scrollLeft = 0; } else if (x) { const [k, v] = x.dataset.e.split(':'); k === 'estilo' ? cmd('formatBlock', v) : k === 'color' ? cmd('foreColor', v) : letra(k === 'tam' ? 'fontSize' : 'fontFamily', k === 'tam' ? v + 'pt' : `'${v}'`); } else if (c) cmd(c.dataset.c); else if (e.target.closest('#cinta [data-l]')) inserta(e.target.closest('[data-l]').dataset.l); else if (a) corre(a.dataset.a); else if (e.target.id === 'velo') cerrar(); });
 $('#cinta').addEventListener('change', e => { if (doc.bloq) return avisa('El documento está bloqueado'); const s = e.target.dataset.s, v = e.target.value; if (s === 'estilo') cmd('formatBlock', v); if (s === 'color') cmd('foreColor', v); if (s === 'tam' && v) letra('fontSize', v + 'pt'); if (s === 'fuente' && v) letra('fontFamily', `'${v}'`); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (hablando) voz(); else if (document.body.classList.contains('lectura')) lectura(false); else if (document.body.classList.contains('enfoque') && $('#velo').hidden) A.sinEnfoque(); cierraMenu(); if ($('#velo').hidden && !$('#inicio').hidden) return $('#ix').click(); return cerrar(); } if (!(e.ctrlKey || e.metaKey)) return; const k = e.key.toLowerCase(), m = { z: e.shiftKey ? 'rehacer' : 'deshacer', y: 'rehacer', s: null, f: 'buscar', p: 'pdf' }; if (!(k in m)) return; if (/z|y/.test(k) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.nodeName)) return; e.preventDefault(); if (k === 's') guardar().then(() => avisa('Guardado')); else if (k === 'p') final(exportaPDF); else A[m[k]](); });
@@ -323,6 +325,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (hablan
 /*REGLA*/
 /*TABLAS*/
 /*WCARTE*/
+/*RESTO*/
 /*TABULA*/
 /*INICIO*/
 /*MAS*/

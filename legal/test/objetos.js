@@ -75,7 +75,7 @@ const ok = (n, c, x = '') => { console.log((c ? '✓ ' : '✗ ') + n + (c ? '' :
   await a('Más', 'aspecto'); await p.click('#pcuerpo [data-i="2"]'); await p.check('#go'); await p.check('#gg'); await W(100); await p.screenshot({ path: SAL + '/21-oscuro.png' }); await cierra(); await W(900); await p.reload(); await p.waitForSelector('#editor p'); await W(200); ok('aspecto y bloqueo se recuerdan', await p.evaluate(() => document.body.classList.contains('osc') && document.body.classList.contains('bloq') && document.documentElement.style.getPropertyValue('--a1') === '#0b6b3a')); await a('Más', 'bloquear'); await p.click('#editor'); await K.type('ya'); ok('desbloqueado se escribe', /ya/i.test(await T()));
 
   /* machotes nuevos */
-  await a('Legal', 'plantillas'); const n = await p.$$eval('#pcuerpo [data-i]', l => l.length); let vac = []; await cierra(); for (let i = 0; i < n; i++) { await a('Legal', 'plantillas'); await p.click(`#pcuerpo [data-i="${i}"]`); await W(40); if (!/\[/.test(await T())) vac.push(i); await cierra(); } ok(`${n} machotes abren`, n === 41 && !vac.length, [n, vac]);
+  await a('Legal', 'plantillas'); const n = await p.$$eval('#pcuerpo [data-i]', l => l.length); let vac = []; await cierra(); for (let i = 0; i < n; i++) { await a('Legal', 'plantillas'); await p.click(`#pcuerpo [data-i="${i}"]`); await W(40); if (!/\[/.test(await T())) vac.push(i); await cierra(); } ok(`${n} machotes abren`, n === 55 && !vac.length, [n, vac]);
 
   /* cada botón de los menús responde en teléfono */
   await p.setViewportSize({ width: 390, height: 844 }); await W(200); const ms = await p.evaluate(() => [...document.querySelectorAll('#tabs [data-t]')].map(x => x.dataset.t)), sin = []; let tot = 0;
