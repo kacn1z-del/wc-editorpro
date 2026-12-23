@@ -11743,6 +11743,132 @@ pájaro|nhíscac
 cangrejo|córa
 abeja|quénhulh
 gusanos, larvas|cárranh
+sí|áo|para contestar
+¡gracias!|afépácaní, afépáqueaní
+está bien, de acuerdo|aúla
+¡por cierto!|afé
+¡ay!|ári|por dolor
+¡caray!|árichá, árichía
+¡se acabó!, ¡ya no hay!|alá, arúma
+pues|aní
+tal vez|afá
+siempre|áru
+antes|anáca
+hace poco, recién|aíti
+otra vez, de nuevo|amí
+una vez|acáracáchá, acáracáchía
+alguna vez|acáracáchumá
+uno|anácachá, anácachía|para contar unidades
+uno por uno|anácaanácachá, anácaanácachía
+cinco|atíquirí cuinhyu|para contar unidades
+algunos, varios|aíca
+todo, todos|ála
+toditos|ála chí
+mitad|apála
+para, a|ajá|va después de la palabra
+solamente|-áru|va pegado al final
+grande|ampe
+diferente, extraño|acá
+quieto, tranquilo|achí
+solo, solitario|atácachá, atácachía
+acompañado, en compañía|alúco
+pegajoso|calájalá
+maduro|auctesufá
+duro, seco|cajéya|dicho de granos y bejucos
+borracho|afárucá
+patojo|arásaarása|que camina con los pies hacia afuera
+amigo, compañero|aírrecú
+amigo|aírre|al llamarlo
+niño|arapchá, arapchía
+bebé|arapchá óra
+recién nacido|aítifa acsufá
+hijo varón|aláfi
+familia, gente del mismo grupo|arára
+canción de cuna|arapchá óra ajá maporétecá
+partera|arapchá tiní fafárasufá
+huérfano|atácachánhe
+extranjero, de otro grupo|acánhe
+persona de otra aldea|atíju
+persona que no es pariente|achínhe
+guarda, vigilante|afárasufá
+ladrón|aríjilaláfa
+hoja|aúqui, auc, aunh
+hierba, maleza, monte|áfa
+charral, breñal|áfa calí
+paja|afá chá chuictesufá
+frente|afójorá|parte del cuerpo
+mandíbula, quijada|ajála córa
+muela|ajála cúru
+costillas|calá córa
+pantorrilla|cafáta lhiquí
+lunar|atáca|en la piel
+superficie|calá
+maíz|aíqui, aic, ainh
+elote|aíqui tulúja
+grano de maíz|aíqui filhí
+pelo de maíz|aíqui ílha
+olote|aíqui córa
+tusa|aíqui lequí
+masa de maíz|aíqui lhiquí
+espiga de maíz|aíqui lhútu
+milpa, maizal|aíqui putú
+chicha de maíz|aíqui líca
+cacao|cáju
+chocolate|cajúli
+cacaotero|cajú córa
+mazorca o semilla de cacao|cajú cúru
+cosechar cacao|cajú parréca
+caña de azúcar|afójorá
+zapote|cafáta
+semilla de zapote|cafáta cúru
+zapotillo|cafáta ó turúconhé
+zonzapote|alúti
+nancite|aílhu|árbol
+cedro macho|ajáratí, ajárat, ajáran
+ronrón|alároquí, alároc, aláronh|árbol
+guayabo de charco|aóca|árbol
+corozo|aránhoqui, aránhoc, aránhonh|palma
+carricillo|aráfufú óra|planta
+coligallo|álequí, álec, álenh|planta
+albahaca|aléjoróqui, aléjoroc, aléjoronh
+ortiga, chichicaste|atóqui, atoc, atonh
+palma manasa|ajárra áru
+matapalo|caéna
+alcotán|cafanhca|planta
+carao|caílhinóqui, caílhinoc, caílhinonh|árbol
+achiote montañero|álhu
+botoncillo|caláfurú|planta
+cera|arísu
+leño del fogón|caílhi
+garabato|ajé|herramienta para chapear y apear frutas
+pantano|aúrachácacháca
+sardina|alárafá|pez
+chupapiedras, tití|calárrafú|pez
+gusano verde|cafúru|oruga
+gusano del maíz|aíqui carráqui
+bañar|áqui, ac, ánh, anh
+andar|áqui, ac, ánh, anh
+esperar, aguardar|afára
+tocar, acariciar|atá
+afilar, raspar, pulir|alú
+rascar|ajú
+tostar|aráre
+envolver, enrollar|afóro
+esconder|aríqui, aric, arinh
+robar|aríjí
+extender|arúnhe|una cobija, una hoja o una red
+alargar, prolongar|cajíne
+abundar|cajcajé
+colocar, poner|arrá
+ponerse de pie, detenerse|arrte
+madurar, cocinarse|aucte, auctequí
+llenarse de comida|afárre
+emborracharse|afáru
+ir de cacería|aráte, arátequí
+terminar de|ajáte, ajátequí
+fondo, final|arrtecá
+cola|tunh
+hermano|acú|solo en trato de duelo
 #boruca
 a|ca; (hacia) í, íj
 abajo|diashí, naníshca
