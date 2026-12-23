@@ -5,7 +5,7 @@
   "main": "main.js",
   "scripts": {
     "build": "node legal/build.js",
-    "test": "node legal/build.js && node legal/test/prueba.js && node legal/test/word.js && node legal/test/editor.js && node legal/test/paginas.js && node legal/test/objetos.js && node legal/test/vivo.js && node legal/test/oficina.js && node legal/test/traido.js && node legal/test/lectores.js && node legal/test/tablas.js && node legal/test/giro.js && node legal/test/inicio.js && node legal/test/tabulaciones.js && node legal/test/wcarte.js && node legal/test/resto.js && node legal/test/sala.js && node legal/test/office.js && node legal/test/animo.js && node legal/test/membrete.js && node legal/test/candado.js && node legal/test/flota.js && node legal/test/expediente.js && node legal/test/cobros.js && node legal/test/encuaderna.js",
+    "test": "node legal/build.js && node legal/test/prueba.js && node legal/test/word.js && node legal/test/editor.js && node legal/test/paginas.js && node legal/test/objetos.js && node legal/test/vivo.js && node legal/test/oficina.js && node legal/test/traido.js && node legal/test/lectores.js && node legal/test/tablas.js && node legal/test/giro.js && node legal/test/inicio.js && node legal/test/tabulaciones.js && node legal/test/wcarte.js && node legal/test/resto.js && node legal/test/sala.js && node legal/test/office.js && node legal/test/animo.js && node legal/test/membrete.js && node legal/test/candado.js && node legal/test/flota.js && node legal/test/expediente.js && node legal/test/cobros.js && node legal/test/encuaderna.js && node legal/test/partes.js",
     "start": "electron .",
     "package-win": "electron-packager . wc-legal --platform=win32 --arch=x64 --out=dist --overwrite --icon=icon.ico"
   },

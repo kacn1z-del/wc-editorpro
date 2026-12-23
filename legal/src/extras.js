@@ -29,7 +29,7 @@ $('#notas').addEventListener('click', e => { const p = e.target.closest('[data-n
 const titulos = () => [...ed.querySelectorAll('h1,h2,h3')].filter(h => h.textContent.trim() && !h.closest('table'));
 function entradas() {
   const l = titulos().map(h => ({ n: +h.nodeName[1], t: h.innerText.replace(/\s+/g, ' ').trim(), h })); if (!l.length) return l;
-  if (hojas.n) { const k = $('#hoja').getBoundingClientRect(), z = k.width / (anchoHoja.w * 96); l.forEach(x => x.p = hojas.pag((x.h.getBoundingClientRect().top - k.top) / z) + (doc.aj.n1 || 1)); }
+  if (hojas.n) { const k = $('#hoja').getBoundingClientRect(), z = k.width / (anchoHoja.w * 96); l.forEach(x => x.p = hojas.num(hojas.pag((x.h.getBoundingClientRect().top - k.top) / z))); }
   return l;
 }
 /* Los números de página solo existen con las hojas a la vista: se arman un momento y se vuelve */
@@ -39,7 +39,7 @@ function pintaIndice(l) {
   const h = `<style>:host{all:initial;display:block;font:inherit;color:inherit}div{display:flex;gap:6px;align-items:baseline;padding:2px 0}i{flex:1;border-bottom:1px dotted #888}span{overflow-wrap:anywhere}.v{color:#6b7580;font-style:italic}</style>` + (l.length ? l.map(x => `<div style="margin-left:${(x.n - min) * 18}px"><span>${esc(x.t)}</span>${x.p ? `<i></i><b style="font-weight:400">${x.p}</b>` : ''}</div>`).join('') : '<div class="v">Aquí saldrá el índice cuando el documento tenga títulos o subtítulos.</div>');
   ds.forEach(d => { const s = d.shadowRoot || d.attachShadow({ mode: 'open' }); if (s.innerHTML !== h) s.innerHTML = h; });
 }
-function pintaExtras() { numeraCampos(); recalculaF(); pintaCm(); pintaFinales(); pintaIndice(); const n = $('#notas'), h = htmlNotas(); if (n.innerHTML !== h) n.innerHTML = h; $('#hoja').classList.toggle('con-notas', !!h); }
+function pintaExtras() { numeraCampos(); recalculaF(); pintaCm(); clearTimeout(pintaTitulos.t); pintaTitulos.t = setTimeout(() => doc && !hojas.imp && pintaTitulos(), 250); pintaFinales(); pintaIndice(); const n = $('#notas'), h = htmlNotas(); if (n.innerHTML !== h) n.innerHTML = h; $('#hoja').classList.toggle('con-notas', !!h); }
 
 /* Ir a: títulos y cláusulas del documento */
 function irA() {

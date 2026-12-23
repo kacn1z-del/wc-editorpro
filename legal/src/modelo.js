@@ -80,12 +80,13 @@ const Modelo = (() => {
     const out = []; let cur = null, listaId = 0;
     const cierra = () => { if (cur) { limpiaFin(cur); out.push(cur); cur = null; } };
     const limpiaFin = p => { const r = p.runs, u = r[r.length - 1]; if (u && u.x === '\n') r.pop(); };
-    const nuevo = c => ({ t: 'p', estilo: c.estilo || 'normal', align: c.align || '', sangria: c.sangria || 0, runs: [], ...(c.lista ? { lista: c.lista } : {}), ...(c.salto ? { salto: true } : {}), ...(c.clausula ? { clausula: true, cid: c.cid } : {}), ...(c.tc ? { tc: c.tc } : {}), ...(c.nc ? { nc: c.nc } : {}), ...(c.or ? { or: c.or } : {}), ...Object.fromEntries(ESP.filter(k => c[k] != null).map(k => [k, c[k]])) });
+    const nuevo = c => ({ t: 'p', estilo: c.estilo || 'normal', align: c.align || '', sangria: c.sangria || 0, runs: [], ...(c.lista ? { lista: c.lista } : {}), ...(c.salto ? { salto: true } : {}), ...(c.sec ? { sec: c.sec } : {}), ...(c.clausula ? { clausula: true, cid: c.cid } : {}), ...(c.tc ? { tc: c.tc } : {}), ...(c.nc ? { nc: c.nc } : {}), ...(c.or ? { or: c.or } : {}), ...Object.fromEntries(ESP.filter(k => c[k] != null).map(k => [k, c[k]])) });
     const pon = (r, c) => { if (!cur) cur = nuevo(c); const u = cur.runs[cur.runs.length - 1]; if (u && r.x != null && u.x != null && mismo(u, r)) u.x += r.x; else cur.runs.push(r); };
     const camina = (n, f, c) => {
       if (n.nodeType === 3) {
         const x = n.data.replace(/[\t\r\n ]+/g, ' ').replace(/\u200b/g, '');
         if (!x || (x === ' ' && !cur)) return;
+        if (f.ci) { const l = [...x][0], { ci, ...q } = f; pon({ x: l, ...f }, c); return x.length > l.length ? pon({ x: x.slice(l.length), ...q }, c) : undefined; }
         return pon({ x, ...f }, c);
       }
       if (n.nodeType !== 1 || /^(SCRIPT|STYLE|TEMPLATE)$/.test(n.nodeName)) return;
@@ -104,18 +105,18 @@ const Modelo = (() => {
       }
       // Listas pegadas desde Word: vienen como párrafos con la viñeta escrita
       const mso = /mso-list:\s*l(\d+) level(\d+)/.exec(n.getAttribute('style') || ''); if (/mso-list:\s*ignore/i.test(n.getAttribute('style') || '')) return;
-      const g = formato(n, f);
+      const g = formato(n, f); if (n.dataset && /^[2-4]$/.test(n.dataset.ci || '')) g.ci = +n.dataset.ci;
       if (!BLOQUE.test(n.nodeName)) return n.childNodes.forEach(k => camina(k, g, c));
       cierra();
       if (n.nodeName === 'HR') { out.push({ t: 'p', estilo: 'normal', align: '', sangria: 0, runs: [], linea: true, ...(c.nc ? { nc: c.nc } : {}), ...(c.or ? { or: c.or } : {}) }); return; }
-      const h = { ...c, salto: false }; if (n.nodeName === 'DIV' && n.classList.contains('cols') && !n.parentElement.closest('.cols,table')) h.nc = n.dataset.n === '3' ? 3 : 2; if (n.nodeName === 'DIV' && n.classList.contains('giro') && !n.parentElement.closest('.giro,.cols,table')) h.or = n.dataset.o === 'v' ? 'v' : 'h';
+      const h = { ...c, salto: false, sec: '' }; if (n.nodeName === 'DIV' && n.classList.contains('cols') && !n.parentElement.closest('.cols,table')) h.nc = n.dataset.n === '3' ? 3 : 2; if (n.nodeName === 'DIV' && n.classList.contains('giro') && !n.parentElement.closest('.giro,.cols,table')) h.or = n.dataset.o === 'v' ? 'v' : 'h';
       if (n.nodeName === 'UL' || n.nodeName === 'OL') { h.lista = { tipo: n.nodeName.toLowerCase(), nivel: c.lista ? c.lista.nivel + 1 : 0, id: c.lista && c.lista.tipo === n.nodeName.toLowerCase() ? c.lista.id : ++listaId }; const f = (/(?:^| )n-(1p|ap|[aAiIm]|v[cfedpgs])(?: |$)/.exec(n.className) || [])[1] || (n.nodeName === 'OL' && /^[aAiI]$/.test(n.getAttribute('type') || '') ? n.getAttribute('type') : '') || (c.lista && c.lista.f === 'm' && n.nodeName === 'OL' ? 'm' : ''); if (f) h.lista.f = f; if (n.nodeName === 'OL' && n.start > 1 && n.start < 1000) h.lista.ini = n.start; }
       if (ESTILO[n.nodeName]) h.estilo = ESTILO[n.nodeName];
       const a = n.style.textAlign || n.getAttribute('align'); if (a) h.align = a === 'start' ? 'left' : a;
       espacio(n.style, h); if (n.style.marginLeft) { const v = (pt(n.style.marginLeft) || 0) / 36; h.sangria = Math.max(0, n.nodeName === 'BLOCKQUOTE' ? Math.round(v) : Math.round(v * 20) / 20); }
       else if (n.nodeName === 'BLOCKQUOTE' && /none|0/.test(n.style.border || '')) { h.sangria = (c.sangria || 0) + 1; h.estilo = c.estilo; }
       if (mso) { const v = [...n.querySelectorAll('span')].find(x => /mso-list:\s*ignore/i.test(x.getAttribute('style') || '')); h.lista = { tipo: v && /^\s*[\da-z]{1,4}[.)]/i.test(v.textContent) ? 'ol' : 'ul', nivel: Math.min(8, mso[2] - 1), id: 'w' + mso[1] }; h.sangria = 0; delete h.prim; }
-      if (n.classList.contains('salto')) h.salto = true;
+      if (n.classList.contains('salto')) h.salto = true; if (n.dataset.sec && !n.closest('table,li,.cols')) h.sec = sec(n.dataset.sec);
       if (n.classList.contains('clausula')) { h.clausula = true; h.cid = n.dataset.cid; }
       if (/^(P|DIV|H[1-6]|LI|BLOCKQUOTE)$/.test(n.nodeName)) { const q = hex(n.style.backgroundColor), M = /(?:^| )m-(caja|izq|sup|inf|aye)(?: |$)/.exec(n.className); if (q && q !== 'ffffff') h.fondo = q; if (M) h.marco = M[1]; if (TABS.test(n.dataset.tabs || '')) h.tabs = n.dataset.tabs; for (const k of ['sig', 'jun']) if (n.classList.contains(k)) h[k] = true; if (n.dataset.pm) { const v = pmDe(n.dataset.pm); if (v) h.pm = v; } }
       if (n.dataset.tc) h.tc = n.dataset.tc;
@@ -123,14 +124,16 @@ const Modelo = (() => {
       if (!/^(UL|OL)$/.test(n.nodeName) && ![...n.children].some(k => BLOQUE.test(k.nodeName))) cur = nuevo(h);
       n.childNodes.forEach(k => camina(k, g, h));
       cierra();
-      if (h.salto && out[antes]) out[antes].salto = true;
+      if (h.salto && out[antes]) out[antes].salto = true; if (h.sec && out[antes] && out[antes].t === 'p') out[antes].sec = h.sec;
     };
     raiz.childNodes.forEach(k => camina(k, {}, {}));
     cierra();
     return out;
   }
 
-  const CL = ['b', 'i', 'u', 's', 'tam', 'fuente', 'color', 'fondo', 'va', 'cap', 'tc', 'fm', 'cm', 'ref', 'link', 'nota', 'fin', 'mk', 'cp', 'rf'];
+  const CL = ['b', 'i', 'u', 's', 'tam', 'fuente', 'color', 'fondo', 'va', 'cap', 'tc', 'fm', 'cm', 'ref', 'link', 'nota', 'fin', 'mk', 'cp', 'rf', 'ci'];
+  /* Parte con otro encabezado: se guarda solo lo que se entiende */
+  const sec = s => { try { const o = JSON.parse(s); if (!o || typeof o !== 'object') return ''; if (o.off === true) return '{"off":true}'; const t = (x, n) => typeof x === 'string' ? x.split('\n').map(q => q.trim()).filter(Boolean).slice(0, n).join('\n').slice(0, 1500) : ''; return JSON.stringify({ e: t(o.e, 6), p: t(o.p, 6), ...(Number.isInteger(o.n) && o.n > 0 && o.n < 10000 ? { n: o.n } : {}) }); } catch (e) { return ''; } };
   const mismo = (a, b) => CL.every(k => (a[k] || '') === (b[k] || ''));
   const textoB = b => b.t === 'p' ? b.runs.map(r => r.x || (r.img ? '\ufffc' : r.nota ? ` [Nota: ${r.nota}]` : '')).join('') : b.filas.map(f => f.map(c => c.bloques.map(textoB).join('\n')).join('\t')).join('\n');
   const texto = bs => bs.map(textoB).join('\n');
@@ -145,6 +148,7 @@ const Modelo = (() => {
     if (r.color) s.push('color:#' + r.color); if (r.fondo) s.push('background-color:#' + r.fondo); if (r.cap) s.push(r.cap === 'may' ? 'text-transform:uppercase' : 'font-variant:small-caps');
     if (r.va) h = `<${r.va}>${h}</${r.va}>`; if (r.s) h = `<s>${h}</s>`; if (r.u) h = `<u>${h}</u>`; if (r.i) h = `<i>${h}</i>`; if (r.b) h = `<b>${h}</b>`;
     if (s.length) h = `<span style="${s.join(';')}">${h}</span>`;
+    if (r.ci) h = `<span data-ci="${r.ci}">${h}</span>`;
     if (r.fm && !r.tc) h = `<span class="fm" data-fm="${esc(r.fm)}">${h}</span>`;
     if (r.link) h = `<a href="${esc(r.link)}">${h}</a>`;
     if (r.ref) h = `<span class="ref" data-ref="${esc(r.ref)}">${h}</span>`;
@@ -170,7 +174,7 @@ const Modelo = (() => {
       }
     } else if (b.clausula) cl.push('clausula');
     if (b.salto) cl.push('salto'); if (b.sig) cl.push('sig'); if (b.jun) cl.push('jun'); if (b.marco) cl.push('m-' + b.marco);
-    const at = (cl.length ? ` class="${cl.join(' ')}"` : '') + (cl.includes('clausula') ? ` data-cid="${b.cid || nid()}"` : '') + (st.length ? ` style="${st.join(';')}"` : '') + (b.tabs ? ` data-tabs="${b.tabs}"` : '') + (b.tc ? ` data-tc="${b.tc}"` : b.pm ? ` data-pm="${esc(b.pm)}"` : '');
+    const at = (cl.length ? ` class="${cl.join(' ')}"` : '') + (cl.includes('clausula') ? ` data-cid="${b.cid || nid()}"` : '') + (st.length ? ` style="${st.join(';')}"` : '') + (b.tabs ? ` data-tabs="${b.tabs}"` : '') + (b.sec ? ` data-sec="${esc(b.sec)}"` : '') + (b.tc ? ` data-tc="${b.tc}"` : b.pm ? ` data-pm="${esc(b.pm)}"` : '');
     // une ins/del contiguos en un solo cambio
     const cuerpo = (pre + runs.map(htmlRun).join('')).replace(/<\/ins><ins>|<\/del><del>/g, '');
     return `<${tag}${at}>${cuerpo || '<br>'}</${tag}>`;
@@ -210,6 +214,6 @@ const Modelo = (() => {
     }
     return out;
   }
-  return { leer, html, deHTML, limpiar, texto, textoB, resolver, ordinal, masc, RE_CL, esc, nid, mismo, formato, pinta, pintaP, ponP, pmDe, rejilla, htmlRun, pt, enlace, ID, TABS, VIN };
+  return { sec, leer, html, deHTML, limpiar, texto, textoB, resolver, ordinal, masc, RE_CL, esc, nid, mismo, formato, pinta, pintaP, ponP, pmDe, rejilla, htmlRun, pt, enlace, ID, TABS, VIN };
 })();
 if (typeof module !== 'undefined') module.exports = Modelo;

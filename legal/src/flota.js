@@ -2,19 +2,19 @@
    La imagen lleva data-fl: "l" (a la izquierda) o "r" (a la derecha). En la vista de hojas los márgenes entre páginas ya son flotantes,
    y el navegador no deja que otro flotante quede más arriba que ellos. Por eso cada párrafo vecino se encierra (flow-root), el de la
    imagen mide solo su texto, y los que siguen reciben un hueco del mismo ancho hasta que la imagen termina. */
-const SEP_FL = 14, BAJO_FL = 6;
+const Q_FL = 'img[data-fl],[data-ci]', SEP_FL = 14, BAJO_FL = 6;
 function flotantes(B, sel, k, tope, pone) {
-  const r = { reglas: [], alto: new Map(), hueco: new Map() }; if (!ed.querySelector('img[data-fl]')) return r;
-  const altoT = e => { const t = e.getBoundingClientRect(), cs = getComputedStyle(e), lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.5, w = document.createTreeWalker(e, 4), q = document.createRange(); let y = -1, n; while ((n = w.nextNode())) { q.selectNodeContents(n); for (const x of q.getClientRects()) if (x.height) y = Math.max(y, (x.top + x.height / 2 - t.top) / k + lh / 2); } return y < 0 ? lh : y; };
+  const r = { reglas: [], alto: new Map(), hueco: new Map() }; if (!ed.querySelector(Q_FL)) return r;
+  const altoT = e => { const t = e.getBoundingClientRect(), cs = getComputedStyle(e), lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.5, w = document.createTreeWalker(e, 4), q = document.createRange(); let y = -1, n; while ((n = w.nextNode())) { if (n.parentElement.closest('[data-ci]')) continue; q.selectNodeContents(n); for (const x of q.getClientRects()) if (x.height) y = Math.max(y, (x.top + x.height / 2 - t.top) / k + lh / 2); } return y < 0 ? lh : y; };
   /* con el ancho fijo: si no, al lado de un margen entre hojas el navegador lo encoge hasta cero */
   const enc = e => `${sel(e)}{display:flow-root;box-sizing:border-box;width:${(e.getBoundingClientRect().width / k).toFixed(2)}px}`;
-  const pasa = e => /^(P|H[1-3])$/.test(e.nodeName) && !e.classList.contains('salto') && !e.style.border && !e.style.borderLeft && !e.style.backgroundColor && !e.dataset.marco && !e.querySelector('img');
+  const pasa = e => /^(P|H[1-3])$/.test(e.nodeName) && !e.classList.contains('salto') && !e.style.border && !e.style.borderLeft && !e.style.backgroundColor && !e.dataset.marco && !e.querySelector('img,[data-ci]');
   for (let i = 0; i < B.length; i++) {
-    const e = B[i], im = /^(P|H[1-3]|BLOCKQUOTE)$/.test(e.nodeName) && e.querySelector('img[data-fl]'); if (!im) continue;
-    r.reglas.push(enc(e)); pone(r.reglas); const T = altoT(e), alto = Math.max(...[...e.querySelectorAll('img[data-fl]')].map(x => (x.getBoundingClientRect().bottom - e.getBoundingClientRect().top) / k)) + BAJO_FL;
-    if (T > tope * .8 || alto > tope) { r.reglas.pop(); r.reglas.push(`${sel(e)} img[data-fl]{float:none;display:block}`); pone(r.reglas); continue; }
-    r.alto.set(e, Math.max(T, alto)); if (alto <= T + 2 || e.querySelectorAll('img[data-fl]').length > 1) continue;
-    const lado = im.dataset.fl === 'r' ? 'right' : 'left', ancho = n => { const a = im.getBoundingClientRect(), b = n.getBoundingClientRect(); return Math.max(0, (lado === 'left' ? a.right - b.left : b.right - a.left) / k + SEP_FL); }, fondo = () => im.getBoundingClientRect().bottom / k + BAJO_FL; let ant = e, Ta = T;
+    const e = B[i], im = /^(P|H[1-3]|BLOCKQUOTE)$/.test(e.nodeName) && e.querySelector(Q_FL); if (!im) continue; const ci = !im.dataset.fl;
+    r.reglas.push(enc(e)); pone(r.reglas); const T = altoT(e), alto = Math.max(...[...e.querySelectorAll(Q_FL)].map(x => (x.getBoundingClientRect().bottom - e.getBoundingClientRect().top) / k)) + (ci ? 0 : BAJO_FL);
+    if (T > tope * .8 || alto > tope) { r.reglas.pop(); r.reglas.push(`${sel(e)} img[data-fl]{float:none;display:block}${sel(e)} [data-ci]{float:none;font-size:inherit;line-height:inherit}`); pone(r.reglas); continue; }
+    r.alto.set(e, Math.max(T, alto)); if (alto <= T + 2 || e.querySelectorAll(Q_FL).length > 1) continue;
+    const lado = im.dataset.fl === 'r' ? 'right' : 'left', ancho = n => { const a = im.getBoundingClientRect(), b = n.getBoundingClientRect(); return Math.max(0, (lado === 'left' ? a.right - b.left : b.right - a.left) / k + (ci ? 4 : SEP_FL)); }, fondo = () => im.getBoundingClientRect().bottom / k + (ci ? 0 : BAJO_FL); let ant = e, Ta = T;
     for (let j = i + 1; j < B.length && B[j].parentNode === e.parentNode && pasa(B[j]); j++) {
       const n = B[j], base = r.reglas.length; r.reglas.push(`${sel(ant)}{height:${Ta.toFixed(1)}px}`); pone(r.reglas); const falta = fondo() - n.getBoundingClientRect().top / k; if (falta < 4) break; const an = ancho(n);
       r.reglas.push(`${enc(n)}${sel(n)}::before{content:"";float:${lado};width:${an.toFixed(1)}px;height:${falta.toFixed(1)}px}`); pone(r.reglas); const t = altoT(n); if (t > tope * .8) { r.reglas.length = base; pone(r.reglas); break; }
