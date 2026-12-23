@@ -21,14 +21,14 @@ function hojas() {
   const renglones = (e, y0) => { const r = document.createRange(); r.selectNodeContents(e); const s = e.nodeName === 'LI' && [...e.children].find(x => /^[UO]L$/.test(x.nodeName)); if (s) r.setEndBefore(s); const o = []; for (const q of [...r.getClientRects()].sort((x, z) => x.top - z.top)) { if (!q.height) continue; const a = (q.top - y0) / k, b = (q.bottom - y0) / k, u = o[o.length - 1]; if (u && (a + b) / 2 < u[1] && (a + b) / 2 > u[0] || u && (u[0] + u[1]) / 2 > a && (u[0] + u[1]) / 2 < b) { u[0] = Math.min(u[0], a); u[1] = Math.max(u[1], b); } else o.push([a, b]); } return o; };
   /* Si con los ajustes de la vez pasada todo quedó en el mismo lugar, no hace falta acomodar de nuevo */
   const foto2 = () => { const t = Y0(), q = []; for (const e of B) { q.push(e.nodeName + e.className); for (const x of [e, ...(e.nodeName === 'TABLE' ? e.rows : e.querySelectorAll('li,.nota'))]) { const r = x.getBoundingClientRect(); q.push(Math.round((r.top - t) / k * 2), Math.round((r.bottom - t) / k * 2)); } if (e.nodeName === 'TABLE') { q.push(...[...e.querySelectorAll('.nota')].map(n => Math.round((n.getBoundingClientRect().top - t) / k))); if (e.classList.contains('cab')) q.push(e.rows[0] ? e.rows[0].innerHTML : '', e.rows[0] && Math.max(...[...e.rows[0].cells].map(c => c.rowSpan)) > 1 ? e.innerHTML : ''); } } return q.join(); }, firmaH = [JSON.stringify(a), G, mix, B.map(e => +rot.get(e)).join(''), $('#notas').innerHTML].join('|');
-  if (hojas.ult && hojas.ult.s === st.textContent && hojas.ult.f === firmaH && hojas.ult.g === foto2()) return;
-  let cruces, y0, N, libres, cabs;
+  if (!ed.querySelector('img[data-fl]') && hojas.ult && hojas.ult.s === st.textContent && hojas.ult.f === firmaH && hojas.ult.g === foto2()) return;
+  let cruces, y0, N, libres, cabs, FL = { reglas: [], alto: new Map(), hueco: new Map() };
   /* R: alto reservado al pie de cada hoja para sus notas */
   const acomodaH = R => {
     /* Lo que todavía no toca se deja oculto: cada ajuste acomoda solo lo que está a la vista */
     let lim = 1e9; const alto1 = e => { let x = e; while (x.parentNode !== ed) x = x.parentNode; return nivel.get(x); }, V = [], dondeS = new Map(); secc = [[0, !!rot.get(B[0])]]; T = [0]; cabs = []; const fin = p => tp(p) + al(p) - mb - (R[p] || 0) - (V[p] || 0), reglas = [], hechos = new Map(); libres = new Set(); cruces = new Map();
     const mm = mix ? `;margin-left:${(w - WM) / 2}px` : '', floats = n => cor.innerHTML = Array.from({ length: n }, (_, i) => `<i style="height:${ut(i) - (R[i] || 0) - (V[i] || 0)}px${mm}"></i><b style="height:${mt + mb + G + (R[i] || 0) + (V[i] || 0)}px${libres.has(i) ? ';width:0' : mix ? `;width:${WM - ml - mr}px` : ''}${mm}"></b>`).join('');
-    const pone = () => st.textContent = `@media ${hojas.imp ? 'all' : 'screen'}{${mix ? `#editor>.giro[data-o=${a.horiz ? 'v' : 'h'}]{margin:0 ${(w - h) / 2}px}` : ''}${reglas.join('')}${lim < 1e9 ? `#editor>:nth-child(n+${lim}){display:none!important}` : ''}}`, sel = e => `#editor>:nth-child(${pos.get(e)})`;
+    const pone = () => st.textContent = `@media ${hojas.imp ? 'all' : 'screen'}{${mix ? `#editor>.giro[data-o=${a.horiz ? 'v' : 'h'}]{margin:0 ${(w - h) / 2}px}` : ''}${FL.reglas.join('')}${reglas.join('')}${lim < 1e9 ? `#editor>:nth-child(n+${lim}){display:none!important}` : ''}}`, sel = e => `#editor>:nth-child(${pos.get(e)})`;
     pone(); cor.innerHTML = ''; N = Math.ceil(ed.offsetHeight * 1.4 / ((mix ? Math.min(w, h) : h) - mt - mb)) + ed.querySelectorAll('.giro').length * 2 + ed.querySelectorAll('.salto').length + B.length / 20 + R.filter(Boolean).length + 4 | 0; floats(N); if (nivel.size > 60) { lim = 41; pone(); } y0 = Y0(); let vueltas = 0;
     for (let i = 0; i < B.length && vueltas < 600; i++) {
       if (lim < 1e9 && alto1(B[i]) + 6 > lim) { lim = alto1(B[i]) + 40; if (lim > nivel.size) lim = 1e9; pone(); y0 = Y0(); }
@@ -60,6 +60,9 @@ function hojas() {
         }
         const pf = Math.max(p, pag(abajo(0, C.length) - 1)); libres = L0; for (let x = p0; x < pf; x++) libres.add(x); floats(N); y0 = Y0();
       }
+      /* Imagen con texto al lado: entra entera en la hoja; si un vecino pasó a la otra hoja, ya no lleva hueco */
+      if (FL.alto.has(e) && !hechos.has(e)) { const c = caja(e, y0), p = pag(c[0]); if (c[0] + FL.alto.get(e) > fin(p) + 1 && c[0] > ini(p) + 12) { regla(ini(p + 1) - pb); i--; continue; } }
+      if (FL.hueco.has(e) && !hechos.has(e)) { const p = pag(caja(FL.hueco.get(e), y0)[0]); if (pag(caja(e, y0)[0]) > p) { reglas.push(`${sel(e)}::before{display:none}${sel(e)}{height:auto!important;width:auto!important;display:block!important}`); regla(ini(p + 1) - pb); FL.hueco.delete(e); i--; continue; } }
       /* Líneas sueltas: ningún párrafo deja un solo renglón al pie de una hoja o al inicio de la otra; con "no partir", pasa entero */
       if (/^(P|BLOCKQUOTE|UL|OL)$/.test(e.nodeName)) { const c = caja(e, y0); if (pag(c[0]) === pag(c[1] - 2)) continue; let va = false;
         for (const x of /^[UO]L$/.test(e.nodeName) ? e.querySelectorAll('li') : [e]) {
@@ -76,6 +79,7 @@ function hojas() {
     if (lim < 1e9) { lim = 1e9; pone(); y0 = Y0(); } return floats;
   };
   /* Notas al pie: se acomoda, se mira en qué hoja cayó cada llamada y se reserva el alto; se repite hasta que calza */
+  const conFl = !!ed.querySelector('img[data-fl]'); if (conFl) { cor.innerHTML = ''; FL = flotantes(B, e => `#editor>:nth-child(${pos.get(e)})`, k, h - mt - mb, r => { st.textContent = `@media ${hojas.imp ? 'all' : 'screen'}{${r.join('')}}`; }); }
   const L = [...ed.querySelectorAll('.nota:not([data-fin])')].filter(n => !n.closest('del,[data-tc=del]')), P = [...$('#notas').querySelectorAll('p')]; let R = [], por = [], floats;
   if (L.length) {
     let md = $('#mideN'); if (!md) { md = document.createElement('div'); md.id = 'mideN'; $('#hoja').append(md); } md.innerHTML = P.map(p => p.outerHTML).join(''); const mideA = g => { if (mix) { md.style.left = (WM - (g ? h : w)) / 2 + ml + 'px'; md.style.right = (WM - (g ? h : w)) / 2 + mr + 'px'; } return [...md.children].map(x => x.getBoundingClientRect().height / k + 5.4); }, alt = mideA(false), altG = mix ? mideA(true) : alt; md.remove();

@@ -17,6 +17,7 @@ Editor de documentos para abogados en Costa Rica: la base de Word, con machotes,
 - `legal/src/animo.js`: mensaje del día de Sibö. Solo usa palabras que están en el diccionario.
 - `legal/src/office.js`: puente con Matriz Contable (misma dirección web). Lee `mcr_libros` sin escribir en ella y usa la base `kcn_office`; también lee archivos .xlsx.
 - `legal/src/candado.js` y `cierre.js`: guardado en el aparato, contraseña que lo cifra, código de recuperación y respaldo con contraseña.
+- `legal/src/flota.js`: imágenes con texto al lado, barrita al seleccionar y menú del botón derecho.
 - `legal/src/membrete.js`: membrete con logo, pie y número de página; comentarios con respuestas; sumas de tablas que se actualizan solas.
 - `legal/src/wcarte.js`: WC Arte, texto artístico con estilos y formas.
 - `legal/src/tablas.js`: unir y separar celdas en las dos direcciones, filas y columnas, diseños, encabezado repetido y suma.

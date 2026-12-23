@@ -94,7 +94,7 @@ const Modelo = (() => {
       if (n.dataset.nota) return pon({ nota: n.dataset.nota, ...(n.dataset.fin ? { fin: 1 } : {}), ...(f.tc ? { tc: f.tc } : {}), ...(f.cm ? { cm: f.cm } : {}) }, c);
       if (n.classList.contains('finales')) return; if (n.dataset.mk) { if (ID.test(n.dataset.mk)) pon({ mk: n.dataset.mk, ...(f.tc ? { tc: f.tc } : {}) }, c); return; }
       if (n.classList.contains('indice')) { cierra(); out.push({ t: 'p', estilo: 'normal', align: '', sangria: 0, runs: [], indice: true, ...(c.nc ? { nc: c.nc } : {}), ...(c.or ? { or: c.or } : {}) }); return; }
-      if (n.nodeName === 'IMG') { const s = n.getAttribute('src') || ''; if (/^data:image\//.test(s)) pon({ img: s, /* el atributo, no lo que mide en pantalla: en el teléfono las imágenes grandes se ven achicadas */ w: +n.getAttribute('width') || n.width || n.naturalWidth || 200, h: +n.getAttribute('height') || n.height || n.naturalHeight || 150, ...(n.dataset.fig && n.dataset.fig.length < 2e4 ? { fig: n.dataset.fig } : {}) }, c); return; }
+      if (n.nodeName === 'IMG') { const s = n.getAttribute('src') || ''; if (/^data:image\//.test(s)) pon({ img: s, /* el atributo, no lo que mide en pantalla: en el teléfono las imágenes grandes se ven achicadas */ w: +n.getAttribute('width') || n.width || n.naturalWidth || 200, h: +n.getAttribute('height') || n.height || n.naturalHeight || 150, ...(/^[lr]$/.test(n.dataset.fl || '') ? { fl: n.dataset.fl } : {}), ...(n.dataset.fig && n.dataset.fig.length < 2e4 ? { fig: n.dataset.fig } : {}) }, c); return; }
       if (n.nodeName === 'TABLE') {
         cierra();
         const NR = n.rows.length, filas = [...n.rows].map((tr, y) => [...tr.cells].map(td => ({ bloques: leer(td), th: td.nodeName === 'TH', cs: td.colSpan || 1, ...(td.rowSpan > 1 && NR - y > 1 ? { rs: Math.min(td.rowSpan, NR - y) } : {}), ...(/^(middle|bottom)$/.test(td.style.verticalAlign) ? { va: td.style.verticalAlign } : {}), ...(/^[si]$/.test(td.dataset.fo || '') ? { fo: td.dataset.fo } : {}), ...(hex(td.style.backgroundColor) ? { fondo: hex(td.style.backgroundColor) } : {}) })));
@@ -136,7 +136,7 @@ const Modelo = (() => {
   const texto = bs => bs.map(textoB).join('\n');
 
   function htmlRun(r) {
-    if (r.img) return `<img src="${esc(r.img)}" width="${Math.round(r.w)}" height="${Math.round(r.h)}"${r.fig ? ` data-fig="${esc(r.fig)}"` : ''}>`;
+    if (r.img) return `<img src="${esc(r.img)}" width="${Math.round(r.w)}" height="${Math.round(r.h)}"${r.fl ? ` data-fl="${r.fl}"` : ''}${r.fig ? ` data-fig="${esc(r.fig)}"` : ''}>`;
     if (r.nota) { let h = `<sup class="nota" data-nota="${esc(r.nota)}"${r.fin ? ' data-fin="1"' : ''} contenteditable="false"></sup>`; if (r.cm) h = `<span class="cm" data-cm="${esc(r.cm)}">${h}</span>`; return r.tc ? `<${r.tc}>${h}</${r.tc}>` : h; }
     if (r.mk) { const h = `<a data-mk="${esc(r.mk)}" contenteditable="false"></a>`; return r.tc ? `<${r.tc}>${h}</${r.tc}>` : h; }
     let h = esc(r.x).replace(/\n/g, '<br>').replace(/ {2}/g, ' &nbsp;').replace(/\t/g, '<span class="tab" contenteditable="false">\t</span>');
