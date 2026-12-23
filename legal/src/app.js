@@ -22,7 +22,7 @@ addEventListener('visibilitychange', () => document.hidden && sucio && guardar()
 
 /* ---------- avisos y panel ---------- */
 let tAv; const avisa = m => { const a = $('#aviso'); a.textContent = m; a.hidden = false; clearTimeout(tAv); tAv = setTimeout(() => a.hidden = true, 3200); };
-let foco0; const panel = (t, h) => { cierraMenu(); $('#cambio').hidden = true; if ($('#velo').hidden) foco0 = document.activeElement; $('#ptit').textContent = t; $('#pcuerpo').innerHTML = h; $('#pcuerpo').scrollTop = 0; $('#velo').hidden = false; if (nativo()) manda({ type: 'PANEL', open: true }); ed.blur(); $('.pcab button').focus(); return $('#pcuerpo'); };
+let foco0; const panel = (t, h) => { $('#velo').classList.remove('claro'); cierraMenu(); $('#cambio').hidden = true; if ($('#velo').hidden) foco0 = document.activeElement; $('#ptit').textContent = t; $('#pcuerpo').innerHTML = h; $('#pcuerpo').scrollTop = 0; $('#velo').hidden = false; if (nativo()) manda({ type: 'PANEL', open: true }); ed.blur(); $('.pcab button').focus(); return $('#pcuerpo'); };
 const cerrar = () => { if ($('#velo').hidden) return; $('#velo').hidden = true; if (nativo()) manda({ type: 'PANEL', open: false }); if (foco0 && foco0 !== ed && foco0.isConnected) foco0.focus(); };
 const campo = (id, l, v = '', x = '') => `<label class="c">${l}<input id="${id}" value="${esc(v)}" ${x}></label>`;
 const lista = (id, l, o, v) => `<label class="c">${l}<select id="${id}">${o.map(([k, t]) => `<option value="${k}"${String(k) === String(v) ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
@@ -68,7 +68,7 @@ function aplica() {
   anchoHoja();
   $('#enc').textContent = movil ? a.encabezado : ''; $('#pie').textContent = movil ? a.pie : ''; $('#bvista').textContent = movil ? 'Ver página' : 'Vista móvil';
   let st = $('#pagina'); if (!st) { st = document.createElement('style'); st.id = 'pagina'; document.head.append(st); }
-  st.textContent = cssPagina(a); $('#marca').textContent = a.marca || ''; s.setProperty('--pf', a.fondo ? '#' + a.fondo : '#fff'); s.setProperty('--pb', bordeCss(a) || 'none'); $('#hoja').classList.toggle('orla', !!a.borde); pintaTabs(); hojas(); regla();
+  st.textContent = cssPagina(a); $('#marca').textContent = a.marca || ''; $('#hoja').classList.toggle('cf', !!a.fondo); s.setProperty('--pf', a.fondo ? '#' + a.fondo : '#fff'); s.setProperty('--pb', bordeCss(a) || 'none'); $('#hoja').classList.toggle('orla', !!a.borde); pintaTabs(); hojas(); regla();
 }
 const bordeCss = a => a.borde ? `${{ single: '1px solid', double: '4px double', dashed: '1px dashed', thick: '4px solid' }[a.borde]} #${a.bcol || '1f3a5f'}` : '';
 const cssTxt = s => '"' + s.replace(/[\\"]/g, '\\$&').replace(/</g, '\\3c ').replace(/\n/g, ' ') + '"';
