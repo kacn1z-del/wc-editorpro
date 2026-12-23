@@ -29,7 +29,7 @@ $('#notas').addEventListener('click', e => { const p = e.target.closest('[data-n
 const titulos = () => [...ed.querySelectorAll('h1,h2,h3')].filter(h => h.textContent.trim() && !h.closest('table'));
 function entradas() {
   const l = titulos().map(h => ({ n: +h.nodeName[1], t: h.innerText.replace(/\s+/g, ' ').trim(), h })); if (!l.length) return l;
-  if (hojas.n) { const k = $('#hoja').getBoundingClientRect(), z = k.width / (Docx.medidas(doc.aj)[0] * 96), paso = Docx.medidas(doc.aj)[1] * 96 + (hojas.imp ? 0 : 18); l.forEach(x => x.p = Math.floor((x.h.getBoundingClientRect().top - k.top) / z / paso) + 1); }
+  if (hojas.n) { const k = $('#hoja').getBoundingClientRect(), z = k.width / (anchoHoja.w * 96); l.forEach(x => x.p = hojas.pag((x.h.getBoundingClientRect().top - k.top) / z) + 1); }
   return l;
 }
 /* Los números de página solo existen con las hojas a la vista: se arman un momento y se vuelve */
@@ -55,7 +55,7 @@ function simbolos() { restaura(); const g = rango, c = panel('Símbolos', Object
 /* Imagen: tocarla abre tamaño y posición */
 function editaImagen(im, tam) {
   if (im.dataset.fig && !tam) try { const k = JSON.parse(im.dataset.fig).f; if (Object.hasOwn(Fig.N, k)) return figura(k, im); } catch (e) { /* se trata como imagen común */ }
-  const tot = () => (Docx.medidas(doc.aj)[0] - 2 * doc.aj.margen) * 96, p = () => bloqueDe(im), act = Math.round(im.width / tot() * 100), al = p() ? p().style.textAlign : '';
+  const tot = () => (medE(im)[0] - 2 * doc.aj.margen) * 96, p = () => bloqueDe(im), act = Math.round(im.width / tot() * 100), al = p() ? p().style.textAlign : '';
   const c = panel('Imagen', `<label class="c">Ancho: <b id="iw">${Math.min(100, act)}</b> % de la línea<input type="range" id="ir" min="10" max="100" step="5" value="${act}"></label><h3>Posición</h3><button class="sec${al === 'left' || !al ? ' on' : ''}" data-p="left">Izquierda</button><button class="sec${al === 'center' ? ' on' : ''}" data-p="center">Centro</button><button class="sec${al === 'right' ? ' on' : ''}" data-p="right">Derecha</button><button class="ppal" style="margin-top:16px">Aplicar</button><button class="sec no" data-v="q">Quitar imagen</button>`); let pos = al || 'left';
   $('#ir').oninput = () => $('#iw').textContent = $('#ir').value; c.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { pos = b.dataset.p; c.querySelectorAll('[data-p]').forEach(x => x.classList.toggle('on', x === b)); });
   c.querySelector('.ppal').onclick = () => { const k = im.naturalHeight && im.naturalWidth ? im.naturalHeight / im.naturalWidth : im.height / im.width, w = Math.round(tot() * $('#ir').value / 100); cerrar(); opera(() => { im.setAttribute('width', w); im.setAttribute('height', Math.round(w * k)); if (p()) p().style.textAlign = pos; }); };

@@ -82,10 +82,10 @@ const Docx = (() => {
     }).join('');
     // Word une dos tablas contiguas: se separan con un párrafo
     /* Cada cambio de número de columnas es una sección continua: sus datos van en el último párrafo de la sección */
-    const hc = !!(op.encabezado || op.marca), hp = !!(op.pie || op.numerar), sectP = (nc, prim, cont) => `<w:sectPr>${hc ? '<w:headerReference w:type="default" r:id="rH"/>' : ''}${hp ? '<w:footerReference w:type="default" r:id="rF"/>' : ''}${cont ? '<w:type w:val="continuous"/>' : ''}<w:pgSz w:w="${pw}" w:h="${ph}"${op.horiz ? ' w:orient="landscape"' : ''}/><w:pgMar w:top="${mA}" w:right="${mD}" w:bottom="${mB}" w:left="${mi}" w:header="${Math.min(708, Math.round(mA / 2))}" w:footer="${Math.min(708, Math.round(mB / 2))}" w:gutter="0"/>${op.borde ? `<w:pgBorders w:offsetFrom="page">${['top', 'left', 'bottom', 'right'].map(k => `<w:${k} w:val="${op.borde === 'thick' ? 'single' : e(op.borde)}" w:sz="${op.borde === 'thick' ? 24 : 6}" w:space="24" w:color="${e(op.bcol || '1f3a5f')}"/>`).join('')}</w:pgBorders>` : ''}${op.renglones ? '<w:lnNumType w:countBy="1" w:restart="newPage"/>' : ''}${nc ? `<w:cols w:num="${nc}" w:space="480"/>` : ''}${op.sinPrim && prim ? '<w:titlePg/>' : ''}</w:sectPr>`;
-    const segs = []; for (const b of bloques) { const u = segs[segs.length - 1]; if (!u || u.nc !== (b.nc || 0)) segs.push({ nc: b.nc || 0, l: [b] }); else u.l.push(b); } if (!segs.length) segs.push({ nc: 0, l: [] });
-    segs.slice(0, -1).forEach((s, i) => { const x = sectP(s.nc, !i, i > 0), u = s.l[s.l.length - 1]; if (u.t === 'p' && !u.indice) s.l[s.l.length - 1] = { ...u, sect: x }; else s.l.push({ t: 'p', estilo: 'normal', align: '', sangria: 0, runs: [], an: 0, de: 0, il: .5, sect: x }); });
-    let doc = segs.map(s => cuerpo(s.l, s.nc ? Math.floor((pw - mi - mD - 480 * (s.nc - 1)) / s.nc) : pw - mi - mD)).join('').replace(/<\/w:tbl>(?=<w:tbl>)/g, '</w:tbl><w:p/>'); if (/<\/w:tbl>$/.test(doc)) doc += '<w:p/>';
+    const hc = !!(op.encabezado || op.marca), hp = !!(op.pie || op.numerar), acost = o => o ? o === 'h' : !!op.horiz, sectP = (nc, prim, cont, o) => { const gi = acost(o) !== !!op.horiz; return `<w:sectPr>${hc ? '<w:headerReference w:type="default" r:id="rH"/>' : ''}${hp ? '<w:footerReference w:type="default" r:id="rF"/>' : ''}${cont ? '<w:type w:val="continuous"/>' : ''}<w:pgSz w:w="${gi ? ph : pw}" w:h="${gi ? pw : ph}"${acost(o) ? ' w:orient="landscape"' : ''}/><w:pgMar w:top="${mA}" w:right="${mD}" w:bottom="${mB}" w:left="${mi}" w:header="${Math.min(708, Math.round(mA / 2))}" w:footer="${Math.min(708, Math.round(mB / 2))}" w:gutter="0"/>${op.borde ? `<w:pgBorders w:offsetFrom="page">${['top', 'left', 'bottom', 'right'].map(k => `<w:${k} w:val="${op.borde === 'thick' ? 'single' : e(op.borde)}" w:sz="${op.borde === 'thick' ? 24 : 6}" w:space="24" w:color="${e(op.bcol || '1f3a5f')}"/>`).join('')}</w:pgBorders>` : ''}${op.renglones ? '<w:lnNumType w:countBy="1" w:restart="newPage"/>' : ''}${nc ? `<w:cols w:num="${nc}" w:space="480"/>` : ''}${op.sinPrim && prim ? '<w:titlePg/>' : ''}</w:sectPr>`; };
+    const segs = []; for (const b of bloques) { const u = segs[segs.length - 1]; if (!u || u.nc !== (b.nc || 0) || acost(u.or) !== acost(b.or)) segs.push({ nc: b.nc || 0, or: b.or, l: [b] }); else u.l.push(b); } if (!segs.length) segs.push({ nc: 0, l: [] });
+    segs.slice(0, -1).forEach((s, i) => { const x = sectP(s.nc, !i, i > 0 && acost(segs[i - 1].or) === acost(s.or), s.or), u = s.l[s.l.length - 1]; if (u.t === 'p' && !u.indice) s.l[s.l.length - 1] = { ...u, sect: x }; else s.l.push({ t: 'p', estilo: 'normal', align: '', sangria: 0, runs: [], an: 0, de: 0, il: .5, sect: x }); });
+    let doc = segs.map(s => { const W = (acost(s.or) !== !!op.horiz ? ph : pw) - mi - mD; return cuerpo(s.l, s.nc ? Math.floor((W - 480 * (s.nc - 1)) / s.nc) : W); }).join('').replace(/<\/w:tbl>(?=<w:tbl>)/g, '</w:tbl><w:p/>'); if (/<\/w:tbl>$/.test(doc)) doc += '<w:p/>';
     const campo = c => `<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> ${c} </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>`;
     const txt = s => `<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:t xml:space="preserve">${e(s)}</w:t></w:r></w:p>`;
     const pie = (op.pie ? txt(op.pie) : '') + (op.numerar ? `<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:t xml:space="preserve">Página </w:t></w:r>${campo('PAGE')}<w:r><w:t xml:space="preserve"> de </w:t></w:r>${campo('NUMPAGES')}</w:p>` : '');
@@ -94,7 +94,7 @@ const Docx = (() => {
     if (cabeza) z.file('word/header1.xml', `${CAB}<w:hdr ${NS}>${cabeza}</w:hdr>`);
     for (const [l, k] of [[notas, 'foot'], [finales, 'end']]) if (l.length) { const S = '<w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr>', sep = (i, t) => `<w:${k}note w:type="${t}" w:id="${i}"><w:p>${S}<w:r><w:${t}/></w:r></w:p></w:${k}note>`; z.file(`word/${k}notes.xml`, `${CAB}<w:${k}notes ${NS}>${sep(-1, 'separator')}${sep(0, 'continuationSeparator')}${l.map((t, i) => `<w:${k}note w:id="${i + 1}"><w:p>${S}<w:r><w:rPr><w:sz w:val="20"/><w:vertAlign w:val="superscript"/></w:rPr><w:${k}noteRef/></w:r><w:r><w:rPr><w:sz w:val="20"/></w:rPr>${(' ' + t).split('\n').map(x => `<w:t xml:space="preserve">${e(x)}</w:t>`).join('<w:br/>')}</w:r></w:p></w:${k}note>`).join('')}</w:${k}notes>`); }
     if (pie) z.file('word/footer1.xml', `${CAB}<w:ftr ${NS}>${pie}</w:ftr>`);
-    z.file('word/document.xml', `${CAB}<w:document ${NS}>${op.fondo ? `<w:background w:color="${e(op.fondo)}"/>` : ''}<w:body>${doc}${sectP(segs[segs.length - 1].nc, segs.length < 2, segs.length > 1)}</w:body></w:document>`);
+    z.file('word/document.xml', `${CAB}<w:document ${NS}>${op.fondo ? `<w:background w:color="${e(op.fondo)}"/>` : ''}<w:body>${doc}${sectP(segs[segs.length - 1].nc, segs.length < 2, segs.length > 1 && acost(segs[segs.length - 2].or) === acost(segs[segs.length - 1].or), segs[segs.length - 1].or)}</w:body></w:document>`);
     const usados = [...cms.values()].filter(c => vistos.has(c.id));
     if (usados.length) z.file('word/comments.xml', `${CAB}<w:comments ${NS}>${usados.map(c => `<w:comment w:id="${c.n}" w:author="${e(c.autor || 'Autor')}" w:date="${(c.fecha || fecha).slice(0, 19)}Z" w:initials="${e((c.autor || 'A')[0])}">${String(c.texto).split('\n').map(x => `<w:p><w:r><w:t xml:space="preserve">${e(x)}</w:t></w:r></w:p>`).join('')}</w:comment>`).join('')}</w:comments>`);
     const FMT = { '': ['decimal', 'lowerLetter', 'lowerRoman'], '1p': 'decimal', a: 'lowerLetter', ap: 'lowerLetter', A: 'upperLetter', i: 'lowerRoman', I: 'upperRoman', m: 'decimal' };
@@ -182,11 +182,11 @@ const Docx = (() => {
         }
       }
     }
-    let titS = false;
+    let titS = false; const secs = [];
     async function bloquesDe(n) {
       const out = []; let sig = false, s0 = 0, sc = null;
       /* Fin de una sección: columnas de sus párrafos y si empezaba en hoja nueva */
-      const cierraS = q => { if (!s0 && si(uno(q, 'titlePg'))) titS = true; const l = out.slice(s0), c = +v(uno(q, 'cols'), 'num'); if (c > 1) l.forEach(b => b.nc = Math.min(3, c)); if (s0 && l[0] && l[0].t === 'p' && !/continuous|nextColumn/.test(v(uno(q, 'type')) || '')) l[0].salto = true; s0 = out.length; };
+      const cierraS = q => { if (!s0 && si(uno(q, 'titlePg'))) titS = true; const l = out.slice(s0), z = uno(q, 'pgSz'), hz = +v(z, 'w') > +v(z, 'h'), gira = secs.length && secs[secs.length - 1].h !== hz; secs.push({ h: hz, l }); const c = +v(uno(q, 'cols'), 'num'); if (c > 1) l.forEach(b => b.nc = Math.min(3, c)); if (s0 && !gira && l[0] && l[0].t === 'p' && !/continuous|nextColumn/.test(v(uno(q, 'type')) || '')) l[0].salto = true; s0 = out.length; };
       for (const k of [...hijos(n), null]) {
         if (sc) { cierraS(sc); const u = out[s0 - 1]; if (u && u.vacio) { out.pop(); s0--; } sc = null; } if (!k) break; if (n.localName === 'body') { if (k.localName === 'p') sc = uno(uno(k, 'pPr'), 'sectPr') || null; else if (k.localName === 'sectPr') { cierraS(k); continue; } }
         if (k.localName === 'sdt') { out.push(...await bloquesDe(uno(k, 'sdtContent'))); continue; }
@@ -226,7 +226,9 @@ const Docx = (() => {
     }
     const body = uno(doc.documentElement, 'body'), bloques = await bloquesDe(body), sp = uno(body, 'sectPr'), aj = {};
     if (sp) {
-      let w = v(uno(sp, 'pgSz'), 'w') / 1440, h = v(uno(sp, 'pgSz'), 'h') / 1440; let m = 1e9; if (w > h) { [w, h] = [h, w]; aj.horiz = true; }
+      let w = v(uno(sp, 'pgSz'), 'w') / 1440, h = v(uno(sp, 'pgSz'), 'h') / 1440; let m = 1e9; if (w > h) [w, h] = [h, w];
+      /* La posición del documento es la que tiene más contenido; las demás secciones se marcan */
+      const nh = secs.reduce((t, s) => t + (s.h ? 1 : -1) * Math.max(1, s.l.length), 0), hz = nh > 0; if (hz) aj.horiz = true; secs.forEach(s => { if (s.h !== hz) s.l.forEach(b => b.or = s.h ? 'h' : 'v'); });
       if (w && h) for (const k in PAPEL) { const d = Math.abs(PAPEL[k][0] - w) + Math.abs(PAPEL[k][1] - h); if (d < m) { m = d; aj.papel = k; } }
       if (titS || si(uno(sp, 'titlePg'))) aj.sinPrim = true; if (uno(sp, 'lnNumType')) aj.renglones = true;
       const bo = uno(sp, 'pgBorders'), bt = bo && uno(bo, 'top'), bv = bt && v(bt, 'val'); if (bv && !/^(nil|none)$/.test(bv)) { aj.borde = bv === 'double' ? 'double' : /dash|dot/i.test(bv) ? 'dashed' : +v(bt, 'sz') >= 18 ? 'thick' : 'single'; const c = v(bt, 'color'); if (/^[0-9a-f]{6}$/i.test(c)) aj.bcol = c; }

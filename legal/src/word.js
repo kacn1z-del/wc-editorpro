@@ -3,13 +3,17 @@
 
 /* Hojas: una columna de "flotantes" al lado del texto reserva los márgenes entre página y página, y el navegador
    acomoda las líneas alrededor. Así un párrafo se parte entre hojas sin tocar el documento. */
-const topes = () => [...ed.children].flatMap(e => e.classList.contains('cols') ? [...e.children] : [e]);
+const sinGiro = () => [...ed.children].flatMap(e => e.classList.contains('giro') ? [...e.children] : [e]), topes = () => sinGiro().flatMap(e => e.classList.contains('cols') ? [...e.children] : [e]);
 function hojas() {
   let st = $('#saltos'), capa = $('#capa'), cor = $('#cortes'), fr = $('#frente');
   if (!st) { st = document.createElement('style'); st.id = 'saltos'; document.head.append(st); [capa, cor, fr] = ['capa', 'cortes', 'frente'].map(i => { const d = document.createElement('div'); d.id = i; d.setAttribute('aria-hidden', 'true'); return d; }); $('#hoja').prepend(capa); ed.before(cor); $('#hoja').append(fr); }
   if (movil) { st.textContent = ''; capa.innerHTML = cor.innerHTML = fr.innerHTML = ''; hojas.n = 0; $('#hoja').style.minHeight = ''; return; }
-  const a = doc.aj, [w, h] = Docx.medidas(a).map(x => x * 96), [mt, , mb] = Docx.margenes(a).map(x => x * 96), G = hojas.imp ? 0 : 18, paso = h + G, util = h - mt - mb, mesa = $('#mesa'), sc = mesa.scrollTop, B = [...ed.children], pos = new Map(B.map((e, i) => [e, i + 1]));
-  const ini = p => p * paso + mt, pag = y => Math.max(0, Math.floor(y / paso)), k = $('#hoja').getBoundingClientRect().width / w, Y0 = () => $('#hoja').getBoundingClientRect().top;
+  const a = doc.aj, [w, h] = Docx.medidas(a).map(x => x * 96), [mt, , mb] = Docx.margenes(a).map(x => x * 96), G = hojas.imp ? 0 : 18, mesa = $('#mesa'), sc = mesa.scrollTop, B = sinGiro(), mix = giradas(), [, mr, , ml] = Docx.margenes(a).map(x => x * 96); anchoHoja(); const WM = anchoHoja.w * 96;
+  const pos = new Map(); { let n = 0; for (const e of ed.children) { n++; if (e.classList.contains('giro')) [...e.children].forEach((x, j) => pos.set(x, `${n})>:nth-child(${j + 1}`)); else pos.set(e, n); } }
+  /* Cada hoja puede ir en la posición del documento o girada. secc: desde qué hoja rige cada posición; T: dónde empieza cada hoja */
+  let secc = [[0, false]], T = [0]; const rot = new Map(); { let u = false; for (const e of B) { const g = e.parentNode !== ed && e.parentNode; u = g ? mix && (g.dataset.o === 'h') !== !!a.horiz : e.classList.contains('finales') ? u : false; rot.set(e, u); } }
+  const gir = p => { if (!mix) return false; let r = false; for (const [d, v] of secc) if (d <= p) r = v; return r; }, an = p => gir(p) ? h : w, al = p => gir(p) ? w : h, ut = p => al(p) - mt - mb, xo = p => (WM - an(p)) / 2, tp = p => { if (!mix) return p * (h + G); while (T.length <= p) T.push(T[T.length - 1] + al(T.length - 1) + G); return T[p]; };
+  const ini = p => tp(p) + mt, pag = y => { if (!mix) return Math.max(0, Math.floor(y / (h + G))); let p = 0; while (y >= tp(p + 1) && p < 5e3) p++; return p; }, k = $('#hoja').getBoundingClientRect().width / WM, Y0 = () => $('#hoja').getBoundingClientRect().top;
   const caja = (e, y0) => { const r = e.getBoundingClientRect(); return [(r.top - y0) / k, (r.bottom - y0) / k]; };
   // primera y última línea reales; la caja de un párrafo puede empezar en el margen aunque su texto ya esté en la otra hoja
   const lineas = (e, y0) => { if (e.nodeName === 'TABLE' || e.classList.contains('cols')) return caja(e, y0); const r = document.createRange(); r.selectNodeContents(e); const l = [...r.getClientRects()].filter(q => q.height); return l.length ? [(l[0].top - y0) / k, (l[l.length - 1].bottom - y0) / k] : caja(e, y0); };
@@ -18,27 +22,30 @@ function hojas() {
   let cruces, y0, N, libres, cabs;
   /* R: alto reservado al pie de cada hoja para sus notas */
   const acomodaH = R => {
-    const V = []; cabs = []; const fin = p => p * paso + h - mb - (R[p] || 0) - (V[p] || 0), reglas = [], hechos = new Map(); libres = new Set(); cruces = new Map();
-    const floats = n => cor.innerHTML = Array.from({ length: n }, (_, i) => `<i style="height:${util - (R[i] || 0) - (V[i] || 0)}px"></i><b style="height:${mt + mb + G + (R[i] || 0) + (V[i] || 0)}px${libres.has(i) ? ';width:0' : ''}"></b>`).join('');
-    const pone = () => st.textContent = `@media ${hojas.imp ? 'all' : 'screen'}{${reglas.join('')}}`, sel = e => `#editor>:nth-child(${pos.get(e)})`;
-    st.textContent = ''; cor.innerHTML = ''; N = Math.ceil(ed.offsetHeight * 1.4 / util) + ed.querySelectorAll('.salto').length + B.length / 20 + R.filter(Boolean).length + 4 | 0; floats(N); y0 = Y0(); let vueltas = 0;
+    const V = [], dondeS = new Map(); secc = [[0, !!rot.get(B[0])]]; T = [0]; cabs = []; const fin = p => tp(p) + al(p) - mb - (R[p] || 0) - (V[p] || 0), reglas = [], hechos = new Map(); libres = new Set(); cruces = new Map();
+    const mm = mix ? `;margin-left:${(w - WM) / 2}px` : '', floats = n => cor.innerHTML = Array.from({ length: n }, (_, i) => `<i style="height:${ut(i) - (R[i] || 0) - (V[i] || 0)}px${mm}"></i><b style="height:${mt + mb + G + (R[i] || 0) + (V[i] || 0)}px${libres.has(i) ? ';width:0' : mix ? `;width:${WM - ml - mr}px` : ''}${mm}"></b>`).join('');
+    const pone = () => st.textContent = `@media ${hojas.imp ? 'all' : 'screen'}{${mix ? `#editor>.giro[data-o=${a.horiz ? 'v' : 'h'}]{margin:0 ${(w - h) / 2}px}` : ''}${reglas.join('')}}`, sel = e => `#editor>:nth-child(${pos.get(e)})`;
+    pone(); cor.innerHTML = ''; N = Math.ceil(ed.offsetHeight * 1.4 / ((mix ? Math.min(w, h) : h) - mt - mb)) + ed.querySelectorAll('.giro').length * 2 + ed.querySelectorAll('.salto').length + B.length / 20 + R.filter(Boolean).length + 4 | 0; floats(N); y0 = Y0(); let vueltas = 0;
     for (let i = 0; i < B.length && vueltas < 600; i++) {
       const e = B[i], pb = i ? Math.max(mt, caja(B[i - 1], y0)[1]) : mt, regla = v => { hechos.set(e, (hechos.get(e) || 0) + 1); reglas.push(`${sel(e)}{margin-top:${v.toFixed(1)}px!important}`); pone(); y0 = Y0(); vueltas++; };
-      if (e.classList.contains('salto') && i) { const meta = ini(pag(lineas(B[i - 1], y0)[1] - 1) + 1); if (caja(e, y0)[0] < meta - 1 && !hechos.has(e)) regla(meta - pb); }
+      /* Cambia la posición de la hoja: empieza una hoja nueva */
+      const nueva = i && rot.get(e) !== rot.get(B[i - 1]); if (nueva) { const q = pag(lineas(B[i - 1], y0)[1] - 1) + 1; if (dondeS.get(e) !== q) { dondeS.set(e, q); secc = secc.filter(s => s[2] !== e && s[0] < q); secc.push([q, rot.get(e), e]); T.length = Math.min(T.length, q + 1); floats(N); const c = e.parentNode !== ed && !e.previousElementSibling, v = `{margin-top:${(ini(q) - pb).toFixed(1)}px!important}`; /* el margen va en la caja: Chrome no lo aplica si lo primero de adentro es una tabla */ reglas.push(c ? `${sel(e).replace(/>[^>]*$/, '')}${v}${sel(e)}{margin-top:0!important}` : sel(e) + v); pone(); y0 = Y0(); vueltas++; } }
+      const arr = nueva ? ini(dondeS.get(e)) : pb;
+      if (nueva && e.classList.contains('salto')) continue; else if (e.classList.contains('salto') && i) { const meta = ini(pag(lineas(B[i - 1], y0)[1] - 1) + 1); if (caja(e, y0)[0] < meta - 1 && !hechos.has(e)) regla(meta - pb); }
       else if ((/^H[1-3]$/.test(e.nodeName) || e.classList.contains('sig')) && !/^(TABLE|DIV)$/.test(e.nodeName) && B[i + 1] && !hechos.has(e) && pag(caja(e, y0)[1] - 2) === pag(lineas(e, y0)[0])) {
         const l = lineas(e, y0), p = pag(l[0]), s = B[i + 1], q = s.nodeName === 'TABLE' ? (() => { const c = caja(s, y0), f = s.rows[0] ? s.rows[0].getBoundingClientRect().height / k : 0; return l[1] + 8 + f > fin(p) ? p + 1 : c[0] < l[1] ? p : p; })() : s.classList.contains('cols') ? (l[1] + 50 > fin(p) ? p + 1 : p) : pag(lineas(s, y0)[0]);
         if (q > p && l[0] > ini(p) + 30) { regla(ini(p + 1) - pb); if (i) i -= 2; if (i < -1) i = -1; continue; }
       } else if (e.nodeName === 'TABLE' && !hechos.has(e)) {
-        const F = [...e.rows].map(r => r.getBoundingClientRect().height / k), alto = F.reduce((x, y) => x + y, 0); let y = pb + (i ? 10.7 : 0), p = pag(y); if (y >= fin(p)) { p++; y = ini(p); }
+        const F = [...e.rows].map(r => r.getBoundingClientRect().height / k), alto = F.reduce((x, y) => x + y, 0); let y = nueva ? arr : pb + (i ? 10.7 : 0), p = pag(y); if (y >= fin(p)) { p++; y = ini(p); }
         if (y + alto <= fin(p) + 1) continue; hechos.set(e, 1);
         if (y + (F[0] || 0) > fin(p) && y > ini(p) + 12) { p++; reglas.push(`${sel(e)}{margin-top:${(ini(p) - pb).toFixed(1)}px!important}`); y = ini(p); }
-        const nc = e.classList.contains('cab') ? Math.max(1, ...[...e.rows[0].cells].map(c => c.rowSpan)) : 0, hc = F.slice(0, nc).reduce((x, y) => x + y, 0), rep = nc && nc < F.length && hc < util / 3;
+        const nc = e.classList.contains('cab') ? Math.max(1, ...[...e.rows[0].cells].map(c => c.rowSpan)) : 0, hc = F.slice(0, nc).reduce((x, y) => x + y, 0), rep = nc && nc < F.length && hc < ut(p) / 3;
         F.forEach((f, j) => { if (y + f > fin(p) + 1 && y > ini(p) + 12) { libres.add(p); cruces.set(p, [y, !e.classList.contains('sin-borde')]); const x = ini(p + 1) - y + (rep && j >= nc ? hc : 0); if (rep && j >= nc) cabs.push([e, nc, p + 1, F]); reglas.push(`${sel(e)}>tbody>tr:nth-child(${j + 1})>*{padding-top:${(x + 5.3).toFixed(1)}px!important}`); y += x; p++; } y += f; while (y > fin(p) + 1) { libres.add(p); p++; } });
         floats(N); pone(); y0 = Y0(); vueltas++;
       } else if (e.classList.contains('cols') && !hechos.has(e)) {
         /* Columnas: si no caben en la hoja, se cortan entre párrafos y siguen arriba en la próxima */
         hechos.set(e, 1); const C = [...e.children], n = +e.dataset.n || 2, alto = c => [...c.getClientRects()].reduce((x, r) => x + r.height, 0) / k; if (!C.length) continue;
-        let p = pag(pb), y = pb; if (y > fin(p) - 64) { p++; y = ini(p); reglas.push(`${sel(e)}{margin-top:${(y - pb).toFixed(1)}px!important}`); } const p0 = p, L0 = new Set(libres); for (let x = p; x < N; x++) libres.add(x); /* mientras se mide, ningún margen la empuja */ floats(N); pone(); y0 = Y0();
+        let p = pag(arr), y = arr; if (y > fin(p) - 64) { p++; y = ini(p); reglas.push(`${sel(e)}{margin-top:${(y - pb).toFixed(1)}px!important}`); } const p0 = p, L0 = new Set(libres); for (let x = p; x < N; x++) libres.add(x); /* mientras se mide, ningún margen la empuja */ floats(N); pone(); y0 = Y0();
         const H = C.map(alto), abajo = (x, z) => Math.max(...C.slice(x, z).flatMap(c => [...c.getClientRects()].map(r => (r.bottom - y0) / k))); let j0 = 0;
         for (let v = 0; v < 80; v++) {
           vueltas++; if (abajo(j0, C.length) <= fin(p) + 1) break; let j = j0 + 1, s = H[j0]; while (j < C.length - 1 && (s + H[j]) / n <= fin(p) - y) s += H[j++]; if (j >= C.length) break;
@@ -52,13 +59,13 @@ function hojas() {
       if (/^(P|BLOCKQUOTE|UL|OL)$/.test(e.nodeName)) { const c = caja(e, y0); if (pag(c[0]) === pag(c[1] - 2)) continue; let va = false;
         for (const x of /^[UO]L$/.test(e.nodeName) ? e.querySelectorAll('li') : [e]) {
           const c = caja(x, y0); if (pag(c[0]) === pag(c[1] - 2)) continue; const l = renglones(x, y0), P = l.map(q => pag((q[0] + q[1]) / 2)); if (l.length < 2) continue;
-          for (let p = P[0]; p < P[P.length - 1]; p++) { const a = P.indexOf(p), n1 = P.filter(q => q === p).length, n2 = P.filter(q => q === p + 1).length, pri = !a, ult = P[P.length - 1] === p + 1; if (!n1 || V[p]) continue; const m = pri && x.classList.contains('jun') && l[l.length - 1][1] - ini(p + 1) + l[a + n1 - 1][1] - l[a][0] < util ? n1 : pri && n1 === 1 ? 1 : ult && n2 === 1 ? (n1 > 2 ? 1 : pri ? n1 : 0) : 0; if (!m) continue; const q = l[a + n1 - m]; if (q[0] < ini(p) + 30) continue;
+          for (let p = P[0]; p < P[P.length - 1]; p++) { const a = P.indexOf(p), n1 = P.filter(q => q === p).length, n2 = P.filter(q => q === p + 1).length, pri = !a, ult = P[P.length - 1] === p + 1; if (!n1 || V[p]) continue; const m = pri && x.classList.contains('jun') && l[l.length - 1][1] - ini(p + 1) + l[a + n1 - 1][1] - l[a][0] < ut(p + 1) ? n1 : pri && n1 === 1 ? 1 : ult && n2 === 1 ? (n1 > 2 ? 1 : pri ? n1 : 0) : 0; if (!m) continue; const q = l[a + n1 - m]; if (q[0] < ini(p) + 30) continue;
             /* En un párrafo suelto que pasa entero basta con bajarlo; si solo pasa una parte, la hoja termina un renglón antes */
             if (x === e && pri && m === n1) { if (hechos.has(e)) continue; regla(ini(p + 1) - pb); i = Math.max(-1, i - 2); break; }
             V[p] = Math.max(1, fin(p) - (q[0] + q[1]) / 2); va = true; break; }
           if (va) break;
         }
-        if (va) { V.forEach((v, p) => { const I = cor.children[p * 2], D = I && I.nextElementSibling; if (!D || I.v === v) return; I.v = v; I.style.height = util - (R[p] || 0) - v + 'px'; D.style.height = mt + mb + G + (R[p] || 0) + v + 'px'; }); y0 = Y0(); vueltas++; i = Math.max(-1, i - 2); }
+        if (va) { V.forEach((v, p) => { const I = cor.children[p * 2], D = I && I.nextElementSibling; if (!D || I.v === v) return; I.v = v; I.style.height = ut(p) - (R[p] || 0) - v + 'px'; D.style.height = mt + mb + G + (R[p] || 0) + v + 'px'; }); y0 = Y0(); vueltas++; i = Math.max(-1, i - 2); }
       }
     }
     return floats;
@@ -66,23 +73,23 @@ function hojas() {
   /* Notas al pie: se acomoda, se mira en qué hoja cayó cada llamada y se reserva el alto; se repite hasta que calza */
   const L = [...ed.querySelectorAll('.nota:not([data-fin])')].filter(n => !n.closest('del,[data-tc=del]')), P = [...$('#notas').querySelectorAll('p')]; let R = [], por = [], floats;
   if (L.length) {
-    let md = $('#mideN'); if (!md) { md = document.createElement('div'); md.id = 'mideN'; $('#hoja').append(md); } md.innerHTML = P.map(p => p.outerHTML).join(''); const alt = [...md.children].map(x => x.getBoundingClientRect().height / k + 5.4); md.remove();
-    const firma = JSON.stringify([w, h, Docx.margenes(a), alt]), C = hojas.nt && hojas.nt.f === firma ? hojas.nt : hojas.nt = { f: firma, R: [], fijo: {} }; R = C.R.slice();
+    let md = $('#mideN'); if (!md) { md = document.createElement('div'); md.id = 'mideN'; $('#hoja').append(md); } md.innerHTML = P.map(p => p.outerHTML).join(''); const mideA = g => { if (mix) { md.style.left = (WM - (g ? h : w)) / 2 + ml + 'px'; md.style.right = (WM - (g ? h : w)) / 2 + mr + 'px'; } return [...md.children].map(x => x.getBoundingClientRect().height / k + 5.4); }, alt = mideA(false), altG = mix ? mideA(true) : alt; md.remove();
+    const firma = JSON.stringify([w, h, Docx.margenes(a), alt, altG]), C = hojas.nt && hojas.nt.f === firma ? hojas.nt : hojas.nt = { f: firma, R: [], fijo: {} }; R = C.R.slice();
     for (let v = 0; ; v++) {
       floats = acomodaH(R); por = []; L.forEach((n, i) => { const r = n.getClientRects()[0] || n.getBoundingClientRect(), p = pag((r.top + r.height / 2 - y0) / k); (por[p] = por[p] || []).push(i); });
-      const pide = p => por[p] ? Math.min(util - 80, 14 + por[p].reduce((x, i) => x + alt[i], 0)) : 0; let mal = -1; for (let p = 0; p < Math.max(R.length, por.length); p++) { const q = pide(p), r = R[p] || 0; if (q > r + .5 || q < r - .5 && C.fijo[p] !== r + '|' + q) { mal = p; break; } }
+      const pide = p => por[p] ? Math.min(ut(p) - 80, 14 + por[p].reduce((x, i) => x + (gir(p) ? altG : alt)[i], 0)) : 0; let mal = -1; for (let p = 0; p < Math.max(R.length, por.length); p++) { const q = pide(p), r = R[p] || 0; if (q > r + .5 || q < r - .5 && C.fijo[p] !== r + '|' + q) { mal = p; break; } }
       if (mal < 0 || v > 14) break; const viejo = R.slice(); let bajo = false;
       for (let p = mal; p < Math.max(R.length, por.length); p++) { const q = pide(p), r = R[p] || 0; if (q < r && p === mal && v) { C.fijo[p] = r + '|' + q; bajo = true; break; } R[p] = q; } if (!bajo && v > 8) R = R.map((x, i) => Math.max(x || 0, viejo[i] || 0)); for (let i = 0; i < R.length; i++) R[i] = R[i] || 0;
     }
     C.R = R.slice();
   } else { hojas.nt = null; floats = acomodaH(R); }
   const u = B[B.length - 1], n = hojas.n = u ? pag(lineas(u, y0)[1] - 1) + 1 : 1; floats(n - 1);
-  $('#hoja').style.minHeight = n * paso - G + 'px';
-  let rn = []; if (a.renglones) { const l = B.flatMap(e => e.nodeName === 'TABLE' || e.classList.contains('indice') || e.classList.contains('finales') || e.classList.contains('cols') ? [] : /^[UO]L$/.test(e.nodeName) ? [...e.querySelectorAll('li')] : [e]); for (const e of l) { let q = renglones(e, y0); if (!q.length) { const c = caja(e, y0); if (e.nodeName === 'HR') continue; q = [c]; } for (const [x, z] of q) { const c = (x + z) / 2, p = pag(c); (rn[p] = rn[p] || []).push(c - p * paso); } } }
+  $('#hoja').style.minHeight = tp(n) - G + 'px'; hojas.pag = y => pag(y); hojas.geo = Array.from({ length: n }, (_, p) => ({ y: tp(p), x: xo(p), w: an(p), h: al(p) })); const geo = p => mix ? `;left:${xo(p)}px;right:auto;width:${an(p)}px` : '';
+  let rn = []; if (a.renglones) { const l = B.flatMap(e => e.nodeName === 'TABLE' || e.classList.contains('indice') || e.classList.contains('finales') || e.classList.contains('cols') ? [] : /^[UO]L$/.test(e.nodeName) ? [...e.querySelectorAll('li')] : [e]); for (const e of l) { let q = renglones(e, y0); if (!q.length) { const c = caja(e, y0); if (e.nodeName === 'HR') continue; q = [c]; } for (const [x, z] of q) { const c = (x + z) / 2, p = pag(c); (rn[p] = rn[p] || []).push(c - tp(p)); } } }
   const pie = i => a.sinPrim && !i ? '' : `<div class="pe" style="bottom:${mb / 2 - 8}px">${esc(a.pie)}${a.numerar ? `<span>Página ${i + 1} de ${n}</span>` : ''}</div>`, cab = i => a.sinPrim && !i ? '' : `<div class="pe" style="top:${mt / 2 - 8}px">${esc(a.encabezado)}</div>`;
-  capa.innerHTML = Array.from({ length: n }, (_, i) => `<div class="pag" style="top:${i * paso}px;height:${h}px">${a.borde ? '<div class="orl"></div>' : ''}${a.marca ? `<div class="agua">${esc(a.marca)}</div>` : ''}${cab(i)}${pie(i)}${(rn[i] || []).map((y, j) => `<span class="rn" style="top:${y.toFixed(1)}px">${j + 1}</span>`).join('')}</div>`).join('');
+  capa.innerHTML = Array.from({ length: n }, (_, i) => `<div class="pag" style="top:${tp(i)}px;height:${al(i)}px${geo(i)}">${a.borde ? '<div class="orl"></div>' : ''}${a.marca ? `<div class="agua">${esc(a.marca)}</div>` : ''}${cab(i)}${pie(i)}${(rn[i] || []).map((y, j) => `<span class="rn" style="top:${y.toFixed(1)}px">${j + 1}</span>`).join('')}</div>`).join('');
   // donde una tabla cruza de hoja, los márgenes se pintan por encima para tapar sus bordes
-  fr.innerHTML = [...cruces].filter(([i]) => i < n - 1).map(([i, [y, bd]]) => `<div style="top:${y + 1}px;height:${i * paso + h - y - 1}px">${bd ? '<u class="s"></u>' : ''}${pie(i)}</div>${G ? `<div class="g" style="top:${i * paso + h}px;height:${G}px"></div>` : ''}<div style="top:${(i + 1) * paso}px;height:${mt}px">${cab(i + 1)}${bd ? '<u></u>' : ''}</div>`).join('') + por.map((l, p) => l ? `<div class="np" style="top:${(p * paso + h - mb - (R[p] || 0)).toFixed(1)}px;height:${R[p]}px"><hr>${l.map(i => P[i].outerHTML).join('')}</div>` : '').join('');
+  fr.innerHTML = [...cruces].filter(([i]) => i < n - 1).map(([i, [y, bd]]) => `<div style="top:${y + 1}px;height:${tp(i) + al(i) - y - 1}px${geo(i)}">${bd ? '<u class="s"></u>' : ''}${pie(i)}</div>${G ? `<div class="g" style="top:${tp(i) + al(i)}px;height:${G}px"></div>` : ''}<div style="top:${tp(i + 1)}px;height:${mt}px${geo(i + 1)}">${cab(i + 1)}${bd ? '<u></u>' : ''}</div>`).join('') + por.map((l, p) => l ? `<div class="np" style="top:${(tp(p) + al(p) - mb - (R[p] || 0)).toFixed(1)}px;height:${R[p]}px${mix ? `;--ml:${xo(p) + ml}px;--mr:${xo(p) + mr}px` : ''}"><hr>${l.map(i => P[i].outerHTML).join('')}</div>` : '').join('');
   for (const [e, nc, p, F] of cabs) { if (p >= n) continue; const r = e.getBoundingClientRect(), d = document.createElement('div'), t = e.cloneNode(false), g = e.querySelector(':scope > colgroup'), b = document.createElement('tbody'); if (g) t.append(g.cloneNode(true)); t.append(b); [...e.rows].slice(0, nc).forEach((f, i) => { const q = f.cloneNode(true); q.style.height = F[i] + 'px'; b.append(q); }); t.querySelectorAll('.nota,[data-mk]').forEach(x => x.remove()); t.querySelectorAll('[data-cp],[data-rf],[data-cid]').forEach(x => ['data-cp', 'data-rf', 'data-cid'].forEach(k => x.removeAttribute(k))); d.className = 'cabT'; d.style.cssText = `top:${ini(p)}px;left:${(r.left - $('#hoja').getBoundingClientRect().left) / k}px;width:${r.width / k}px`; d.append(t); fr.append(d); }
   mesa.scrollTop = sc;
 }

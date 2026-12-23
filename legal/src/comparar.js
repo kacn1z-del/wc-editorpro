@@ -57,7 +57,9 @@ const Comparar = (() => {
       D = []; I = [];
     };
     for (const [o, i, j] of lcs(ka, kb, (x, y) => x === y)) { if (o === '=') { vacia(); out.push(fino && cambioF(viejo[i], nuevo[j]) ? parrafo(viejo[i], nuevo[j], true) : nuevo[j]); } else if (o === '-') D.push(viejo[i]); else I.push(nuevo[j]); }
-    vacia(); return out;
+    vacia(); let u = null; const sig = i => { while (out[i] && out[i].tc === 'del') i++; return out[i]; };
+    out.forEach((b, i) => { if (b.tc !== 'del') return void (u = b); const s = u || sig(i); if (!s || (b.or || '') === (s.or || '') && (b.nc || 0) === (s.nc || 0)) return; const q = out[i] = { ...b }; for (const k of ['or', 'nc']) s[k] ? q[k] = s[k] : delete q[k]; });
+    return out;
   }
   return { comparar };
 })();
