@@ -44,12 +44,12 @@ function leyenda() {
 const aCampo = s => norL(s).replace(/[^a-z0-9]+/g, ' ').trim();
 const fechaLarga = v => { let m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(v); if (!m && (m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(v))) m = [0, m[3], m[2].padStart(2, '0'), m[1].padStart(2, '0')]; if (!m) return v; const d = Utiles.deIso(m.slice(1, 4).join('-')); return d.getMonth() + 1 === +m[2] ? Utiles.fecha(d) : v; };
 function datosDe(ks, cab, f) {
-  const o = new Map(), por = new Map(cab.map((c, i) => [aCampo(c), (f[i] || '').trim()])); for (const k of ks) { const v = por.get(aCampo(k)); if (!v) continue;
+  const o = new Map(), por = new Map(cab.map((c, i) => [aCampo(c), (f[i] || '').trim()])), RG = new Set([...ed.textContent.matchAll(RE_SI)].map(m => m[1])); for (const k of ks) { const v = por.get(aCampo(k)); if (!v) { if (RG.has(k) && por.has(aCampo(k))) o.set(k, ''); continue; }
     if (/^FECHA\b/.test(k)) o.set(k, fechaLarga(v)); else if (/^MONTO\b/.test(k) && !/ EN LETRAS$/.test(k)) { const n = Utiles.numero(v), m = /\$|usd/i.test(v) ? 'USD' : 'CRC'; if (n >= 0 && n < 1e12 && /\d/.test(v)) { o.set(k, Utiles.monto(n, m)); if (!por.get(aCampo(k + ' EN LETRAS'))) o.set(k + ' EN LETRAS', Utiles.montoLetras(n, m)); } else o.set(k, v); } else o.set(k, v); } return o;
 }
 /* Una copia del documento con sus datos. Las cláusulas, marcadores y figuras llevan nombres propios para no mezclarse entre copias. */
 function copiaCon(html, v, suf) {
-  const d = document.createElement('div'); d.innerHTML = html; d.normalize(); const w = document.createTreeWalker(d, 4); let t; while ((t = w.nextNode())) t.data = t.data.replace(RE_C, (a, k) => v.has(k) ? v.get(k) : a);
+  const d = document.createElement('div'); d.innerHTML = html; d.normalize(); const w = document.createTreeWalker(d, 4); let t; while ((t = w.nextNode())) t.data = aplicaSi(t.data, v).replace(RE_C, (a, k) => v.has(k) ? v.get(k) : a);
   d.querySelectorAll('.nota').forEach(n => n.dataset.nota = n.dataset.nota.replace(RE_C, (a, k) => v.has(k) ? v.get(k) : a));
   if (suf) { const s = x => (x.slice(0, 40 - suf.length) + suf); d.querySelectorAll('[data-cid]').forEach(x => x.dataset.cid += suf); d.querySelectorAll('[data-ref]').forEach(x => x.dataset.ref += suf); d.querySelectorAll('[data-mk]').forEach(x => x.dataset.mk = s(x.dataset.mk)); d.querySelectorAll('[data-cp]').forEach(x => { const [a, b] = x.dataset.cp.split(':'); x.dataset.cp = a + ':' + s(b); }); d.querySelectorAll('[data-rf]').forEach(x => { const [a, b] = x.dataset.rf.split('|'); x.dataset.rf = s(a) + (b ? '|p' : ''); }); d.querySelectorAll('a[href^="#"]').forEach(x => x.setAttribute('href', '#' + s(x.getAttribute('href').slice(1)))); }
   return d.innerHTML;
