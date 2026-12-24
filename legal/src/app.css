@@ -133,3 +133,4 @@ body.osc .smod{--s0:#1d2024;--s1:color-mix(in srgb,var(--pri,#0060bd) 24%,#24272
 ::highlight(orto){text-decoration:underline wavy #d33 1px;text-decoration-skip-ink:none}
 #hoja.guion #editor p,#hoja.guion #editor li,#hoja.guion #editor blockquote{-webkit-hyphens:auto;hyphens:auto;-webkit-hyphenate-limit-before:3;-webkit-hyphenate-limit-after:3;hyphenate-limit-chars:6 3 3}#editor .ct,#editor a,#editor [data-cp]{-webkit-hyphens:manual;hyphens:manual}.sec-f{gap:0}.sec-f .st{flex:1;min-width:0;text-align:left;min-height:42px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sec-f .x{width:36px;flex:none;color:var(--az2)}.sec-f .x:disabled{opacity:.25}.sec-f.on{background:#e6f1ff}
 .ilog{display:inline-block;flex:none;width:52px;height:52px;background:url(data:image/webp;base64,/*LOGO*/) center/contain no-repeat}
+.pasosI{padding-left:22px;margin:10px 0}.pasosI li{margin:10px 0;line-height:1.45}

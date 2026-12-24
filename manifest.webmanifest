@@ -1,4 +1,5 @@
 {
+  "id": "/wc-editorpro/",
   "name": "WC Legal",
   "short_name": "WC Legal",
   "description": "Editor de documentos para abogados en Costa Rica",
@@ -32,6 +33,98 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "categories": [
+    "business",
+    "productivity"
+  ],
+  "launch_handler": {
+    "client_mode": [
+      "focus-existing",
+      "auto"
+    ]
+  },
+  "shortcuts": [
+    {
+      "name": "Documento nuevo",
+      "short_name": "Nuevo",
+      "url": "./#nuevo",
+      "icons": [
+        {
+          "src": "iconos/192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Casos",
+      "url": "./#casos",
+      "icons": [
+        {
+          "src": "iconos/192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "file_handlers": [
+    {
+      "action": "./",
+      "accept": {
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [
+          ".docx"
+        ],
+        "application/pdf": [
+          ".pdf"
+        ],
+        "application/rtf": [
+          ".rtf"
+        ],
+        "text/plain": [
+          ".txt"
+        ]
+      }
+    }
+  ],
+  "share_target": {
+    "action": "./recibir",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "files": [
+        {
+          "name": "archivo",
+          "accept": [
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "application/pdf",
+            "application/rtf",
+            "text/plain",
+            ".docx",
+            ".pdf",
+            ".rtf",
+            ".txt"
+          ]
+        }
+      ]
+    }
+  },
+  "screenshots": [
+    {
+      "src": "iconos/foto-telefono.png",
+      "sizes": "780x1688",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Tus documentos y casos"
+    },
+    {
+      "src": "iconos/foto-compu.png",
+      "sizes": "1280x800",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "El editor en la computadora"
     }
   ]
 }
