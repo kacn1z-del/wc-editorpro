@@ -9,6 +9,9 @@ Actions → **App de Windows (.exe)** → Run workflow. Al terminar, el instalad
 - **No cambiar el puerto 47322**: los documentos quedan ligados a él.
 
 ## iPhone y Android (`apps/movil`, Expo)
+**Para probar en un Android, sin computadora ni Expo:** Actions → **App de Android para probar (APK)** → Run workflow, y bajar `WC-Legal-Android` de Artifacts. Lleva firma de prueba: no sirve para la tienda.
+
+Para la tienda y para iPhone:
 1. En expo.dev, cuenta → Access tokens: crear uno. En GitHub, Settings → Secrets and variables → Actions: guardarlo como `EXPO_TOKEN`.
 2. La primera vez, desde una computadora: `cd apps/movil && npm install && npx eas-cli build -p android --profile preview`. Crea la firma de Android y la guarda en Expo. Para iPhone hace falta la cuenta de Apple Developer.
 3. Después alcanza con Actions → **App de iPhone y Android (EAS)**.
