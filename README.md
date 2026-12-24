@@ -36,6 +36,7 @@ Editor de documentos para abogados en Costa Rica: la base de Word, con machotes,
 - `marca/logo.png`: el logo. De ahí salen `iconos/`, `legal/src/logo.webp` y los iconos de `apps/`.
 - `privacidad/`: política de privacidad de WC Legal. Es la dirección que piden las tiendas. Si cambia lo que sale del aparato, hay que cambiarla.
 - `vercel.json` y `legal/publica.js`: lo que se sirve en Vercel (solo la página, sin el código de las apps).
+- `legal/src/mudanza.js`: pasa todo de la dirección vieja (GitHub Pages) a `legal.kenychinchilla.com`. La página se sirve en las dos; la unión con Matriz solo existe en la vieja.
 - `legal/src/membrete.js`: membrete con logo, pie y número de página; comentarios con respuestas; sumas de tablas que se actualizan solas.
 - `legal/src/wcarte.js`: WC Arte, texto artístico con estilos y formas.
 - `legal/src/tablas.js`: unir y separar celdas en las dos direcciones, filas y columnas, diseños, encabezado repetido y suma.

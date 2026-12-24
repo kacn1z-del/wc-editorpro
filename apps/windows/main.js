@@ -5,7 +5,7 @@ const http = require('http'), fs = require('fs'), path = require('path');
 
 const RAIZ = path.join(__dirname, 'app'), ICONO = path.join(__dirname, 'icono.png');
 const PUERTO = 47322; // fijo: los documentos quedan ligados a él. No cambiarlo nunca. (Matriz usa el 47321)
-const SITIO = 'https://kacn1z-del.github.io/', MAX = 60 * 1024 * 1024;
+const SITIO = 'https://legal.kenychinchilla.com/', MAX = 60 * 1024 * 1024;
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.txt': 'text/plain; charset=utf-8' };
 const ABRE = /\.(docx|pdf|txt|html?|md|rtf|csv)$/i;
 let ventana = null, base = '', listo = false, pendiente = [], cerrando = false;
@@ -53,7 +53,7 @@ async function abrir(archivo) {
 
 // Lo que la página abre afuera. Las páginas de pago y de privacidad están en el sitio web
 function afuera(url) {
-  if (url.startsWith(base)) { const r = url.slice(base.length); url = /^(pagar|privacidad)\//.test(r) ? SITIO + 'wc-editorpro/' + r : /^matriz-contable-app\//.test(r) ? SITIO + r : ''; }
+  if (url.startsWith(base)) { const r = url.slice(base.length); url = /^(pagar|privacidad)\//.test(r) ? SITIO + r : ''; }
   if (/^(https?|mailto|tel):/i.test(url)) shell.openExternal(url);
 }
 
@@ -87,7 +87,7 @@ function menu() {
     { label: 'Archivo', submenu: [{ label: 'Abrir…', accelerator: 'Ctrl+O', click: async () => { const r = await dialog.showOpenDialog(ventana, { properties: ['openFile', 'multiSelections'], filters: [{ name: 'Documentos', extensions: ['docx', 'pdf', 'rtf', 'txt', 'html', 'htm', 'md', 'csv'] }] }); if (!r.canceled) for (const f of r.filePaths) await abrir(f); } }, { type: 'separator' }, { label: 'Salir', role: 'quit' }] },
     { label: 'Editar', submenu: [{ label: 'Cortar', role: 'cut' }, { label: 'Copiar', role: 'copy' }, { label: 'Pegar', role: 'paste' }, { label: 'Pegar sin formato', role: 'pasteAndMatchStyle' }, { label: 'Seleccionar todo', role: 'selectAll' }] },
     { label: 'Ver', submenu: [{ label: 'Acercar', role: 'zoomIn' }, { label: 'Alejar', role: 'zoomOut' }, { label: 'Tamaño normal', role: 'resetZoom' }, { type: 'separator' }, { label: 'Pantalla completa', role: 'togglefullscreen' }, { label: 'Herramientas de desarrollo', role: 'toggleDevTools' }] },
-    { label: 'Ayuda', submenu: [{ label: 'Abrir la página web', click: () => shell.openExternal(SITIO + 'wc-editorpro/') }, { label: 'Acerca de WC Legal', click: () => dialog.showMessageBox(ventana, { type: 'info', title: 'WC Legal', message: 'WC Legal', detail: 'Versión ' + app.getVersion() + ' para Windows.\nTus documentos se guardan en este equipo.' }) }] }
+    { label: 'Ayuda', submenu: [{ label: 'Abrir la página web', click: () => shell.openExternal(SITIO) }, { label: 'Acerca de WC Legal', click: () => dialog.showMessageBox(ventana, { type: 'info', title: 'WC Legal', message: 'WC Legal', detail: 'Versión ' + app.getVersion() + ' para Windows.\nTus documentos se guardan en este equipo.' }) }] }
   ]));
 }
 

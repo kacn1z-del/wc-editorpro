@@ -16,7 +16,7 @@ const TIPO_I = /\.(docx|pdf|rtf|txt|html?|md|csv)$/i; async function traeI(l) { 
 const atajoI = h => { const F = { '#nuevo': () => galeriaN(), '#abrir': () => { inicio(); }, '#casos': () => { cierraInicio(); A.casos(); } }[h]; if (!F) return false; history.replaceState(null, '', location.pathname); F(); return true; };
 /* Al terminar de abrir: lo que mandó el sistema */
 async function llegaI() {
-  if (nativo()) return; const h = location.hash; if (h === '#recibido') { history.replaceState(null, '', location.pathname); try { const c = await caches.open('wc-recibido'), l = []; for (const k of await c.keys()) { const r = await c.match(k); l.push(new File([await r.blob()], decodeURIComponent(r.headers.get('X-Nombre') || 'Documento.docx'), { type: r.headers.get('Content-Type') || '' })); await c.delete(k); } if (l.length) await traeI(l); } catch (e) { avisa('No se pudo recibir el archivo'); } } else atajoI(h);
+  if (nativo() || llegaM()) return; const h = location.hash; if (h === '#recibido') { history.replaceState(null, '', location.pathname); try { const c = await caches.open('wc-recibido'), l = []; for (const k of await c.keys()) { const r = await c.match(k); l.push(new File([await r.blob()], decodeURIComponent(r.headers.get('X-Nombre') || 'Documento.docx'), { type: r.headers.get('Content-Type') || '' })); await c.delete(k); } if (l.length) await traeI(l); } catch (e) { avisa('No se pudo recibir el archivo'); } } else atajoI(h);
   if ('launchQueue' in window) launchQueue.setConsumer(async p => { try { if (p.files && p.files.length) return await traeI(await Promise.all(p.files.map(x => x.getFile()))); if (p.targetURL) atajoI(new URL(p.targetURL).hash); } catch (e) { avisa('No se pudo abrir el archivo'); } });
 }
 Object.assign(A, { instalar });

@@ -3,7 +3,7 @@
    El documento viaja y se guarda cifrado (AES-GCM): la clave va solo en el enlace, después del #, y nunca llega al servidor.
    Cada párrafo tiene su identidad, su lugar y su versión. Unir dos estados es quedarse, párrafo por párrafo, con la versión más
    nueva: no importa el orden en que lleguen ni si un envío pisa a otro, todas las personas terminan con lo mismo. */
-const SALA_U = 'https://wc-corporate-editor-default-rtdb.firebaseio.com', SITIO = 'https://kacn1z-del.github.io/wc-editorpro/', RE_SALA = /[#?&]sala=([\w-]{16,40})\.([\w-]{43})$/;
+const SALA_U = 'https://wc-corporate-editor-default-rtdb.firebaseio.com', SITIO = 'https://legal.kenychinchilla.com/', RE_SALA = /[#?&]sala=([\w-]{16,40})\.([\w-]{43})$/;
 let sala = null; const b64u = u => btoa(String.fromCharCode(...u)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), deB64u = s => deB64(s.replace(/-/g, '+').replace(/_/g, '/')), azar = n => b64u(crypto.getRandomValues(new Uint8Array(n)));
 const b64g = u => { let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); };
 const llaveS = k => crypto.subtle.importKey('raw', deB64u(k), 'AES-GCM', false, ['encrypt', 'decrypt']), cifra = async (k, o) => { const i = crypto.getRandomValues(new Uint8Array(12)); return { i: b64u(i), d: b64g(new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: i }, k, new TextEncoder().encode(JSON.stringify(o))))) }; }, descifra = async (k, x) => JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: deB64u(x.i) }, k, deB64(x.d))));

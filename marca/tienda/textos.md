@@ -9,8 +9,8 @@ Copiar y pegar en Partner Center. Las fotos están en esta misma carpeta.
 ## Propiedades
 - Categoría: **Productividad**. Secundaria: **Negocios**
 - ¿Accede, recopila o transmite información personal?: **Sí**
-- Directiva de privacidad: `https://kacn1z-del.github.io/wc-editorpro/privacidad/`
-- Sitio web: `https://kacn1z-del.github.io/wc-editorpro/`
+- Directiva de privacidad: `https://legal.kenychinchilla.com/privacidad/`
+- Sitio web: `https://legal.kenychinchilla.com/`
 
 ## Descripción corta
 Editor de documentos para profesionales en derecho de Costa Rica. Funciona sin internet.
