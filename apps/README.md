@@ -6,6 +6,7 @@ Las dos llevan adentro la misma página que se publica en la web (`index.html` y
 Actions → **App de Windows (.exe)** → Run workflow. Al terminar, el instalador y la versión portable se bajan de **Artifacts**.
 - En una computadora: `npm install` y `npm start`. `node prueba.js` la abre y la revisa.
 - Sin certificado de firma, Windows avisa "editor desconocido" al instalar.
+- `WC-Legal-Tienda` es el paquete de la Microsoft Store (`.appx`). Se sube tal cual, sin firmar: lo firma Microsoft. La identidad (`appx` en `package.json`) sale de Partner Center y no se cambia. **Cada envío necesita un número de `version` mayor.**
 - **No cambiar el puerto 47322**: los documentos quedan ligados a él.
 
 ## iPhone y Android (`apps/movil`, Expo)

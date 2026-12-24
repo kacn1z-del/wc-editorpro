@@ -21,15 +21,44 @@
     "appId": "cr.wclegal.escritorio",
     "productName": "WC Legal",
     "copyright": "WC Legal",
-    "directories": { "output": "dist" },
-    "files": ["main.js", "preload.js", "package.json", "icono.png", "app/**/*"],
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "package.json",
+      "icono.png",
+      "app/**/*"
+    ],
     "fileAssociations": [
-      { "ext": "docx", "name": "Documento de Word", "description": "Documento de Word", "role": "Editor" }
+      {
+        "ext": "docx",
+        "name": "Documento de Word",
+        "description": "Documento de Word",
+        "role": "Editor"
+      }
     ],
     "win": {
       "target": [
-        { "target": "nsis", "arch": ["x64"] },
-        { "target": "portable", "arch": ["x64"] }
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "appx",
+          "arch": [
+            "x64"
+          ]
+        }
       ],
       "icon": "icono.png"
     },
@@ -43,6 +72,21 @@
       "shortcutName": "WC Legal",
       "artifactName": "WC-Legal-Instalador-${version}.exe"
     },
-    "portable": { "artifactName": "WC-Legal-Portable-${version}.exe" }
+    "portable": {
+      "artifactName": "WC-Legal-Portable-${version}.exe"
+    },
+    "appx": {
+      "applicationId": "WCLegal",
+      "identityName": "WCLEGAL.WCLEGAL",
+      "publisher": "CN=A7DE341E-29E8-48FB-A729-86E53262248F",
+      "publisherDisplayName": "WC LEGAL",
+      "displayName": "WC LEGAL",
+      "backgroundColor": "#021452",
+      "languages": [
+        "es-CR",
+        "es"
+      ],
+      "artifactName": "WC-Legal-Tienda-${version}.appx"
+    }
   }
 }
