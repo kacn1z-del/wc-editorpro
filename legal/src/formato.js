@@ -21,7 +21,7 @@ function letra(prop, v) {
     return pintaEstado();
   }
   opera(() => {
-    document.execCommand('styleWithCSS', false, false); document.execCommand('fontSize', false, 7); const s = getSelection(), n = [];
+    document.execCommand('styleWithCSS', false, false); ejecutaB('fontSize', 7); const s = getSelection(), n = [];
     ed.querySelectorAll('font[size="7"]').forEach(f => { const p = document.createElement('span'); p.style[prop] = v; p.append(...f.childNodes); if (f.face) p.style.fontFamily = prop === 'fontFamily' ? v : f.face; if (f.color) p.style.color = f.color; p.querySelectorAll('[style]').forEach(x => x.style[prop] = ''); p.querySelectorAll('font').forEach(x => x.removeAttribute(prop === 'fontFamily' ? 'face' : 'size')); f.replaceWith(p); n.push(p); });
     if (n.length) { const r = document.createRange(), u = n[n.length - 1]; r.setStart(n[0], 0); r.setEnd(u, u.childNodes.length); s.removeAllRanges(); s.addRange(r); rango = r.cloneRange(); }
   });
