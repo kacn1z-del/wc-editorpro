@@ -31,6 +31,7 @@ Editor de documentos para abogados en Costa Rica: la base de Word, con machotes,
 - `legal/src/formularios.js`: estilos propios, campos para llenar (controles de contenido de Word) y formulario con el texto fijo.
 - `legal/src/pestanas.js` y `recorte.js`: varios documentos abiertos; recortar, girar y ajustar imágenes.
 - `legal/src/ortografia.js` e `indices.js`: corrector propio; índices de figuras, tablas y leyes citadas.
+- `legal/src/secciones.js`: ordenar secciones, partir palabras y buscar por formato.
 - `legal/src/membrete.js`: membrete con logo, pie y número de página; comentarios con respuestas; sumas de tablas que se actualizan solas.
 - `legal/src/wcarte.js`: WC Arte, texto artístico con estilos y formas.
 - `legal/src/tablas.js`: unir y separar celdas en las dos direcciones, filas y columnas, diseños, encabezado repetido y suma.
