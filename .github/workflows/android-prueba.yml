@@ -3,7 +3,8 @@ name: App de Android para probar (APK)
 on:
   # No usa Expo ni gasta sus compilaciones. El APK es para probar: lleva una firma de prueba y no sirve para la tienda
   push:
-    paths: ['apps/movil/**', '.github/workflows/android-prueba.yml']
+    branches-ignore: [main] # ya se armó en la rama: en main sería repetirlo
+    paths: ['apps/movil/**']
   workflow_dispatch: {}
 
 permissions:

@@ -3,7 +3,8 @@ name: App de Windows (.exe)
 on:
   # Solo cuando cambia el programa, o a mano desde Actions → Run workflow
   push:
-    paths: ['apps/windows/**', '.github/workflows/windows.yml']
+    branches-ignore: [main] # ya se armó en la rama: en main sería repetirlo
+    paths: ['apps/windows/**']
   workflow_dispatch: {}
 
 permissions:
