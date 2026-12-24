@@ -33,6 +33,7 @@ Editor de documentos para abogados en Costa Rica: la base de Word, con machotes,
 - `legal/src/ortografia.js` e `indices.js`: corrector propio; índices de figuras, tablas y leyes citadas.
 - `legal/src/secciones.js`: ordenar secciones, partir palabras y buscar por formato.
 - `legal/src/apps.js`: lo que usan las apps de iPhone, Android (`apps/movil/`) y Windows (`apps/windows/`).
+- `marca/logo.png`: el logo. De ahí salen `iconos/`, `legal/src/logo.webp` y los iconos de `apps/`.
 - `legal/src/membrete.js`: membrete con logo, pie y número de página; comentarios con respuestas; sumas de tablas que se actualizan solas.
 - `legal/src/wcarte.js`: WC Arte, texto artístico con estilos y formas.
 - `legal/src/tablas.js`: unir y separar celdas en las dos direcciones, filas y columnas, diseños, encabezado repetido y suma.
