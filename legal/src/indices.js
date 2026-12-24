@@ -2,7 +2,7 @@
    Son índices como el de títulos (.indice), con data-in: "c:Figura" para un tipo de número, "l" para lo citado. Se arman solos. */
 const claveI = d => d.dataset.in || '', RE_NL = /(?:n(?:úmero|[.°º]+(?:\s*[°º])?|o\.?|ro\.?)|#)\s*/i.source;
 const contarI = t => entradasC(t).length;
-function entradasC(t) { return [...ed.querySelectorAll('[data-cp]')].filter(e => e.dataset.cp.split(':')[0] === t && !e.closest('del,[data-tc=del]')).map(e => ({ n: 1, t: (e.closest('p,h1,h2,h3,li,blockquote') || e).innerText.replace(/\s+/g, ' ').trim(), p: paginaDe(e) || undefined })); }
+function entradasC(t) { return [...ed.querySelectorAll('[data-cp]')].filter(e => e.dataset.cp.split(':')[0] === t && !e.closest('del,[data-tc=del]')).map(e => ({ n: 1, t: (e.closest('p,h1,h2,h3,h4,h5,h6,li,blockquote') || e).innerText.replace(/\s+/g, ' ').trim(), p: paginaDe(e) || undefined })); }
 /* Citas: [grupo, expresión, cómo se escribe]. Un código y su número de ley cuentan como lo mismo */
 const mayus1 = s => s[0].toUpperCase() + s.slice(1), G_L = ['Constitución y convenios', 'Códigos y leyes', 'Reglamentos y decretos', 'Sentencias y resoluciones'];
 const CITA_L = [
@@ -15,7 +15,7 @@ const CITA_L = [
 ];
 function citasEn(t) { const o = []; for (const [g, re, f] of CITA_L) for (const m of t.matchAll(re)) o.push([g, f(m).replace(/\s+/g, ' ')]); const M = t.toLowerCase(); for (const [n, l] of LEYES) { let i = M.indexOf(n.toLowerCase()); while (i >= 0) { const an = M.slice(Math.max(0, i - 40), i); if (!/reglamento (a|al|de|del) (la )?$/.test(an) && !(/^\p{L}/u.test(M.slice(i + n.length)))) { o.push([1, `${n}, ${l}`]); break; } i = M.indexOf(n.toLowerCase(), i + 1); } } return o; }
 function entradasL() {
-  const R = new Map(), B = [...ed.querySelectorAll('p,h1,h2,h3,li,blockquote')].filter(b => !b.closest('.indice') && ![...b.children].some(k => /^(P|H[1-3]|BLOCKQUOTE|LI)$/.test(k.nodeName)));
+  const R = new Map(), B = [...ed.querySelectorAll('p,h1,h2,h3,h4,h5,h6,li,blockquote')].filter(b => !b.closest('.indice') && ![...b.children].some(k => /^(P|H[1-6]|BLOCKQUOTE|LI)$/.test(k.nodeName)));
   for (const b of B) { const c = b.cloneNode(true); c.querySelectorAll('del,[data-tc=del],ul,ol').forEach(x => x.remove()); const t = c.textContent + ' ' + [...c.querySelectorAll('.nota')].map(n => n.dataset.nota || '').join(' '); if (!/ley|código|constituci|conven|pacto|declaraci|decreto|reglamento|voto|sentencia|resoluci|fallo/i.test(t)) continue; const q = citasEn(t); if (!q.length) continue; const p = paginaDe(b); for (const [g, n] of q) { const k = g + norL(n); if (!R.has(k)) R.set(k, { g, t: n, P: new Set() }); if (p) R.get(k).P.add(p); } }
   const o = []; G_L.forEach((n, g) => { const l = [...R.values()].filter(x => x.g === g).sort((a, b) => a.t.localeCompare(b.t, 'es', { numeric: true })); if (l.length) o.push({ n: 1, t: n, g: 1 }, ...l.map(x => ({ n: 2, t: x.t, p: [...x.P].sort((a, b) => a - b).join(', ') || undefined }))); }); return o;
 }

@@ -1,6 +1,6 @@
 /* ---------- ordenar secciones, partir palabras y buscar por formato ---------- */
 /* Secciones: un título con todo lo que sigue hasta el próximo del mismo nivel o mayor. Las cláusulas van por debajo de los títulos */
-const nivS = e => /^H[1-3]$/.test(e.nodeName) ? +e.nodeName[1] : e.classList.contains('clausula') ? 4 : 0, todosS = () => [...ed.children].filter(e => !e.classList.contains('finales')); let plegS = new WeakSet();
+const nivS = e => /^H[1-6]$/.test(e.nodeName) ? +e.nodeName[1] : e.classList.contains('clausula') ? 4 : 0, todosS = () => [...ed.children].filter(e => !e.classList.contains('finales')); let plegS = new WeakSet();
 function secS() { const T = todosS(), L = T.map((e, i) => ({ e, i, n: nivS(e) })).filter(x => x.n && x.e.textContent.trim()); L.forEach((x, k) => { const q = L.slice(k + 1).find(y => y.n <= x.n); x.z = q ? q.i : T.length; x.hijos = !!L[k + 1] && L[k + 1].n > x.n; }); L.T = T; return L; }
 /* La vecina del mismo nivel, sin salir de la sección que las contiene */
 function vecinaS(L, x, d) { if (d > 0) { const y = L.find(q => q.i === x.z); return y && y.n === x.n ? y : null; } for (let k = L.indexOf(x) - 1; k >= 0; k--) { if (L[k].n < x.n) return null; if (L[k].n === x.n && L[k].z === x.i) return L[k]; } return null; }

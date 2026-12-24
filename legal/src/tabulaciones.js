@@ -4,7 +4,7 @@
    (puntos desde el margen; l izquierda, c centro, r derecha, d decimal; relleno . _ o -). */
 const TAB_H = '<span class="tab" contenteditable="false">\t</span>', leeTabs = s => (Modelo.TABS.test(s || '') ? s.split(',') : []).map(x => { const m = /^([\d.]+)([lcrd])([._-]?)$/.exec(x); return { p: +m[1], a: m[2], l: m[3] }; }).sort((a, b) => a.p - b.p);
 const ponTabs = (e, l) => { const s = l.slice().sort((a, b) => a.p - b.p).slice(0, 12).map(t => `${Math.round(t.p * 2) / 2}${t.a}${t.l}`).join(); s ? e.dataset.tabs = s : e.removeAttribute('data-tabs'); };
-const anTab = new Map(), lapT = document.createElement('canvas').getContext('2d'), bloqueT = t => t.closest('p,h1,h2,h3,li,blockquote') || t.parentNode;
+const anTab = new Map(), lapT = document.createElement('canvas').getContext('2d'), bloqueT = t => t.closest('p,h1,h2,h3,h4,h5,h6,li,blockquote') || t.parentNode;
 function dibujaTab(t, w, l) {
   const k = w.toFixed(1) + l, r = t.shadowRoot || t.attachShadow({ mode: 'open' }); if (t._k === k && r.firstChild) return; t._k = k; let x = '\u200b', es = '';
   if (l) { const c = getComputedStyle(t), f = parseFloat(c.fontSize); lapT.font = `${c.fontStyle} ${c.fontWeight} 100px ${c.fontFamily}`; const u = lapT.measureText(l.repeat(10)).width / 1000 * f; if (l === '_') { const n = Math.max(1, Math.ceil(w / u)); x = l.repeat(n); es = `letter-spacing:${((w - n * u) / n).toFixed(3)}px`; } else x = l.repeat(Math.max(0, Math.floor((w - 3) / u))) || x; }

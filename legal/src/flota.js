@@ -8,9 +8,9 @@ function flotantes(B, sel, k, tope, pone) {
   const altoT = e => { const t = e.getBoundingClientRect(), cs = getComputedStyle(e), lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.5, w = document.createTreeWalker(e, 4), q = document.createRange(); let y = -1, n; while ((n = w.nextNode())) { if (n.parentElement.closest('[data-ci]')) continue; q.selectNodeContents(n); for (const x of q.getClientRects()) if (x.height) y = Math.max(y, (x.top + x.height / 2 - t.top) / k + lh / 2); } return y < 0 ? lh : y; };
   /* con el ancho fijo: si no, al lado de un margen entre hojas el navegador lo encoge hasta cero */
   const enc = e => `${sel(e)}{display:flow-root;box-sizing:border-box;width:${(e.getBoundingClientRect().width / k).toFixed(2)}px}`;
-  const pasa = e => /^(P|H[1-3])$/.test(e.nodeName) && !e.classList.contains('salto') && !e.style.border && !e.style.borderLeft && !e.style.backgroundColor && !e.dataset.marco && !e.querySelector('img,[data-ci]');
+  const pasa = e => /^(P|H[1-6])$/.test(e.nodeName) && !e.classList.contains('salto') && !e.style.border && !e.style.borderLeft && !e.style.backgroundColor && !e.dataset.marco && !e.querySelector('img,[data-ci]');
   for (let i = 0; i < B.length; i++) {
-    const e = B[i], im = /^(P|H[1-3]|BLOCKQUOTE)$/.test(e.nodeName) && e.querySelector(Q_FL); if (!im) continue; const ci = !im.dataset.fl;
+    const e = B[i], im = /^(P|H[1-6]|BLOCKQUOTE)$/.test(e.nodeName) && e.querySelector(Q_FL); if (!im) continue; const ci = !im.dataset.fl;
     r.reglas.push(enc(e)); pone(r.reglas); const T = altoT(e), alto = Math.max(...[...e.querySelectorAll(Q_FL)].map(x => (x.getBoundingClientRect().bottom - e.getBoundingClientRect().top) / k)) + (ci ? 0 : BAJO_FL);
     if (T > tope * .8 || alto > tope) { r.reglas.pop(); r.reglas.push(`${sel(e)} img[data-fl]{float:none;display:block}${sel(e)} [data-ci]{float:none;font-size:inherit;line-height:inherit}`); pone(r.reglas); continue; }
     r.alto.set(e, Math.max(T, alto)); if (alto <= T + 2 || e.querySelectorAll(Q_FL).length > 1) continue;

@@ -6,7 +6,7 @@ const lugarC = (G, c) => { for (let i = 0; i < G.length; i++) { const j = G[i].i
 const ponSpan = (c, k, n) => { if (n > 1) c[k] = n; else c.removeAttribute(k.toLowerCase()); }, celdaV = m => { const n = document.createElement(m ? m.nodeName : 'td'); if (m && m.getAttribute('style')) n.setAttribute('style', m.getAttribute('style')); n.innerHTML = '<p><br></p>'; return n; };
 /* Pone una celda en su lugar dentro de la fila i, según la columna que le toca */
 const meteC = (t, G, i, j, n) => { const f = t.rows[i], s = [...f.cells].find(c => lugarC(G, c)[1] >= j && G[i].includes(c)); s ? s.before(n) : f.append(n); };
-const cursorEn = c => { if (!c || !c.isConnected) return; rango = document.createRange(); rango.selectNodeContents(c.querySelector('p,li,h1,h2,h3') || c); rango.collapse(true); restaura(true); };
+const cursorEn = c => { if (!c || !c.isConnected) return; rango = document.createRange(); rango.selectNodeContents(c.querySelector('p,li,h1,h2,h3,h4,h5,h6') || c); rango.collapse(true); restaura(true); };
 /* Quita filas que quedaron sin celdas propias y columnas que ya nadie usa */
 function puleT(t) {
   for (let i = t.rows.length - 1; i >= 0; i--) if (!t.rows[i].cells.length) { const G = rejaT(t); new Set(G[i]).forEach(c => c && ponSpan(c, 'rowSpan', c.rowSpan - 1)); t.rows[i].remove(); }

@@ -1,13 +1,13 @@
 /* ---------- formato como en Word: fuente, párrafo, listas automáticas y tabulador ----------
    Se inserta dentro de app.js. */
 const FUENTES = ['Times New Roman', 'Arial', 'Calibri', 'Cambria', 'Garamond', 'Georgia', 'Book Antiqua', 'Courier New', 'Verdana'];
-const esBloque = n => /^(P|H[1-3]|LI|BLOCKQUOTE)$/.test(n.nodeName);
+const esBloque = n => /^(P|H[1-6]|LI|BLOCKQUOTE)$/.test(n.nodeName);
 const bloqueDe = n => { while (n && n !== ed && !esBloque(n)) n = n.parentNode; return n && n !== ed ? n : null; };
 /* Nodo donde está el cursor; a veces el navegador lo deja en el borde del documento */
 const nodoIni = () => { let n = rango.startContainer; if (n === ed) { n = ed.childNodes[Math.min(rango.startOffset, ed.childNodes.length - 1)] || ed; while (n.nodeType === 1 && !esBloque(n) && n.firstElementChild) n = n.firstElementChild; } return n; };
 /* Párrafos que toca la selección (o el del cursor) */
 function bloquesSel() {
-  if (!rango) return []; const l = [...ed.querySelectorAll('p,h1,h2,h3,li,blockquote')].filter(b => ![...b.children].some(k => /^(P|H[1-3]|BLOCKQUOTE)$/.test(k.nodeName)));
+  if (!rango) return []; const l = [...ed.querySelectorAll('p,h1,h2,h3,h4,h5,h6,li,blockquote')].filter(b => ![...b.children].some(k => /^(P|H[1-6]|BLOCKQUOTE)$/.test(k.nodeName)));
   const u = bloqueDe(nodoIni()); if (rango.collapsed) return u ? [u] : [];
   return l.filter(b => { if (!rango.intersectsNode(b)) return false; if (b === u) return true; const r = document.createRange(); r.selectNodeContents(b); return rango.compareBoundaryPoints(Range.START_TO_END, r) > 0 && rango.compareBoundaryPoints(Range.END_TO_START, r) < 0 || !b.textContent; });
 }
@@ -55,7 +55,7 @@ function copiaFormato() {
   });
   cinta();
 }
-function borraFormato() { restaura(); opera(() => { document.execCommand('removeFormat'); if (!rango.collapsed) tramos().forEach(([t]) => { for (let x = t.parentNode; x && x !== ed && !esBloque(x); x = x.parentNode) if (x.nodeName === 'SPAN' && !x.className) x.removeAttribute('style'); }); bloquesSel().forEach(b => { b.removeAttribute('style'); b.removeAttribute('data-tabs'); b.classList.remove('sig', 'jun', 'm-caja', 'm-izq', 'm-sup', 'm-inf', 'm-aye'); if (!b.className) b.removeAttribute('class'); if (/^(H[1-3]|BLOCKQUOTE)$/.test(b.nodeName)) document.execCommand('formatBlock', false, 'P'); }); }); pintaEstado(); }
+function borraFormato() { restaura(); opera(() => { document.execCommand('removeFormat'); if (!rango.collapsed) tramos().forEach(([t]) => { for (let x = t.parentNode; x && x !== ed && !esBloque(x); x = x.parentNode) if (x.nodeName === 'SPAN' && !x.className) x.removeAttribute('style'); }); bloquesSel().forEach(b => { b.removeAttribute('style'); b.removeAttribute('data-tabs'); b.classList.remove('sig', 'jun', 'm-caja', 'm-izq', 'm-sup', 'm-inf', 'm-aye'); if (!b.className) b.removeAttribute('class'); if (/^(H[1-6]|BLOCKQUOTE)$/.test(b.nodeName)) document.execCommand('formatBlock', false, 'P'); }); }); pintaEstado(); }
 /* Sangría: las listas cambian de nivel; los párrafos se corren media pulgada */
 const mueve = d => { restaura(); const l = bloquesSel(); if (l.some(b => b.nodeName === 'LI')) return cmd(d > 0 ? 'indent' : 'outdent'); enParrafos(b => { const n = Math.max(0, Math.round((parseFloat(b.style.marginLeft) || 0) / 48) + d); b.style.marginLeft = n ? n * 48 + 'px' : ''; if (!b.getAttribute('style')) b.removeAttribute('style'); }); };
 const alInicio = b => { const r = document.createRange(); r.selectNodeContents(b); r.setEnd(rango.startContainer, rango.startOffset); return !r.toString().replace(/\u200b/g, ''); };

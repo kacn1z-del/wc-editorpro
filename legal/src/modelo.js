@@ -19,7 +19,7 @@ const Modelo = (() => {
   const RE_CL = new RegExp('^\\s*(' + ORDINALES.join('|') + ')(?=\\s*[.:\\-–])');
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const BLOQUE = /^(P|DIV|H[1-6]|LI|UL|OL|BLOCKQUOTE|TABLE|PRE|SECTION|ARTICLE|HEADER|FOOTER|HR)$/;
-  const ESTILO = { H1: 'h1', H2: 'h2', H3: 'h3', H4: 'h3', H5: 'h3', H6: 'h3', BLOCKQUOTE: 'cita' };
+  const ESTILO = { H1: 'h1', H2: 'h2', H3: 'h3', H4: 'h4', H5: 'h5', H6: 'h6', BLOCKQUOTE: 'cita' };
   const TAM = { 1: 8, 2: 10, 3: 12, 4: 14, 5: 18, 6: 24, 7: 36 };
 
   function hex(c) {
@@ -45,7 +45,7 @@ const Modelo = (() => {
   const pinta = r => { const o = {}; for (const k in FK) if (r[k] && (FK[k] === 1 || FK[k](r[k]))) o[k] = FK[k] === 1 ? true : r[k]; return JSON.stringify(o); };
   const fmDe = s => { try { const o = JSON.parse(s); return o && typeof o === 'object' ? pinta(o) : ''; } catch (e) { return ''; } };
   /* Lo mismo para el párrafo */
-  const nu = (a, z) => x => typeof x === 'number' && x >= a && x <= z, FP = { estilo: x => /^(h[1-3]|cita)$/.test(x), align: x => /^(left|center|right|justify)$/.test(x), sangria: x => nu(.01, 40)(x), il: nu(.5, 6), an: nu(0, 200), de: nu(0, 200), prim: x => x !== 0 && nu(-200, 200)(x), dr: nu(.5, 400), sig: x => x === true, jun: x => x === true, fondo: x => /^[0-9a-f]{6}$/.test(x), marco: x => /^(caja|izq|sup|inf|aye)$/.test(x), tabs: x => TABS.test(x), ep: x => /^[a-z0-9]{4,12}$/.test(x) };
+  const nu = (a, z) => x => typeof x === 'number' && x >= a && x <= z, FP = { estilo: x => /^(h[1-6]|cita)$/.test(x), align: x => /^(left|center|right|justify)$/.test(x), sangria: x => nu(.01, 40)(x), il: nu(.5, 6), an: nu(0, 200), de: nu(0, 200), prim: x => x !== 0 && nu(-200, 200)(x), dr: nu(.5, 400), sig: x => x === true, jun: x => x === true, fondo: x => /^[0-9a-f]{6}$/.test(x), marco: x => /^(caja|izq|sup|inf|aye)$/.test(x), tabs: x => TABS.test(x), ep: x => /^[a-z0-9]{4,12}$/.test(x) };
   const pintaP = b => { const o = {}; for (const k in FP) if (b[k] != null && FP[k](b[k]) && !(k === 'align' && b[k] === 'left' && !/^h/.test(b.estilo))) o[k] = b[k]; return JSON.stringify(o); }, pmDe = s => { try { const o = JSON.parse(s); return o && typeof o === 'object' ? pintaP(o) : ''; } catch (e) { return ''; } };
   const ponP = (b, s) => { const c = { ...b }; for (const k in FP) delete c[k]; return Object.assign(c, { estilo: 'normal', align: '', sangria: 0 }, JSON.parse(s)); };
   /* Columna en que empieza cada celda, contando las que bajan de filas anteriores */
@@ -112,7 +112,7 @@ const Modelo = (() => {
       cierra();
       if (n.nodeName === 'HR') { out.push({ t: 'p', estilo: 'normal', align: '', sangria: 0, runs: [], linea: true, ...(c.nc ? { nc: c.nc, ...(c.nl ? { nl: 1 } : {}) } : {}), ...(c.or ? { or: c.or } : {}) }); return; }
       const h = { ...c, salto: false, sec: '' }; if (n.nodeName === 'DIV' && n.classList.contains('cols') && !n.parentElement.closest('.cols,table')) { h.nc = n.dataset.n === '3' ? 3 : 2; h.nl = n.dataset.l ? 1 : 0; } if (n.nodeName === 'DIV' && n.classList.contains('giro') && !n.parentElement.closest('.giro,.cols,table')) h.or = n.dataset.o === 'v' ? 'v' : 'h';
-      if (n.nodeName === 'UL' || n.nodeName === 'OL') { h.lista = { tipo: n.nodeName.toLowerCase(), nivel: c.lista ? c.lista.nivel + 1 : 0, id: c.lista && c.lista.tipo === n.nodeName.toLowerCase() ? c.lista.id : ++listaId }; const f = (/(?:^| )n-(1p|ap|[aAiIm]|v[cfedpgs])(?: |$)/.exec(n.className) || [])[1] || (n.nodeName === 'OL' && /^[aAiI]$/.test(n.getAttribute('type') || '') ? n.getAttribute('type') : '') || (c.lista && c.lista.f === 'm' && n.nodeName === 'OL' ? 'm' : ''); if (f) h.lista.f = f; if (n.nodeName === 'OL' && n.start > 1 && n.start < 1000) h.lista.ini = n.start; }
+      if (n.nodeName === 'UL' || n.nodeName === 'OL') { h.lista = { tipo: n.nodeName.toLowerCase(), nivel: c.lista ? c.lista.nivel + 1 : 0, id: c.lista && c.lista.tipo === n.nodeName.toLowerCase() ? c.lista.id : ++listaId }; const f = (/(?:^| )n-(x[a-z0-9]{4,10}|1p|ap|[aAiIm]|v[cfedpgs])(?: |$)/.exec(n.className) || [])[1] || (n.nodeName === 'OL' && /^[aAiI]$/.test(n.getAttribute('type') || '') ? n.getAttribute('type') : '') || (c.lista && c.lista.f === 'm' && n.nodeName === 'OL' ? 'm' : ''); if (f) h.lista.f = f; if (n.nodeName === 'OL' && n.start > 1 && n.start < 1000) h.lista.ini = n.start; }
       if (ESTILO[n.nodeName]) h.estilo = ESTILO[n.nodeName];
       const a = n.style.textAlign || n.getAttribute('align'); if (a) h.align = a === 'start' ? 'left' : a;
       espacio(n.style, h); if (n.style.marginLeft) { const v = (pt(n.style.marginLeft) || 0) / 36; h.sangria = Math.max(0, n.nodeName === 'BLOCKQUOTE' ? Math.round(v) : Math.round(v * 20) / 20); }
@@ -192,7 +192,7 @@ const Modelo = (() => {
     const cuerpo = (pre + runs.map(htmlRun).join('')).replace(/<\/ins><ins>|<\/del><del>/g, '');
     return `<${tag}${at}>${cuerpo || '<br>'}</${tag}>`;
   }
-  const TAG = { normal: 'p', h1: 'h1', h2: 'h2', h3: 'h3', cita: 'blockquote' };
+  const TAG = { normal: 'p', h1: 'h1', h2: 'h2', h3: 'h3', h4: 'h4', h5: 'h5', h6: 'h6', cita: 'blockquote' };
   function html(bs) {
     let h = ''; const pila = [];
     const baja = n => { while (pila.length > n) h += `</${pila.pop().tipo}>`; };

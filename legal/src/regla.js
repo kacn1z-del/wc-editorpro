@@ -11,7 +11,7 @@ function regla() {
   if (r.h !== h) { const f = r.contains(document.activeElement) && document.activeElement.dataset.h; r.innerHTML = r.h = h; if (f) { const q = r.querySelector(`[data-h=${f}]`); if (q) q.focus(); } }
 }
 /* Sangría izquierda y de primera línea del párrafo actual, en pulgadas */
-function sangriaDe() { const n = rango && ed.contains(rango.startContainer) && bloqueDe(rango.startContainer); if (!n || !/^(P|H[1-3])$/.test(n.nodeName) || n.closest('table,.cols,li')) return null; const c = getComputedStyle(n); return [(parseFloat(c.marginLeft) || 0) / 96, (parseFloat(c.textIndent) || 0) / 96]; }
+function sangriaDe() { const n = rango && ed.contains(rango.startContainer) && bloqueDe(rango.startContainer); if (!n || !/^(P|H[1-6])$/.test(n.nodeName) || n.closest('table,.cols,li')) return null; const c = getComputedStyle(n); return [(parseFloat(c.marginLeft) || 0) / 96, (parseFloat(c.textIndent) || 0) / 96]; }
 function ponRegla(k, x) {
   if (cerradoD()) return avisaC(); const w = medE(rango && rango.startContainer)[0], m = Docx.margenes(doc.aj).slice(), en = doc.aj.enc || 0, q = v => Math.round(v * 2.54 * 4) / 4 / 2.54, r3 = v => Math.round(v * 1000) / 1000;
   if (k === 'mi' || k === 'md') { const i = k === 'mi' ? 3 : 1, v = Math.min(w - m[4 - i] - 1, 4, Math.max(.2, k === 'mi' ? q(x) : q(w - x))); if (Math.abs(v - m[i]) < .004) return regla(); m[i] = r3(v); m[3] = r3(Math.max(0, m[3] - en)); doc.aj = { ...doc.aj, margen: m[3], mar: m.every(y => y === m[3]) ? null : m }; aplica(); pinta(); marca(); return; }

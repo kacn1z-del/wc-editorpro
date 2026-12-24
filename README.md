@@ -42,6 +42,8 @@ Editor de documentos para abogados en Costa Rica: la base de Word, con machotes,
 - `legal/src/word3.js`: estilos de letra, márgenes de libro, marca con imagen, dos vistas, todas las páginas, etiquetas y sobres en serie.
 - `legal/src/word4.js`: fórmulas de tabla, índice alfabético, reglas al combinar, efectos de imagen, saltar entre objetos y plantillas .dotx.
 - `legal/src/teclas.js`: teclado propio del teléfono con las letras de las lenguas indígenas, igual al de Matriz.
+- `legal/src/word5.js`: títulos 4 a 6, forma de las notas, datos en el encabezado y numeraciones propias.
+- `legal/src/rtf.js`: guardar en RTF.
 - `legal/src/odt.js`: guardar en OpenDocument.
 - `legal/src/membrete.js`: membrete con logo, pie y número de página; comentarios con respuestas; sumas de tablas que se actualizan solas.
 - `legal/src/wcarte.js`: WC Arte, texto artístico con estilos y formas.
