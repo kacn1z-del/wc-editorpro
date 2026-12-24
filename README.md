@@ -38,6 +38,9 @@ Editor de documentos para abogados en Costa Rica: la base de Word, con machotes,
 - `vercel.json` y `legal/publica.js`: lo que se sirve en Vercel (solo la página, sin el código de las apps).
 - `legal/src/mudanza.js`: pasa todo de la dirección vieja (GitHub Pages) a `legal.kenychinchilla.com`. La página se sirve en las dos; la unión con Matriz solo existe en la vieja.
 - `legal/src/masword.js`: fuente avanzada, texto ↔ tabla, alto de filas, texto de otro archivo, fecha que cambia, propiedades y revisión antes de enviar.
+- `legal/src/word2.js`: bordes por celda, títulos numerados, imágenes libres, PDF de algunas páginas y columnas.
+- `legal/src/word3.js`: estilos de letra, márgenes de libro, marca con imagen, dos vistas, todas las páginas, etiquetas y sobres en serie.
+- `legal/src/odt.js`: guardar en OpenDocument.
 - `legal/src/membrete.js`: membrete con logo, pie y número de página; comentarios con respuestas; sumas de tablas que se actualizan solas.
 - `legal/src/wcarte.js`: WC Arte, texto artístico con estilos y formas.
 - `legal/src/tablas.js`: unir y separar celdas en las dos direcciones, filas y columnas, diseños, encabezado repetido y suma.

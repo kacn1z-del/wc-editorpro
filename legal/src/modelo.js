@@ -34,14 +34,14 @@ const Modelo = (() => {
   /* Espaciado del párrafo: il = interlineado, an/de = espacio antes/después (pt), prim = primera línea (pt) */
   const TABS = /^\d{1,4}(\.\d)?[lcrd][._-]?(,\d{1,4}(\.\d)?[lcrd][._-]?){0,11}$/;
   const VIN = { vc: '✅', vf: '➡️', ve: '⭐', vd: '🔹', vp: '📌', vg: '–', vs: '▪' };
-  const ESP = ['il', 'an', 'de', 'prim', 'sig', 'jun', 'fondo', 'marco', 'tabs', 'pm', 'ep'];
+  const ESP = ['il', 'an', 'de', 'prim', 'sig', 'jun', 'fondo', 'marco', 'tabs', 'pm', 'ep', 'bcol'];
   function espacio(s, h) {
     const l = s.getPropertyValue('--il') || (/%$/.test(s.lineHeight) ? parseFloat(s.lineHeight) / 100 : /^[\d.]+$/.test(s.lineHeight) ? s.lineHeight : ''), a = pt(s.marginTop), d = pt(s.marginBottom), p = pt(s.textIndent);
     if (+l >= .5 && +l <= 6) h.il = Math.round(l * 100) / 100; if (a >= 0 && a !== null && a <= 200) h.an = a; if (d >= 0 && d !== null && d <= 200) h.de = d; if (p && Math.abs(p) <= 200) h.prim = p;
   }
 
   /* Formato de un tramo en un orden fijo, para comparar y guardar */
-  const FK = { b: 1, i: 1, u: 1, s: 1, tam: x => x > 0 && x <= 400, fuente: x => /^[\p{L}\d ,._-]{1,60}$/u.test(x), color: x => /^[0-9a-f]{6}$/.test(x), fondo: x => /^[0-9a-f]{6}$/.test(x), va: x => /^(sup|sub)$/.test(x), cap: x => /^(may|ver)$/.test(x), us: x => /^(double|thick|dotted|dashed|wavy)$/.test(x), uc: x => /^[0-9a-f]{6}$/.test(x), es: x => typeof x === 'number' && x >= -10 && x <= 40, oc: 1 };
+  const FK = { b: 1, i: 1, u: 1, s: 1, tam: x => x > 0 && x <= 400, fuente: x => /^[\p{L}\d ,._-]{1,60}$/u.test(x), color: x => /^[0-9a-f]{6}$/.test(x), fondo: x => /^[0-9a-f]{6}$/.test(x), va: x => /^(sup|sub)$/.test(x), cap: x => /^(may|ver)$/.test(x), us: x => /^(double|thick|dotted|dashed|wavy)$/.test(x), uc: x => /^[0-9a-f]{6}$/.test(x), es: x => typeof x === 'number' && x >= -10 && x <= 40, oc: 1, ec: x => /^[a-z0-9]{4,12}$/.test(x) };
   const pinta = r => { const o = {}; for (const k in FK) if (r[k] && (FK[k] === 1 || FK[k](r[k]))) o[k] = FK[k] === 1 ? true : r[k]; return JSON.stringify(o); };
   const fmDe = s => { try { const o = JSON.parse(s); return o && typeof o === 'object' ? pinta(o) : ''; } catch (e) { return ''; } };
   /* Lo mismo para el párrafo */
@@ -67,7 +67,7 @@ const Modelo = (() => {
     if (s.fontStyle) g.i = s.fontStyle === 'italic' || undefined;
     const d = s.textDecorationLine || s.textDecoration || '';
     if (/underline/.test(d)) g.u = true; if (g.u) { const e = s.textDecorationStyle, k = s.textDecorationThickness, c = s.textDecorationColor; if (/^(double|dotted|dashed|wavy)$/.test(e)) g.us = e; else if (parseFloat(k) >= 2) g.us = 'thick'; if (c && !/^(currentcolor|initial|inherit)$/i.test(c) && hex(c)) g.uc = hex(c); }
-    if (s.letterSpacing) { const v = s.letterSpacing === 'normal' ? 0 : pt(s.letterSpacing); g.es = v && v >= -10 && v <= 40 ? Math.round(v * 20) / 20 : undefined; } if (el.classList && el.classList.contains('oc')) g.oc = true; if (n === 'SPAN' && /^[lc]$/.test(el.dataset.fa || '')) g.fa = el.dataset.fa;
+    if (s.letterSpacing) { const v = s.letterSpacing === 'normal' ? 0 : pt(s.letterSpacing); g.es = v && v >= -10 && v <= 40 ? Math.round(v * 20) / 20 : undefined; } if (el.classList && el.classList.contains('oc')) g.oc = true; if (n === 'SPAN') { const k = /(?:^| )ec-([a-z0-9]{4,12})(?: |$)/.exec(el.className); if (k) g.ec = k[1]; } if (n === 'SPAN' && /^[lc]$/.test(el.dataset.fa || '')) g.fa = el.dataset.fa;
     if (/line-through/.test(d)) g.s = true;
     const tt = s.textTransform, fv = s.fontVariantCaps || s.fontVariant; if (tt) g.cap = tt === 'uppercase' ? 'may' : g.cap === 'may' ? undefined : g.cap; if (fv && fv !== 'inherit') g.cap = /small-caps/.test(fv) ? 'ver' : g.cap === 'ver' ? undefined : g.cap;
     if (s.fontSize) g.tam = pt(s.fontSize) || g.tam;
@@ -81,7 +81,7 @@ const Modelo = (() => {
     const out = []; let cur = null, listaId = 0;
     const cierra = () => { if (cur) { limpiaFin(cur); out.push(cur); cur = null; } };
     const limpiaFin = p => { const r = p.runs, u = r[r.length - 1]; if (u && u.x === '\n') r.pop(); };
-    const nuevo = c => ({ t: 'p', estilo: c.estilo || 'normal', align: c.align || '', sangria: c.sangria || 0, runs: [], ...(c.lista ? { lista: c.lista } : {}), ...(c.salto ? { salto: true } : {}), ...(c.sec ? { sec: c.sec } : {}), ...(c.clausula ? { clausula: true, cid: c.cid } : {}), ...(c.tc ? { tc: c.tc } : {}), ...(c.nc ? { nc: c.nc } : {}), ...(c.or ? { or: c.or } : {}), ...Object.fromEntries(ESP.filter(k => c[k] != null).map(k => [k, c[k]])) });
+    const nuevo = c => ({ t: 'p', estilo: c.estilo || 'normal', align: c.align || '', sangria: c.sangria || 0, runs: [], ...(c.lista ? { lista: c.lista } : {}), ...(c.salto ? { salto: true } : {}), ...(c.sec ? { sec: c.sec } : {}), ...(c.clausula ? { clausula: true, cid: c.cid } : {}), ...(c.tc ? { tc: c.tc } : {}), ...(c.nc ? { nc: c.nc, ...(c.nl ? { nl: 1 } : {}) } : {}), ...(c.or ? { or: c.or } : {}), ...Object.fromEntries(ESP.filter(k => c[k] != null).map(k => [k, c[k]])) });
     const pon = (r, c) => { if (!cur) cur = nuevo(c); const u = cur.runs[cur.runs.length - 1]; if (u && r.x != null && u.x != null && mismo(u, r)) u.x += r.x; else cur.runs.push(r); };
     const camina = (n, f, c) => {
       if (n.nodeType === 3) {
@@ -95,13 +95,13 @@ const Modelo = (() => {
       if (n.classList.contains('tab')) return pon({ x: '\t', ...f }, c); const mt = /mso-tab-count:\s*(\d+)/.exec(n.getAttribute('style') || ''); if (mt) return pon({ x: '\t'.repeat(Math.min(12, mt[1])), ...f }, c);
       if (n.dataset.nota) return pon({ nota: n.dataset.nota, ...(n.dataset.fin ? { fin: 1 } : {}), ...(f.tc ? { tc: f.tc } : {}), ...(f.cm ? { cm: f.cm } : {}) }, c);
       if (n.classList.contains('finales')) return; if (n.dataset.mk) { if (ID.test(n.dataset.mk)) pon({ mk: n.dataset.mk, ...(f.tc ? { tc: f.tc } : {}) }, c); return; }
-      if (n.classList.contains('indice')) { cierra(); out.push({ t: 'p', estilo: 'normal', align: '', sangria: 0, runs: [], indice: /^(l|c:[\p{L} ]{1,20})$/u.test(n.dataset.in || '') ? n.dataset.in : true, ...(c.nc ? { nc: c.nc } : {}), ...(c.or ? { or: c.or } : {}) }); return; }
-      if (n.nodeName === 'IMG') { const s = n.getAttribute('src') || ''; if (/^data:image\//.test(s)) pon({ img: s, /* el atributo, no lo que mide en pantalla: en el teléfono las imágenes grandes se ven achicadas */ w: +n.getAttribute('width') || n.width || n.naturalWidth || 200, h: +n.getAttribute('height') || n.height || n.naturalHeight || 150, ...(/^[lr]$/.test(n.dataset.fl || '') ? { fl: n.dataset.fl } : {}), ...(n.dataset.fig && n.dataset.fig.length < 2e4 ? { fig: n.dataset.fig } : {}) }, c); return; }
+      if (n.classList.contains('indice')) { cierra(); out.push({ t: 'p', estilo: 'normal', align: '', sangria: 0, runs: [], indice: /^(l|c:[\p{L} ]{1,20})$/u.test(n.dataset.in || '') ? n.dataset.in : true, ...(c.nc ? { nc: c.nc, ...(c.nl ? { nl: 1 } : {}) } : {}), ...(c.or ? { or: c.or } : {}) }); return; }
+      if (n.nodeName === 'IMG') { const s = n.getAttribute('src') || ''; if (/^data:image\//.test(s)) pon({ img: s, /* el atributo, no lo que mide en pantalla: en el teléfono las imágenes grandes se ven achicadas */ w: +n.getAttribute('width') || n.width || n.naturalWidth || 200, h: +n.getAttribute('height') || n.height || n.naturalHeight || 150, ...(/^[lr]$/.test(n.dataset.fl || '') ? { fl: n.dataset.fl } : {}), ...(/^-?[\d.]{1,6},-?[\d.]{1,6},[ad]$/.test(n.dataset.li || '') ? { li: n.dataset.li } : {}), ...((n.getAttribute('alt') || '').trim() ? { alt: n.getAttribute('alt').trim().slice(0, 300) } : {}), ...(n.dataset.fig && n.dataset.fig.length < 2e4 ? { fig: n.dataset.fig } : {}) }, c); return; }
       if (n.nodeName === 'TABLE') {
         cierra();
-        const NR = n.rows.length, filas = [...n.rows].map((tr, y) => [...tr.cells].map(td => ({ bloques: leer(td), th: td.nodeName === 'TH', cs: td.colSpan || 1, ...(td.rowSpan > 1 && NR - y > 1 ? { rs: Math.min(td.rowSpan, NR - y) } : {}), ...(/^(middle|bottom)$/.test(td.style.verticalAlign) ? { va: td.style.verticalAlign } : {}), ...(/^[si]$/.test(td.dataset.fo || '') ? { fo: td.dataset.fo } : {}), ...(pt(td.style.height) > 0 && pt(td.style.height) < 1000 ? { al: pt(td.style.height) } : {}), ...(hex(td.style.backgroundColor) ? { fondo: hex(td.style.backgroundColor) } : {}) })));
+        const NR = n.rows.length, filas = [...n.rows].map((tr, y) => [...tr.cells].map(td => ({ bloques: leer(td), th: td.nodeName === 'TH', cs: td.colSpan || 1, ...(td.rowSpan > 1 && NR - y > 1 ? { rs: Math.min(td.rowSpan, NR - y) } : {}), ...(/^(middle|bottom)$/.test(td.style.verticalAlign) ? { va: td.style.verticalAlign } : {}), ...(/^[si]$/.test(td.dataset.fo || '') ? { fo: td.dataset.fo } : {}), ...(pt(td.style.height) > 0 && pt(td.style.height) < 1000 ? { al: pt(td.style.height) } : {}), ...(bordeDe(td.style) ? { bo: bordeDe(td.style) } : {}), ...(hex(td.style.backgroundColor) ? { fondo: hex(td.style.backgroundColor) } : {}) })));
         const cs = [...n.querySelectorAll(':scope > colgroup > col')].map(x => parseFloat(x.style.width) || 0), nc = rejilla(filas).n;
-        out.push({ t: 'tabla', borde: !n.classList.contains('sin-borde'), filas, ...(n.classList.contains('cab') ? { cab: true } : {}), ...(n.classList.contains('ap') ? { ap: true } : {}), ...(/^\{"l":"dev_[\w-]{4,40}","h":"(?:[^"\\<>]|\\["\\]){1,100}","r":"[A-Z]{1,3}\d{1,4}:[A-Z]{1,3}\d{1,4}"\}$/.test(n.dataset.mx || '') ? { mx: n.dataset.mx } : {}), ...(cs.length === nc && cs.every(x => x > 0) ? { cols: cs } : {}), ...(n.dataset.tc ? { tc: n.dataset.tc } : {}), ...(c.nc ? { nc: c.nc } : {}), ...(c.or ? { or: c.or } : {}) });
+        out.push({ t: 'tabla', borde: !n.classList.contains('sin-borde'), filas, ...(n.classList.contains('cab') ? { cab: true } : {}), ...(n.classList.contains('ap') ? { ap: true } : {}), ...(/^\{"l":"dev_[\w-]{4,40}","h":"(?:[^"\\<>]|\\["\\]){1,100}","r":"[A-Z]{1,3}\d{1,4}:[A-Z]{1,3}\d{1,4}"\}$/.test(n.dataset.mx || '') ? { mx: n.dataset.mx } : {}), ...(cs.length === nc && cs.every(x => x > 0) ? { cols: cs } : {}), ...(n.dataset.tc ? { tc: n.dataset.tc } : {}), ...(c.nc ? { nc: c.nc, ...(c.nl ? { nl: 1 } : {}) } : {}), ...(c.or ? { or: c.or } : {}) });
         return;
       }
       // Listas pegadas desde Word: vienen como párrafos con la viñeta escrita
@@ -110,8 +110,8 @@ const Modelo = (() => {
       const g = formato(n, f); if (n.dataset && /^[2-4]$/.test(n.dataset.ci || '')) g.ci = +n.dataset.ci;
       if (!BLOQUE.test(n.nodeName)) return n.childNodes.forEach(k => camina(k, g, c));
       cierra();
-      if (n.nodeName === 'HR') { out.push({ t: 'p', estilo: 'normal', align: '', sangria: 0, runs: [], linea: true, ...(c.nc ? { nc: c.nc } : {}), ...(c.or ? { or: c.or } : {}) }); return; }
-      const h = { ...c, salto: false, sec: '' }; if (n.nodeName === 'DIV' && n.classList.contains('cols') && !n.parentElement.closest('.cols,table')) h.nc = n.dataset.n === '3' ? 3 : 2; if (n.nodeName === 'DIV' && n.classList.contains('giro') && !n.parentElement.closest('.giro,.cols,table')) h.or = n.dataset.o === 'v' ? 'v' : 'h';
+      if (n.nodeName === 'HR') { out.push({ t: 'p', estilo: 'normal', align: '', sangria: 0, runs: [], linea: true, ...(c.nc ? { nc: c.nc, ...(c.nl ? { nl: 1 } : {}) } : {}), ...(c.or ? { or: c.or } : {}) }); return; }
+      const h = { ...c, salto: false, sec: '' }; if (n.nodeName === 'DIV' && n.classList.contains('cols') && !n.parentElement.closest('.cols,table')) { h.nc = n.dataset.n === '3' ? 3 : 2; h.nl = n.dataset.l ? 1 : 0; } if (n.nodeName === 'DIV' && n.classList.contains('giro') && !n.parentElement.closest('.giro,.cols,table')) h.or = n.dataset.o === 'v' ? 'v' : 'h';
       if (n.nodeName === 'UL' || n.nodeName === 'OL') { h.lista = { tipo: n.nodeName.toLowerCase(), nivel: c.lista ? c.lista.nivel + 1 : 0, id: c.lista && c.lista.tipo === n.nodeName.toLowerCase() ? c.lista.id : ++listaId }; const f = (/(?:^| )n-(1p|ap|[aAiIm]|v[cfedpgs])(?: |$)/.exec(n.className) || [])[1] || (n.nodeName === 'OL' && /^[aAiI]$/.test(n.getAttribute('type') || '') ? n.getAttribute('type') : '') || (c.lista && c.lista.f === 'm' && n.nodeName === 'OL' ? 'm' : ''); if (f) h.lista.f = f; if (n.nodeName === 'OL' && n.start > 1 && n.start < 1000) h.lista.ini = n.start; }
       if (ESTILO[n.nodeName]) h.estilo = ESTILO[n.nodeName];
       const a = n.style.textAlign || n.getAttribute('align'); if (a) h.align = a === 'start' ? 'left' : a;
@@ -120,7 +120,7 @@ const Modelo = (() => {
       if (mso) { const v = [...n.querySelectorAll('span')].find(x => /mso-list:\s*ignore/i.test(x.getAttribute('style') || '')); h.lista = { tipo: v && /^\s*[\da-z]{1,4}[.)]/i.test(v.textContent) ? 'ol' : 'ul', nivel: Math.min(8, mso[2] - 1), id: 'w' + mso[1] }; h.sangria = 0; delete h.prim; }
       if (n.classList.contains('salto')) h.salto = true; if (n.dataset.sec && !n.closest('table,li,.cols')) h.sec = sec(n.dataset.sec);
       if (n.classList.contains('clausula')) { h.clausula = true; h.cid = n.dataset.cid; }
-      if (/^(P|DIV|H[1-6]|LI|BLOCKQUOTE)$/.test(n.nodeName)) { const q = hex(n.style.backgroundColor), M = /(?:^| )m-(caja|izq|sup|inf|aye)(?: |$)/.exec(n.className); if (q && q !== 'ffffff') h.fondo = q; if (M) h.marco = M[1]; if (TABS.test(n.dataset.tabs || '')) h.tabs = n.dataset.tabs; for (const k of ['sig', 'jun']) if (n.classList.contains(k)) h[k] = true; const EP = /(?:^| )ep-([a-z0-9]{4,12})(?: |$)/.exec(n.className); if (EP && /^(P|DIV|LI)$/.test(n.nodeName)) h.ep = EP[1]; if (n.dataset.pm) { const v = pmDe(n.dataset.pm); if (v) h.pm = v; } }
+      if (/^(P|DIV|H[1-6]|LI|BLOCKQUOTE)$/.test(n.nodeName)) { const q = hex(n.style.backgroundColor), M = /(?:^| )m-(caja|izq|sup|inf|aye)(?: |$)/.exec(n.className); if (q && q !== 'ffffff') h.fondo = q; if (M) h.marco = M[1]; if (TABS.test(n.dataset.tabs || '')) h.tabs = n.dataset.tabs; for (const k of ['sig', 'jun', 'bcol']) if (n.classList.contains(k)) h[k] = true; const EP = /(?:^| )ep-([a-z0-9]{4,12})(?: |$)/.exec(n.className); if (EP && /^(P|DIV|LI)$/.test(n.nodeName)) h.ep = EP[1]; if (n.dataset.pm) { const v = pmDe(n.dataset.pm); if (v) h.pm = v; } }
       if (n.dataset.tc) h.tc = n.dataset.tc;
       const antes = out.length;
       if (!/^(UL|OL)$/.test(n.nodeName) && ![...n.children].some(k => BLOQUE.test(k.nodeName))) cur = nuevo(h);
@@ -133,19 +133,23 @@ const Modelo = (() => {
     return out;
   }
 
-  const CL = ['b', 'i', 'u', 's', 'tam', 'fuente', 'color', 'fondo', 'va', 'cap', 'us', 'uc', 'es', 'oc', 'fa', 'tc', 'fm', 'cm', 'ref', 'link', 'nota', 'fin', 'mk', 'cp', 'rf', 'ci', 'ct'];
+  const CL = ['b', 'i', 'u', 's', 'tam', 'fuente', 'color', 'fondo', 'va', 'cap', 'us', 'uc', 'es', 'oc', 'ec', 'fa', 'tc', 'fm', 'cm', 'ref', 'link', 'nota', 'fin', 'mk', 'cp', 'rf', 'ci', 'ct'];
   /* Parte con otro encabezado: se guarda solo lo que se entiende */
   const sec = s => { try { const o = JSON.parse(s); if (!o || typeof o !== 'object') return ''; if (o.off === true) return '{"off":true}'; const t = (x, n) => typeof x === 'string' ? x.split('\n').map(q => q.trim()).filter(Boolean).slice(0, n).join('\n').slice(0, 1500) : ''; return JSON.stringify({ e: t(o.e, 6), p: t(o.p, 6), ...(Number.isInteger(o.n) && o.n > 0 && o.n < 10000 ? { n: o.n } : {}) }); } catch (e) { return ''; } };
   /* Campo para llenar, escrito siempre igual; '' si no se entiende */
   const ct = s => { try { const o = JSON.parse(s), t = (x, n) => typeof x === 'string' ? x.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n) : ''; if (!/^[a-z0-9]{3,12}$/.test(o.i) || !/^[tlcf]$/.test(o.k) || !t(o.n, 80)) return ''; const p = o.k === 'l' && Array.isArray(o.o) ? o.o.map(x => t(x, 200)).filter(Boolean).slice(0, 100) : []; if (o.k === 'l' && !p.length) return ''; return JSON.stringify({ i: o.i, k: o.k, n: t(o.n, 80), ...(p.length ? { o: p } : {}), ...(o.v ? { v: 1 } : {}), ...(o.u ? { u: 1 } : {}) }); } catch (e) { return ''; } };
   /* Con qué se reemplaza una letra que el aparato no tiene: que al menos sea de la misma familia */
   const pila = f => /^(arial|verdana)$/i.test(f) ? '' : /courier|consol|mono|typewriter/i.test(f) ? ',monospace' : /sans|calibri|carlito|segoe|tahoma|trebuchet|corbel|candara|franklin|century gothic|aptos|helvet|roboto|lato|montserrat|myriad|univers|futura|tw cen|gothic|avenir|poppins|^inter$|bahnschrift|euphemia|arial|gill|lucida|optima|impact|raleway|oswald|nunito|ubuntu|dm |work /i.test(f) ? ',Arial,sans-serif' : '';
+  /* Borde de un lado de la celda, desde el estilo y de vuelta */
+  const TRZ = { solid: 's', double: 'd', dotted: 't', dashed: 'k' }, ZRT = { s: 'solid', d: 'double', t: 'dotted', k: 'dashed' }, LB = ['Top', 'Right', 'Bottom', 'Left'], BO = /^(|n|[sdtk]\d{1,2}(\.\d{1,2})?-[0-9a-f]{6})$/;
+  const bordeDe = s => { const o = LB.map(k => { const e = s[`border${k}Style`], w = /^([\d.]+)(pt|px)$/.exec(s[`border${k}Width`] || ''), c = hex(s[`border${k}Color`]); if (/^(hidden|none)$/.test(e) && e === 'hidden') return 'n'; if (!TRZ[e] || !w) return ''; const a = Math.min(12, Math.max(.25, Math.round(w[1] * (w[2] === 'px' ? .75 : 1) * 4) / 4)); return TRZ[e] + a + '-' + (c || '000000'); }); return o.some(Boolean) ? o.join() : ''; };
+  const bordeCss = b => b.split(',').map((x, i) => { if (!BO.test(x) || !x) return ''; if (x === 'n') return `border-${LB[i].toLowerCase()}:hidden`; const q = /^(.)([\d.]+)-(.+)$/.exec(x); return `border-${LB[i].toLowerCase()}:${q[2]}pt ${ZRT[q[1]]} #${q[3]}`; }).filter(Boolean).join(';');
   const mismo = (a, b) => CL.every(k => (a[k] || '') === (b[k] || ''));
   const textoB = b => b.t === 'p' ? b.runs.map(r => r.x || (r.img ? '\ufffc' : r.nota ? ` [Nota: ${r.nota}]` : '')).join('') : b.filas.map(f => f.map(c => c.bloques.map(textoB).join('\n')).join('\t')).join('\n');
   const texto = bs => bs.map(textoB).join('\n');
 
   function htmlRun(r) {
-    if (r.img) return `<img src="${esc(r.img)}" width="${Math.round(r.w)}" height="${Math.round(r.h)}"${r.fl ? ` data-fl="${r.fl}"` : ''}${r.fig ? ` data-fig="${esc(r.fig)}"` : ''}>`;
+    if (r.img) return `<img src="${esc(r.img)}" width="${Math.round(r.w)}" height="${Math.round(r.h)}"${r.alt ? ` alt="${esc(r.alt)}"` : ''}${r.li ? ` data-li="${r.li}" style="left:${r.li.split(',')[0]}pt;top:${r.li.split(',')[1]}pt"` : ''}${r.fl ? ` data-fl="${r.fl}"` : ''}${r.fig ? ` data-fig="${esc(r.fig)}"` : ''}>`;
     if (r.nota) { let h = `<sup class="nota" data-nota="${esc(r.nota)}"${r.fin ? ' data-fin="1"' : ''} contenteditable="false"></sup>`; if (r.cm) h = `<span class="cm" data-cm="${esc(r.cm)}">${h}</span>`; return r.tc ? `<${r.tc}>${h}</${r.tc}>` : h; }
     if (r.mk) { const h = `<a data-mk="${esc(r.mk)}" contenteditable="false"></a>`; return r.tc ? `<${r.tc}>${h}</${r.tc}>` : h; }
     let h = esc(r.x).replace(/\n/g, '<br>').replace(/ {2}/g, ' &nbsp;').replace(/\t/g, '<span class="tab" contenteditable="false">\t</span>');
@@ -153,7 +157,7 @@ const Modelo = (() => {
     if (r.tam) s.push(`font-size:${r.tam}pt`); if (r.fuente) s.push(`font-family:'${r.fuente.replace(/[^\w \-áéíóúñ]/gi, '')}'${pila(r.fuente)}`);
     if (r.color) s.push('color:#' + r.color); if (r.fondo) s.push('background-color:#' + r.fondo); if (r.es) s.push(`letter-spacing:${r.es}pt`); if (r.cap) s.push(r.cap === 'may' ? 'text-transform:uppercase' : 'font-variant:small-caps');
     if (r.va) h = `<${r.va}>${h}</${r.va}>`; if (r.s) h = `<s>${h}</s>`; if (r.u) { const q = [r.us && r.us !== 'thick' ? 'text-decoration-style:' + r.us : '', r.uc ? 'text-decoration-color:#' + r.uc : '', r.us === 'thick' ? 'text-decoration-thickness:2px' : ''].filter(Boolean).join(';'); h = `<u${q ? ` style="${q}"` : ''}>${h}</u>`; } if (r.i) h = `<i>${h}</i>`; if (r.b) h = `<b>${h}</b>`;
-    if (s.length) h = `<span style="${s.join(';')}">${h}</span>`;
+    if (s.length) h = `<span style="${s.join(';')}">${h}</span>`; if (r.ec) h = `<span class="ec-${r.ec}">${h}</span>`;
     if (r.fa) h = `<span data-fa="${r.fa}" contenteditable="false">${h}</span>`; if (r.oc) h = `<span class="oc">${h}</span>`;
     if (r.ct) h = `<span class="ct" data-ct="${esc(r.ct)}" contenteditable="false">${h}</span>`;
     if (r.ci) h = `<span data-ci="${r.ci}">${h}</span>`;
@@ -181,7 +185,7 @@ const Modelo = (() => {
         runs = [...(r.x.length > m[0].length ? [{ ...r, x: r.x.slice(m[0].length) }] : []), ...runs.slice(k + 1)];
       }
     } else if (b.clausula) cl.push('clausula');
-    if (b.salto) cl.push('salto'); if (b.sig) cl.push('sig'); if (b.jun) cl.push('jun'); if (b.marco) cl.push('m-' + b.marco); if (b.ep) cl.push('ep-' + b.ep);
+    if (b.salto) cl.push('salto'); if (b.sig) cl.push('sig'); if (b.jun) cl.push('jun'); if (b.bcol) cl.push('bcol'); if (b.marco) cl.push('m-' + b.marco); if (b.ep) cl.push('ep-' + b.ep);
     const at = (cl.length ? ` class="${cl.join(' ')}"` : '') + (cl.includes('clausula') ? ` data-cid="${b.cid || nid()}"` : '') + (st.length ? ` style="${st.join(';')}"` : '') + (b.tabs ? ` data-tabs="${b.tabs}"` : '') + (b.sec ? ` data-sec="${esc(b.sec)}"` : '') + (b.tc ? ` data-tc="${b.tc}"` : b.pm ? ` data-pm="${esc(b.pm)}"` : '');
     // une ins/del contiguos en un solo cambio
     const cuerpo = (pre + runs.map(htmlRun).join('')).replace(/<\/ins><ins>|<\/del><del>/g, '');
@@ -191,9 +195,9 @@ const Modelo = (() => {
   function html(bs) {
     let h = ''; const pila = [];
     const baja = n => { while (pila.length > n) h += `</${pila.pop().tipo}>`; };
-    let nc = 0, or = ''; for (const b of bs) {
+    let nc = 0, nl = 0, or = ''; for (const b of bs) {
       if ((b.or || '') !== or) { baja(0); if (nc) h += '</div>'; nc = 0; if (or) h += '</div>'; or = b.or || ''; if (or) h += `<div class="giro" data-o="${or}">`; }
-      if ((b.nc || 0) !== nc) { baja(0); if (nc) h += '</div>'; nc = b.nc || 0; if (nc) h += `<div class="cols" data-n="${nc}">`; }
+      if ((b.nc || 0) !== nc || nc && (b.nl || 0) !== nl) { baja(0); if (nc) h += '</div>'; nc = b.nc || 0; nl = b.nl || 0; if (nc) h += `<div class="cols" data-n="${nc}"${nl ? ' data-l="1"' : ''}>`; }
       if (b.t === 'p' && b.lista) {
         const L = b.lista;
         if (pila.length && pila.length > L.nivel && (pila[L.nivel].tipo !== L.tipo || pila[L.nivel].id !== L.id)) baja(L.nivel);
@@ -202,7 +206,7 @@ const Modelo = (() => {
       }
       baja(0);
       if (b.t === 'p') h += b.indice ? `<div class="indice"${b.indice === true ? '' : ` data-in="${esc(b.indice)}"`} contenteditable="false"></div>` : b.linea ? '<hr>' : htmlP(b, TAG[b.estilo] || 'p');
-      else h += `<table${b.borde && !b.cab && !b.ap ? '' : ` class="${[b.borde ? '' : 'sin-borde', b.cab ? 'cab' : '', b.ap ? 'ap' : ''].filter(Boolean).join(' ')}"`}${b.mx ? ` data-mx="${esc(b.mx)}"` : ''}${b.tc ? ` data-tc="${b.tc}"` : ''}>${b.cols ? `<colgroup>${b.cols.map(x => `<col style="width:${x}%">`).join('')}</colgroup>` : ''}<tbody>` + b.filas.map(f => '<tr>' + f.map(c => { const t = c.th ? 'th' : 'td'; return `<${t}${c.cs > 1 ? ` colspan="${c.cs}"` : ''}${c.rs > 1 ? ` rowspan="${c.rs}"` : ''}${c.fo ? ` data-fo="${c.fo}"` : ''}${c.fondo || c.va || c.al ? ` style="${[c.al ? `height:${c.al}pt` : '', c.fondo ? 'background-color:#' + c.fondo : '', c.va ? 'vertical-align:' + c.va : ''].filter(Boolean).join(';')}"` : ''}>${html(c.bloques) || '<p><br></p>'}</${t}>`; }).join('') + '</tr>').join('') + '</tbody></table>';
+      else h += `<table${b.borde && !b.cab && !b.ap ? '' : ` class="${[b.borde ? '' : 'sin-borde', b.cab ? 'cab' : '', b.ap ? 'ap' : ''].filter(Boolean).join(' ')}"`}${b.mx ? ` data-mx="${esc(b.mx)}"` : ''}${b.tc ? ` data-tc="${b.tc}"` : ''}>${b.cols ? `<colgroup>${b.cols.map(x => `<col style="width:${x}%">`).join('')}</colgroup>` : ''}<tbody>` + b.filas.map(f => '<tr>' + f.map(c => { const t = c.th ? 'th' : 'td'; return `<${t}${c.cs > 1 ? ` colspan="${c.cs}"` : ''}${c.rs > 1 ? ` rowspan="${c.rs}"` : ''}${c.fo ? ` data-fo="${c.fo}"` : ''}${c.fondo || c.va || c.al || c.bo ? ` style="${[c.bo ? bordeCss(c.bo) : '', c.al ? `height:${c.al}pt` : '', c.fondo ? 'background-color:#' + c.fondo : '', c.va ? 'vertical-align:' + c.va : ''].filter(Boolean).join(';')}"` : ''}>${html(c.bloques) || '<p><br></p>'}</${t}>`; }).join('') + '</tr>').join('') + '</tbody></table>';
     }
     baja(0); return h + (nc ? '</div>' : '') + (or ? '</div>' : '');
   }
