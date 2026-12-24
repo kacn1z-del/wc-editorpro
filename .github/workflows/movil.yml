@@ -28,6 +28,6 @@ jobs:
         run: '[ -n "$EXPO_TOKEN" ] || { echo "Falta el secreto EXPO_TOKEN en Settings → Secrets → Actions"; exit 1; }'
       - run: npm ci --no-audit --no-fund
       - run: npm install -g eas-cli
-      - name: Crear o enlazar el proyecto en Expo
-        run: eas init --non-interactive --force
+      - name: Confirmar que el token entra al proyecto correcto (wc-legal-, de guiscerdas)
+        run: eas project:info
       - run: eas build --platform "$PLATAFORMA" --profile "$PERFIL" --non-interactive --no-wait

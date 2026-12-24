@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "WC Legal",
-    "slug": "wc-legal",
+    "slug": "wc-legal-",
     "version": "1.0.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
@@ -108,6 +108,12 @@
           "microphonePermission": "WC Legal usa el micrófono solo cuando dictás un texto."
         }
       ]
-    ]
+    ],
+    "owner": "guiscerdas",
+    "extra": {
+      "eas": {
+        "projectId": "49d787b5-2736-45dc-93c6-cfb41511dfde"
+      }
+    }
   }
 }
