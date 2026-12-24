@@ -1,0 +1,29 @@
+{
+  "name": "wc-legal-movil",
+  "version": "1.0.0",
+  "private": true,
+  "main": "node_modules/expo/AppEntry.js",
+  "scripts": {
+    "preparar": "node preparar.js",
+    "start": "node preparar.js && expo start",
+    "revisar": "node preparar.js && expo export --platform all --output-dir /tmp/wc-legal-revision",
+    "eas-build-post-install": "node preparar.js"
+  },
+  "dependencies": {
+    "expo": "~58.1.5",
+    "expo-asset": "~58.0.21",
+    "expo-document-picker": "~58.0.5",
+    "expo-file-system": "~58.0.18",
+    "expo-image-picker": "~58.0.10",
+    "expo-linking": "~58.0.18",
+    "expo-print": "~58.0.9",
+    "expo-sharing": "~58.0.25",
+    "expo-splash-screen": "~58.0.16",
+    "expo-status-bar": "~58.0.6",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-webview": "14.0.1",
+    "expo-system-ui": "~58.0.7"
+  }
+}

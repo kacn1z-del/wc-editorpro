@@ -1,0 +1,113 @@
+{
+  "expo": {
+    "name": "WC Legal",
+    "slug": "wc-legal",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "scheme": "wclegal",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.kenychinchilla.wclegal",
+      "buildNumber": "1",
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "es",
+        "NSSpeechRecognitionUsageDescription": "WC Legal convierte en texto lo que dictás.",
+        "CFBundleDocumentTypes": [
+          {
+            "CFBundleTypeName": "Documento de Word",
+            "CFBundleTypeRole": "Editor",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": [
+              "org.openxmlformats.wordprocessingml.document"
+            ]
+          },
+          {
+            "CFBundleTypeName": "PDF",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": [
+              "com.adobe.pdf"
+            ]
+          },
+          {
+            "CFBundleTypeName": "Texto",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": [
+              "public.rtf",
+              "public.plain-text"
+            ]
+          }
+        ],
+        "LSSupportsOpeningDocumentsInPlace": false
+      }
+    },
+    "android": {
+      "package": "com.kenychinchilla.wclegal",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive.png",
+        "backgroundColor": "#2f74d0"
+      },
+      "allowBackup": false,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "category": [
+            "DEFAULT",
+            "BROWSABLE"
+          ],
+          "data": [
+            {
+              "scheme": "content",
+              "mimeType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            },
+            {
+              "scheme": "content",
+              "mimeType": "application/pdf"
+            },
+            {
+              "scheme": "content",
+              "mimeType": "application/rtf"
+            },
+            {
+              "scheme": "content",
+              "mimeType": "text/rtf"
+            },
+            {
+              "scheme": "content",
+              "mimeType": "text/plain"
+            }
+          ]
+        }
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
+      "permissions": [
+        "android.permission.CAMERA"
+      ]
+    },
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "backgroundColor": "#2f74d0",
+          "imageWidth": 220
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "WC Legal abre la galería para poner imágenes en tus documentos.",
+          "cameraPermission": "WC Legal usa la cámara para escanear documentos y poner fotos.",
+          "microphonePermission": "WC Legal usa el micrófono solo cuando dictás un texto."
+        }
+      ]
+    ]
+  }
+}

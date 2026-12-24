@@ -1,0 +1,48 @@
+{
+  "name": "wc-legal-escritorio",
+  "productName": "WC Legal",
+  "version": "1.0.0",
+  "description": "WC Legal como programa de Windows",
+  "author": "WC Legal",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "preparar": "node preparar.js",
+    "start": "node preparar.js && electron .",
+    "dist": "node preparar.js && electron-builder --win --x64 --publish never",
+    "prueba": "node preparar.js && node prueba.js"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "cr.wclegal.escritorio",
+    "productName": "WC Legal",
+    "copyright": "WC Legal",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "preload.js", "package.json", "icono.png", "app/**/*"],
+    "fileAssociations": [
+      { "ext": "docx", "name": "Documento de Word", "description": "Documento de Word", "role": "Editor" }
+    ],
+    "win": {
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ],
+      "icon": "icono.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "deleteAppDataOnUninstall": false,
+      "shortcutName": "WC Legal",
+      "artifactName": "WC-Legal-Instalador-${version}.exe"
+    },
+    "portable": { "artifactName": "WC-Legal-Portable-${version}.exe" }
+  }
+}

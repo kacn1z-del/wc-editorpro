@@ -2,7 +2,7 @@
    Se inserta dentro de app.js. Usa pdf.js y Tesseract, que están en lib/ y se cargan solo cuando hacen falta.
    Todo se procesa en el aparato: ni el PDF ni la foto salen a internet. */
 const LIB = 'lib/', cargados = {};
-const traeJs = f => cargados[f] = cargados[f] || new Promise((s, n) => { const e = document.createElement('script'); e.src = LIB + f; e.onload = s; e.onerror = () => { delete cargados[f]; e.remove(); n(new Error('falta descargar una parte. Conectate a internet una vez y probá de nuevo')); }; document.head.append(e); });
+const traeJs = f => cargados[f] = cargados[f] || (APP && nativo() ? libApp(f).catch(() => redJs(f)) : redJs(f)), redJs = f => new Promise((s, n) => { const e = document.createElement('script'); e.src = LIB + f; e.onload = s; e.onerror = () => { delete cargados[f]; e.remove(); n(new Error('falta descargar una parte. Conectate a internet una vez y probá de nuevo')); }; document.head.append(e); });
 async function abrePdf(u8) { await traeJs('pdf.worker.min.js'); await traeJs('pdf.min.js'); /* con el trabajador ya cargado, funciona sin proceso aparte */ return pdfjsLib.getDocument({ data: u8, isEvalSupported: false, disableFontFace: false, verbosity: 0 }).promise; }
 const deB64 = b => Uint8Array.from(atob(b), c => c.charCodeAt(0));
 

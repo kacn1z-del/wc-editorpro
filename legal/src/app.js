@@ -126,9 +126,11 @@ async function bytesPDF() {
   return u;
 }
 async function guardaPDF() {
-  if (hojas.imp) return; cerrar(); if (nativo()) return exportaPDF(); avisa('Haciendo el PDF…'); const u = await bytesPDF(); if (u) { let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); await entrega(btoa(s), nombre() + '.pdf', 'application/pdf'); avisa('PDF listo'); }
+  if (hojas.imp) return; cerrar(); if (nativo() && !APP) return exportaPDF(); avisa('Haciendo el PDF…'); const u = await bytesPDF(); if (u) { let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); await entrega(btoa(s), nombre() + '.pdf', 'application/pdf'); avisa('PDF listo'); }
 }
+async function imprimeApp() { if (hojas.imp) return; cerrar(); avisa('Preparando la impresión…'); const u = await bytesPDF(); if (u) manda({ type: 'PRINT_FILE', filename: nombre() + '.pdf', base64: b64R(u) }); }
 function exportaPDF() {
+  if (nativo() && APP) return imprimeApp();
   cerrar(); const limpio = Modelo.html(Modelo.resolver(Modelo.leer(ed), true));
   if (nativo()) { const a = doc.aj, [w, h] = Docx.medidas(a); return manda({ type: 'PRINT_PDF', filename: nombre() + '.pdf', width: Math.round(w * 72), height: Math.round(h * 72), margin: Math.round(a.margen * 72), html: `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><style>${document.querySelector('style').textContent}\n${cssPagina(a)}html,body{display:block;height:auto;overflow:visible;background:#fff}#hoja{all:unset;display:block;font-family:'${a.fuente}'${Modelo.pila(a.fuente) || ',serif'};font-size:${a.tam}pt;--il:${a.interlineado};color:#000}#editor .salto{border:0;margin:0;padding:0}</style></head><body><div id="hoja"><div id="editor">${(limpio + (notasFin().length ? '<hr>' + notasFin().map((n, i) => `<p style="font-size:10pt"><sup>${romano(i + 1)}</sup> ${esc(n.dataset.nota)}</p>`).join('') : '')).replace(/<div class="indice"[^>]*><\/div>/, () => entradas().map(x => `<p style="margin-left:${(x.n - 1) * 14}pt">${esc(x.t)}</p>`).join(''))}</div><div id="notas">${htmlNotas()}</div>${a.marca ? `<div id="marca">${esc(a.marca)}</div>` : ''}</div></body></html>` }); }
   if (giradas() || !/Chrome\//.test(navigator.userAgent) && (conMemb(doc.aj) || conSec())) { avisa('Este documento se guarda en PDF para imprimirlo desde ahí, y así sale igual que en pantalla.'); return guardaPDF(); }
@@ -332,6 +334,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (hablan
 /*DESPACHO*/
 /*CIERRE*/
 /*FLOTA*/
+/*APPS*/
 /*FORMUL*/
 /*ORTO*/
 /*SECCION*/
@@ -361,8 +364,8 @@ window.wcAtras = () => { if (cierraS()) return true; const pn = $('#pant'); if (
   if (!d) { const t = (await BD.todos()).filter(x => x.id[0] !== '_').sort((a, b) => b.mod - a.mod); d = t[0]; }
   if (!d) { let v = ''; try { v = localStorage.getItem('wc_editor_autosave') || localStorage.getItem('wc_autosave') || ''; } catch (e) { /* sin acceso */ } d = nuevoDoc(v ? 'Documento del editor anterior' : 'Documento nuevo', v ? Modelo.limpiar(v) : '<p><br></p>'); }
   await abre(d); if (gusto.idi && gusto.idi !== 'es') ponIdioma(); const iv = RE_SALA.exec(location.hash); if (iv) { history.replaceState(null, '', location.pathname + '#doc'); entraS(iv[1], iv[2]); } else if (location.hash === '#matriz') { history.replaceState(null, '', location.pathname + '#doc'); await llegaMx(); } else if (gusto.inicio !== false && location.hash !== '#doc') await inicio();
-  const u = citas.filter(x => !x.ok && faltan(x.f) <= 3).length; if (u) avisa(u === 1 ? 'Tenés 1 plazo vencido o por vencer. Mirá Casos → Agenda.' : `Tenés ${u} plazos vencidos o por vencer. Mirá Casos → Agenda.`); setTimeout(saludaA, u ? 6000 : 900);
+  const u = citas.filter(x => !x.ok && faltan(x.f) <= 3).length; if (u) avisa(u === 1 ? 'Tenés 1 plazo vencido o por vencer. Mirá Casos → Agenda.' : `Tenés ${u} plazos vencidos o por vencer. Mirá Casos → Agenda.`); setTimeout(saludaA, u ? 6000 : 900); document.documentElement.dataset.listo = '1'; if (nativo()) manda({ type: 'LISTO', v: 1 });
 })();
-if ('serviceWorker' in navigator && !nativo() && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => { /* sin copia local */ });
+if ('serviceWorker' in navigator && !nativo() && !APP && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => { /* sin copia local */ });
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 })();

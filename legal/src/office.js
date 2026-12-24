@@ -2,7 +2,7 @@
    Se inserta dentro de app.js. Las dos páginas están en la misma dirección web: se ven los archivos dentro del mismo aparato,
    sin servidor. "mcr_libros" son los libros de Matriz (aquí solo se leen) y "kcn_office" es el puente: "valores" tiene lo que
    muestra cada hoja, y "envios", la tabla que una le manda a la otra. Donde el almacenamiento es otro, se usa el archivo de Excel. */
-const MX_U = '../matriz-contable-app/assets/hoja-matriz-contable.html', hayMx = () => /^(kacn1z-del\.github\.io|localhost)$/.test(location.hostname) && !nativo();
+const MX_U = '../matriz-contable-app/assets/hoja-matriz-contable.html', hayMx = () => /^(kacn1z-del\.github\.io|localhost)$/.test(location.hostname) && !nativo() && !window.WCAPP;
 /* Abre una base que ya existe. Si no existe, se cancela: crearla vacía le dañaría el almacenamiento a Matriz */
 const baseMx = (n, v, crea) => new Promise((s, no) => { let q; try { q = indexedDB.open(n, v); } catch (e) { return no(e); } q.onupgradeneeded = () => { if (crea) crea(q.result); else q.transaction.abort(); }; q.onsuccess = () => { q.result.onversionchange = () => q.result.close(); s(q.result); }; q.onerror = e => { e.preventDefault(); no(q.error); }; q.onblocked = () => no(new Error('ocupada')); });
 const pideMx = (db, t, m, f) => new Promise((s, no) => { const x = db.transaction([t], m), p = f(x.objectStore(t)); x.oncomplete = () => s(p ? p.result : undefined); x.onerror = x.onabort = () => no(x.error); });
