@@ -51,9 +51,9 @@ async function abrir(archivo) {
   } catch (e) { aviso('No se pudo abrir ' + path.basename(archivo)); }
 }
 
-// Lo que la página abre afuera. La página de pago y la de privacidad están en el sitio web
+// Lo que la página abre afuera. Las páginas de pago y de privacidad están en el sitio web
 function afuera(url) {
-  if (url.startsWith(base)) { const r = url.slice(base.length); url = /^pagar\//.test(r) ? SITIO + 'wc-editorpro/' + r : /^matriz-contable-app\//.test(r) ? SITIO + r : ''; }
+  if (url.startsWith(base)) { const r = url.slice(base.length); url = /^(pagar|privacidad)\//.test(r) ? SITIO + 'wc-editorpro/' + r : /^matriz-contable-app\//.test(r) ? SITIO + r : ''; }
   if (/^(https?|mailto|tel):/i.test(url)) shell.openExternal(url);
 }
 
