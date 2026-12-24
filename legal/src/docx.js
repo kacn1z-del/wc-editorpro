@@ -27,7 +27,7 @@ const Docx = (() => {
     const z = new JSZip(), autor = e(op.autor || 'Autor'), fecha = new Date().toISOString().slice(0, 19) + 'Z';
     let id = 100; const nums = new Map(), medios = [], enl = [], notas = [], finales = [], cms = new Map(), vistos = new Set();
     { let k = 0; (op.comentarios || []).forEach(c => cms.set(c.id, { ...c, n: k++, r: (Array.isArray(c.r) ? c.r : []).filter(q => q && typeof q.texto === 'string').map(q => ({ ...q, n: k++ })) })); }
-    const tc = () => `w:id="${id++}" w:author="${autor}" w:date="${fecha}"`;
+    const tc = au => `w:id="${id++}" w:author="${au ? e(au) : autor}" w:date="${fecha}"`;
     const ultimo = {}; const cuenta = bs => bs.forEach(b => b.t === 'p' ? b.runs.forEach(r => { if (r.cm) ultimo[r.cm] = r; }) : b.filas.forEach(f => f.forEach(c => cuenta(c.bloques)))); cuenta(bloques);
     const rpr = r => { // orden exigido por el esquema
       const p = (r.ec && (op.estC || []).some(q => q.id === r.ec) ? `<w:rStyle w:val="WCC_${r.ec}"/>` : '') + (r.fuente ? `<w:rFonts w:ascii="${e(r.fuente)}" w:hAnsi="${e(r.fuente)}" w:cs="${e(r.fuente)}"/>` : '') + (r.b ? '<w:b/>' : '') + (r.i ? '<w:i/>' : '') + (r.cap ? `<w:${r.cap === 'may' ? 'caps' : 'smallCaps'}/>` : '') + (r.s2 ? '<w:dstrike/>' : r.s ? '<w:strike/>' : '') + (r.oc ? '<w:vanish/>' : '') + (r.color ? `<w:color w:val="${r.color}"/>` : '') + (r.es ? `<w:spacing w:val="${Math.round(r.es * 20)}"/>` : '') + (r.po ? `<w:position w:val="${Math.round(r.po * 2)}"/>` : '') + (r.tam ? `<w:sz w:val="${Math.round(r.tam * 2)}"/>` : '') + (r.u ? `<w:u w:val="${{ double: 'double', thick: 'thick', dotted: 'dotted', dashed: 'dash', wavy: 'wave' }[r.us] || 'single'}"${r.uc ? ` w:color="${r.uc}"` : ''}/>` : '') + (r.bt ? '<w:bdr w:val="single" w:sz="4" w:space="0" w:color="auto"/>' : '') + (r.fondo ? `<w:shd w:val="clear" w:color="auto" w:fill="${r.fondo}"/>` : '') + (r.va ? `<w:vertAlign w:val="${r.va === 'sup' ? 'superscript' : 'subscript'}"/>` : '');
@@ -53,7 +53,7 @@ const Docx = (() => {
         else h = `<w:r>${rpr(r.link ? { ...r, u: true, color: r.color || '0563c1' } : r)}${r.x.split('\n').map(l => l.split('\t').map(x => x ? `<w:${T} xml:space="preserve">${e(x)}</w:${T}>` : '').join('<w:tab/>')).join('<w:br/>')}</w:r>`;
       }
       if (r.fo) { const q = id++; h = `<w:bookmarkStart w:id="${q}" w:name="${r.fo[0] === '=' ? 'wcfo_' + FOR.push(r.fo) : `wcsuma_${r.fo}_${q}`}"/>${h}<w:bookmarkEnd w:id="${q}"/>`; } /* el número va fijo: una fórmula de Word no entiende ₡ y podría imprimir 0 */
-      if (r.tc) h = `<w:${r.tc} ${tc()}>${h}</w:${r.tc}>`;
+      if (r.tc) h = `<w:${r.tc} ${tc(r.au)}>${h}</w:${r.tc}>`;
       if (r.link && r.link[0] === '#') h = `<w:hyperlink w:anchor="${e(r.link.slice(1))}" w:history="1">${h}</w:hyperlink>`;
       else if (r.link) { enl.push(r.link); h = `<w:hyperlink r:id="rL${enl.length}">${h}</w:hyperlink>`; }
       const c = r.cm && cms.get(r.cm);
@@ -146,7 +146,7 @@ const Docx = (() => {
     const xml = async f => { const a = z.file(f); return a ? new DOMParser().parseFromString((await a.async('string')).replace(/http:\/\/purl\.oclc\.org\/ooxml\/(officeDocument|wordprocessingml|drawingml)\/(\w+)/g, 'http://schemas.openxmlformats.org/$1/2006/$2'), 'text/xml') : null; };
     const hijos = (n, t) => n ? [...n.childNodes].filter(k => k.nodeType === 1 && (!t || k.localName === t)) : [], uno = (n, t) => hijos(n, t)[0];
     /* Los envoltorios de Word (controles, XML propio, alternativas) no cambian lo que hay adentro */
-    const LOCK = new Map();
+    const LOCK = new Map(); let AUT = ''; const AUS = new Set(); /* quién hizo cada cambio: solo importa si son varias personas */
     const elige = k => hijos(k, 'Choice').find(c => (c.getAttribute('Requires') || '').split(/\s+/).every(x => /^(wps|wpg|wpc|wpi|wp14|w14|w15|w16\w*|a14|v|o|)$/.test(x))) || uno(k, 'Fallback'), deInd = k => (/^wcind_(a|l|c:[\p{L} ]{1,20})$/u.exec(v(uno(uno(k, 'sdtPr'), 'tag')) || '') || [])[1], sueltos = n => hijos(n).flatMap(k => k.localName === 'sdt' && deInd(k) ? [k] : k.localName === 'sdt' ? (l => { const p = uno(k, 'sdtPr'); if (/ontentLocked$/.test(v(uno(p, 'lock')) || '')) { const t = /^wcbk_([a-z0-9]{4,12})$/.exec(v(uno(p, 'tag')) || ''); l.forEach((q, i) => LOCK.set(q, t && !i ? t[1] : Modelo.nid())); } return l; })(sueltos(uno(k, 'sdtContent'))) : /^(customXml|smartTag|ins|moveTo)$/.test(k.localName) && !hijos(k, 'r').length ? sueltos(k) : k.localName === 'AlternateContent' ? sueltos(elige(k)) : [k]);
     const v = (n, a = 'val') => n ? n.getAttributeNS(W, a) || n.getAttribute('w:' + a) : null;
     const si = n => !!n && !/^(0|false|off|none)$/.test(v(n) || '');
@@ -211,8 +211,8 @@ const Docx = (() => {
       let campo = 0, ins = ''; const pila = [], actual = () => { for (let i = pila.length - 1; i >= 0; i--) { const m = /^\s*(SEQ|REF|PAGEREF|DATE)\s+(\S+)/.exec(pila[i]); if (m) return m; } };
       for (const k of hijos(n)) {
         const L = k.localName;
-        if (L === 'ins' || L === 'moveTo') await runsDe(k, f, 'ins', sal);
-        else if (L === 'del' || L === 'moveFrom') await runsDe(k, f, 'del', sal);
+        if (L === 'ins' || L === 'moveTo') { const a0 = AUT; AUT = v(k, 'author') || ''; await runsDe(k, f, 'ins', sal); AUT = a0; }
+        else if (L === 'del' || L === 'moveFrom') { const a0 = AUT; AUT = v(k, 'author') || ''; await runsDe(k, f, 'del', sal); AUT = a0; }
         else if (L === 'hyperlink') { const an = v(k, 'anchor'), u = Modelo.enlace(rels[k.getAttributeNS(R, 'id')] || (an && !/^_Toc/.test(an) ? '#' + an : '')), l = []; await runsDe(k, f, tc, l); l.forEach(x => { if (u && x.x) { x.link = u; delete x.u; if (/^(0563c1|0000ff|467886)$/.test(x.color)) delete x.color; } sal.push(x); }); }
         else if (L === 'fldSimple') { const m = /^\s*(SEQ|REF|PAGEREF|DATE)\s+(\S+)/.exec(v(k, 'instr') || ''), l = []; await runsDe(k, f, tc, l); l.forEach(x => { if (m && x.x) ponCampo(x, m); sal.push(x); }); }
         else if (L === 'bookmarkStart') { const n = v(k, 'name'); if (Modelo.ID.test(n || '') && !/^(_(GoBack|Toc)|wcsuma_|wcfo_)/.test(n)) sal.push({ mk: n, _b: v(k, 'id'), ...(tc ? { tc } : {}) }); }
@@ -224,7 +224,7 @@ const Docx = (() => {
         else if (L === 'r') {
           const rp = uno(k, 'rPr'); let g = f; const rs = v(uno(rp, 'rStyle')) || '', ec = estilC(rs); if (ec) g = { ...g, ec }; else cadena(rs).forEach(s => g = fmt(s.rpr, g)); g = { ...fmt(rp, g) };
           if (g.caps) g.cap = 'may'; delete g.caps; if (g.fuente === def.fuente) delete g.fuente; if (g.tam === def.tam) delete g.tam;
-          if (tc) g.tc = tc; const rc = uno(rp, 'rPrChange'); if (rc && !tc) { const o = { ...fmt(uno(rc, 'rPr'), f) }; if (o.caps) o.cap = 'may'; if (o.fuente === def.fuente) delete o.fuente; if (o.tam === def.tam) delete o.tam; const q = Modelo.pinta(o); if (q !== Modelo.pinta(g)) g.fm = q; } const cm = abiertos[abiertos.length - 1]; if (cm) g.cm = cm;
+          if (tc) { g.tc = tc; if (AUT) { g.au = AUT.trim().slice(0, 60); AUS.add(g.au); } } const rc = uno(rp, 'rPrChange'); if (rc && !tc) { const o = { ...fmt(uno(rc, 'rPr'), f) }; if (o.caps) o.cap = 'may'; if (o.fuente === def.fuente) delete o.fuente; if (o.tam === def.tam) delete o.tam; const q = Modelo.pinta(o); if (q !== Modelo.pinta(g)) g.fm = q; } const cm = abiertos[abiertos.length - 1]; if (cm) g.cm = cm;
           for (const m of hijos(k)) {
             const T = m.localName;
             if (T === 'fldChar') { const y = v(m, 'fldCharType'); if (y === 'begin') { campo = 1; ins = ''; } else if (y === 'separate') { campo = 0; pila.push(ins); } else { if (campo) { campo = 0; const X = /^\s*XE\s+"([^"]{1,100})/i.exec(ins); if (X && X[1].trim()) sal.push({ xe: X[1].replace(/[\s\\]+/g, ' ').trim(), ...(tc ? { tc } : {}) }); } else pila.pop(); } }
@@ -339,7 +339,8 @@ const Docx = (() => {
       const clara = r => r.color && !r.fondo && contra(r.color) < 1.7, mira = (l, tapa) => { let hay = false; l.forEach(b => { if (b.t === 'p') { if (!tapa && !b.fondo) b.runs.forEach(r => { if (r.x != null && clara(r)) { hay = true; if (tapa !== null) delete r.color; } }); return; } const cols = new Set(), G = b.filas.map(f => { let x = 0; return f.map(c => { const q = x; x += c.cs || 1; return q; }); }); if (!tapa && fig) b.filas.forEach((f, i) => f.forEach((c, j) => { if (!c.fondo && mira(c.bloques, null)) cols.add(G[i][j]); })); b.filas.forEach((f, i) => f.forEach((c, j) => { if (!tapa && !c.fondo && cols.has(G[i][j]) && (c.cs || 1) < 3) c.fondo = fig; mira(c.bloques, tapa === null ? null : tapa || c.fondo || ''); })); }); return hay; }; mira(bloques, ''); }
     { const l = [...misE.values()].filter(Boolean); if (l.length) aj.estP = l; const lc = [...misC.values()].filter(Boolean); if (lc.length) aj.estC = lc; const ln = [...new Set(usaN.values())].filter(q => q.si).map(({ si, ...q }) => q); if (ln.length) aj.nums = ln; const st = await xml('word/settings.xml'); if (st && si(uno(st.documentElement, 'autoHyphenation'))) aj.guion = true; if (st && si(uno(st.documentElement, 'mirrorMargins'))) aj.libro = true; const dp = st && uno(st.documentElement, 'documentProtection'); if (dp && v(dp, 'edit') === 'forms' && /^(1|true|on)$/.test(v(dp, 'enforcement') || '')) { let hay = false; const mira = l => l.forEach(b => b.t === 'p' ? b.runs.forEach(r => { if (r.ct) hay = true; }) : b.filas.forEach(f => f.forEach(c => mira(c.bloques)))); mira(bloques); if (hay) aj.form = true; } }
     { const c = await xml('docProps/core.xml'), a = await xml('docProps/app.xml'), g = (d, n) => { const q = d && [...d.getElementsByTagName('*')].find(x => x.localName === n); return q ? q.textContent.trim().slice(0, 200) : ''; }, P = { t: g(c, 'title'), a: g(c, 'creator'), s: g(c, 'subject'), k: g(c, 'keywords'), e: g(a, 'Company') }; for (const k in P) if (!P[k]) delete P[k]; if (Object.keys(P).length) aj.prop = P; }
-    return { bloques, comentarios, ajustes: aj };
+    if (AUS.size === 1) { const w = l => l.forEach(b => b.t === 'tabla' ? b.filas.forEach(f => f.forEach(c => w(c.bloques))) : b.runs.forEach(r => delete r.au)); w(bloques); }
+    return { bloques, comentarios, ajustes: aj, autor: AUS.size === 1 ? [...AUS][0] : '' };
   }
   return { sanoE, escribir, leer, PAPEL, medidas, margenes, margP, sanoC, sanoN, estilo };
 })();

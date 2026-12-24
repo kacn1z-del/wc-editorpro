@@ -57,7 +57,7 @@ const Modelo = (() => {
     if (n === 'U') g.u = true;
     if (n === 'S' || n === 'STRIKE') g.s = true;
     if (n === 'SUP') g.va = 'sup'; if (n === 'SUB') g.va = 'sub'; if (/^(super|sub)$/.test(s.verticalAlign)) g.va = s.verticalAlign.slice(0, 3);
-    if (n === 'INS') g.tc = 'ins';
+    if (n === 'INS' || n === 'DEL') { const a = (el.dataset.au || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 60); if (a) g.au = a; else delete g.au; } if (n === 'INS') g.tc = 'ins';
     if (n === 'DEL') g.tc = 'del';
     if (n === 'FONT') { if (el.color) g.color = hex(el.color); if (el.face) g.fuente = el.face; if (el.size) g.tam = TAM[el.size]; }
     if (el.dataset && el.dataset.cm) g.cm = el.dataset.cm; if (el.dataset && el.dataset.fm) { const v = fmDe(el.dataset.fm); if (v) g.fm = v; }
@@ -133,7 +133,7 @@ const Modelo = (() => {
     return out;
   }
 
-  const CL = ['b', 'i', 'u', 's', 'tam', 'fuente', 'color', 'fondo', 'va', 'cap', 'us', 'uc', 'es', 'oc', 'ec', 's2', 'bt', 'po', 'xe', 'fa', 'tc', 'fm', 'cm', 'ref', 'link', 'nota', 'fin', 'mk', 'cp', 'rf', 'ci', 'ct'];
+  const CL = ['b', 'i', 'u', 's', 'tam', 'fuente', 'color', 'fondo', 'va', 'cap', 'us', 'uc', 'es', 'oc', 'ec', 's2', 'bt', 'po', 'xe', 'fa', 'tc', 'au', 'fm', 'cm', 'ref', 'link', 'nota', 'fin', 'mk', 'cp', 'rf', 'ci', 'ct'];
   /* Parte con otro encabezado: se guarda solo lo que se entiende */
   const sec = s => { try { const o = JSON.parse(s); if (!o || typeof o !== 'object') return ''; if (o.off === true) return '{"off":true}'; const t = (x, n) => typeof x === 'string' ? x.split('\n').map(q => q.trim()).filter(Boolean).slice(0, n).join('\n').slice(0, 1500) : ''; return JSON.stringify({ e: t(o.e, 6), p: t(o.p, 6), ...(Number.isInteger(o.n) && o.n > 0 && o.n < 10000 ? { n: o.n } : {}) }); } catch (e) { return ''; } };
   /* Campo para llenar, escrito siempre igual; '' si no se entiende */
@@ -169,7 +169,7 @@ const Modelo = (() => {
     if (r.ref) h = `<span class="ref" data-ref="${esc(r.ref)}">${h}</span>`;
     if (r.cp) h = `<span data-cp="${esc(r.cp)}">${h}</span>`; if (r.rf) h = `<span data-rf="${esc(r.rf)}">${h}</span>`;
     if (r.cm) h = `<span class="cm" data-cm="${esc(r.cm)}">${h}</span>`;
-    if (r.tc) h = r.tc === 'ins' ? `<ins>${h}</ins>` : `<del>${h}</del>`;
+    if (r.tc) { const a = r.au ? ` data-au="${esc(r.au)}" title="${esc(r.au)}"` : ''; h = r.tc === 'ins' ? `<ins${a}>${h}</ins>` : `<del${a}>${h}</del>`; }
     return h;
   }
   const nid = () => 'c' + Math.random().toString(36).slice(2, 9);
