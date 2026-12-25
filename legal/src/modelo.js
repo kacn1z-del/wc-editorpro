@@ -33,7 +33,7 @@ const Modelo = (() => {
   const UN = { px: .75, pt: 1, in: 72, cm: 28.3465, mm: 2.83465 }, pt = v => { const m = /^(-?[\d.]+)(pt|px|in|cm|mm)$/.exec(v || ''); return m ? Math.round(m[1] * UN[m[2]] * 2) / 2 : v === '0' ? 0 : null; };
   /* Espaciado del párrafo: il = interlineado, an/de = espacio antes/después (pt), prim = primera línea (pt) */
   const TABS = /^\d{1,4}(\.\d)?[lcrd][._-]?(,\d{1,4}(\.\d)?[lcrd][._-]?){0,11}$/;
-  const VIN = { vc: '✅', vf: '➡️', ve: '⭐', vd: '🔹', vp: '📌', vg: '–', vs: '▪' };
+  const VIN = { vc: '✅', vf: '➡️', ve: '⭐', vd: '🔹', vp: '📌', vg: '–', vs: '▪' }, vinDe = f => { const m = /^u([0-9a-f]{2,5})$/.exec(f || ''); return m ? String.fromCodePoint(parseInt(m[1], 16)) : VIN[f] || ''; };
   const ESP = ['il', 'an', 'de', 'prim', 'sig', 'jun', 'fondo', 'marco', 'tabs', 'pm', 'ep', 'bcol', 'dr', 'bk'];
   function espacio(s, h) {
     const l = s.getPropertyValue('--il') || (/%$/.test(s.lineHeight) ? parseFloat(s.lineHeight) / 100 : /^[\d.]+$/.test(s.lineHeight) ? s.lineHeight : ''), a = pt(s.marginTop), d = pt(s.marginBottom), p = pt(s.textIndent);
@@ -112,7 +112,7 @@ const Modelo = (() => {
       cierra();
       if (n.nodeName === 'HR') { out.push({ t: 'p', estilo: 'normal', align: '', sangria: 0, runs: [], linea: true, ...(c.nc ? { nc: c.nc, ...(c.nl ? { nl: 1 } : {}) } : {}), ...(c.or ? { or: c.or } : {}) }); return; }
       const h = { ...c, salto: false, sec: '' }; if (n.nodeName === 'DIV' && n.classList.contains('cols') && !n.parentElement.closest('.cols,table')) { h.nc = n.dataset.n === '3' ? 3 : 2; h.nl = n.dataset.l ? 1 : 0; } if (n.nodeName === 'DIV' && n.classList.contains('giro') && !n.parentElement.closest('.giro,.cols,table')) h.or = n.dataset.o === 'v' ? 'v' : 'h';
-      if (n.nodeName === 'UL' || n.nodeName === 'OL') { h.lista = { tipo: n.nodeName.toLowerCase(), nivel: c.lista ? c.lista.nivel + 1 : 0, id: c.lista && c.lista.tipo === n.nodeName.toLowerCase() ? c.lista.id : ++listaId }; const f = (/(?:^| )n-(x[a-z0-9]{4,10}|1p|ap|[aAiIm]|v[cfedpgs])(?: |$)/.exec(n.className) || [])[1] || (n.nodeName === 'OL' && /^[aAiI]$/.test(n.getAttribute('type') || '') ? n.getAttribute('type') : '') || (c.lista && c.lista.f === 'm' && n.nodeName === 'OL' ? 'm' : ''); if (f) h.lista.f = f; if (n.nodeName === 'OL' && n.start > 1 && n.start < 1000) h.lista.ini = n.start; }
+      if (n.nodeName === 'UL' || n.nodeName === 'OL') { h.lista = { tipo: n.nodeName.toLowerCase(), nivel: c.lista ? c.lista.nivel + 1 : 0, id: c.lista && c.lista.tipo === n.nodeName.toLowerCase() ? c.lista.id : ++listaId }; const f = (/(?:^| )n-(x[a-z0-9]{4,10}|1p|ap|[aAiIm]|v[cfedpgs]|u[0-9a-f]{2,5})(?: |$)/.exec(n.className) || [])[1] || (n.nodeName === 'OL' && /^[aAiI]$/.test(n.getAttribute('type') || '') ? n.getAttribute('type') : '') || (c.lista && c.lista.f === 'm' && n.nodeName === 'OL' ? 'm' : ''); if (f) h.lista.f = f; if (n.nodeName === 'OL' && n.start > 1 && n.start < 1000) h.lista.ini = n.start; }
       if (ESTILO[n.nodeName]) h.estilo = ESTILO[n.nodeName];
       const a = n.style.textAlign || n.getAttribute('align'); if (a) h.align = a === 'start' ? 'left' : a;
       espacio(n.style, h); if (n.style.marginLeft) { const v = (pt(n.style.marginLeft) || 0) / 36; h.sangria = Math.max(0, n.nodeName === 'BLOCKQUOTE' ? Math.round(v) : Math.round(v * 20) / 20); }
@@ -135,7 +135,7 @@ const Modelo = (() => {
 
   const CL = ['b', 'i', 'u', 's', 'tam', 'fuente', 'color', 'fondo', 'va', 'cap', 'us', 'uc', 'es', 'oc', 'ec', 's2', 'bt', 'so', 'cn', 'po', 'xe', 'fa', 'tc', 'au', 'fm', 'cm', 'ref', 'link', 'nota', 'fin', 'mk', 'cp', 'rf', 'ci', 'ct'];
   /* Parte con otro encabezado: se guarda solo lo que se entiende */
-  const sec = s => { try { const o = JSON.parse(s); if (!o || typeof o !== 'object') return ''; if (o.off === true) return '{"off":true}'; const t = (x, n) => typeof x === 'string' ? x.split('\n').map(q => q.trim()).filter(Boolean).slice(0, n).join('\n').slice(0, 1500) : ''; return JSON.stringify({ e: t(o.e, 6), p: t(o.p, 6), ...(Number.isInteger(o.n) && o.n > 0 && o.n < 10000 ? { n: o.n } : {}) }); } catch (e) { return ''; } };
+  const sec = s => { try { const o = JSON.parse(s); if (!o || typeof o !== 'object') return ''; if (o.off === true) return '{"off":true}'; const t = (x, n) => typeof x === 'string' ? x.split('\n').map(q => q.trim()).filter(Boolean).slice(0, n).join('\n').slice(0, 1500) : ''; return JSON.stringify({ e: t(o.e, 6), p: t(o.p, 6), ...(Number.isInteger(o.n) && o.n > 0 && o.n < 10000 ? { n: o.n } : {}), ...(/^[rRd]$/.test(o.f) ? { f: o.f } : {}) }); } catch (e) { return ''; } };
   /* Campo para llenar, escrito siempre igual; '' si no se entiende */
   const ct = s => { try { const o = JSON.parse(s), t = (x, n) => typeof x === 'string' ? x.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n) : ''; if (!/^[a-z0-9]{3,12}$/.test(o.i) || !/^[tlcf]$/.test(o.k) || !t(o.n, 80)) return ''; const p = o.k === 'l' && Array.isArray(o.o) ? o.o.map(x => t(x, 200)).filter(Boolean).slice(0, 100) : []; if (o.k === 'l' && !p.length) return ''; return JSON.stringify({ i: o.i, k: o.k, n: t(o.n, 80), ...(p.length ? { o: p } : {}), ...(o.v ? { v: 1 } : {}), ...(o.u ? { u: 1 } : {}) }); } catch (e) { return ''; } };
   /* Con qué se reemplaza una letra que el aparato no tiene: que al menos sea de la misma familia */
@@ -229,6 +229,6 @@ const Modelo = (() => {
     }
     return out;
   }
-  return { FO, zDe, pila, ct, sec, leer, html, deHTML, limpiar, texto, textoB, resolver, ordinal, masc, RE_CL, esc, nid, mismo, formato, pinta, pintaP, ponP, pmDe, rejilla, htmlRun, pt, enlace, ID, TABS, VIN };
+  return { partesZ: x => { const p = x.split('||').map(q => q.trim()); return p.length > 3 ? [p[0], p[1], p.slice(2).join(' ')] : [p[0], p[1] || '', p[2] || '']; }, FO, zDe, vinDe, pila, ct, sec, leer, html, deHTML, limpiar, texto, textoB, resolver, ordinal, masc, RE_CL, esc, nid, mismo, formato, pinta, pintaP, ponP, pmDe, rejilla, htmlRun, pt, enlace, ID, TABS, VIN };
 })();
 if (typeof module !== 'undefined') module.exports = Modelo;

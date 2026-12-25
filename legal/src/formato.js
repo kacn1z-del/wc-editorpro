@@ -43,7 +43,7 @@ function copiaFormato() {
   restaura();
   if (!molde) { const b = bloqueDe(nodoIni()); let n = rango.startContainer; if (n.nodeType === 3 && rango.startOffset === n.length && !rango.collapsed) n = (tramos()[0] || [n])[0]; const f = formatoEn(n); delete f.tc; delete f.cm; delete f.ref; molde = { f, b: b && { est: b.nodeName, css: b.style.cssText } }; cinta(); return avisa('Formato copiado. Seleccioná el texto y tocá Pegar formato.'); }
   const l = tramos(); if (!l.length) { molde = null; cinta(); return avisa('Copiar formato cancelado'); }
-  const m = molde; molde = null;
+  const m = molde; if (!m.fijo) molde = null;
   opera(() => {
     const bs = bloquesSel(), enteros = bs.filter(b => { const t = l.filter(x => b.contains(x[0])).reduce((s, x) => s + x[2] - x[1], 0); return t >= b.textContent.length; }), hechos = [];
     l.forEach(([t, a, b]) => { let x = t; if (b < x.length) x.splitText(b); if (a) x = x.splitText(a); const d = document.createElement('div'); d.innerHTML = Modelo.htmlRun({ ...m.f, x: x.data }); let p = x; const cm = x.parentElement.closest('.cm,ins,del,.ref,.cl-n'); 
