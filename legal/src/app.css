@@ -161,5 +161,5 @@ body.osc .smod{--s0:#1d2024;--s1:color-mix(in srgb,var(--pri,#0060bd) 24%,#24272
 body.lectura #finb,body.imp #finb,body.enfoque #finb{display:none}@media print{#finb{display:none}}
 .mues{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid #8888;vertical-align:-2px}
 #dbh [aria-pressed=true]{background:#0074e0;color:#fff}#dbp [aria-pressed=true]{outline:3px solid #0074e0;outline-offset:2px}
-#osch{position:fixed;z-index:4;pointer-events:none;-webkit-backdrop-filter:invert(.9) hue-rotate(180deg);backdrop-filter:invert(.9) hue-rotate(180deg)}body.hosc:not(.imp) #mesa{background:#c9c9c9}body.hosc:not(.imp) #hoja img{filter:invert(1) hue-rotate(180deg)}body.imp #osch{display:none}@media print{#osch{display:none}}
+@media screen{body.hosc:not(.imp) #mesa{background:#c9c9c9;-webkit-filter:invert(.9) hue-rotate(180deg);filter:invert(.9) hue-rotate(180deg)}body.hosc:not(.imp) #hoja img{filter:invert(1) hue-rotate(180deg)}}
 #bl summary{min-height:36px;padding:8px 2px;cursor:pointer;color:var(--az2,#006fd6)}#bl details[open]{max-height:34vh;overflow:auto}

@@ -40,8 +40,8 @@ function misAtajos() {
   $('#atk').onkeydown = e => { if (e.key === 'Tab' || e.key === 'Escape') return; e.preventDefault(); e.stopPropagation(); const t = comboT(e); if (t) $('#atk').value = tk = t; }; c.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { const a = { ...gusto.atj }; delete a[l[b.dataset.q][0]]; gusto.atj = a; conf(); misAtajos(); });
   c.querySelector('.ppal').onclick = () => { if (!sel) return avisa('Escogé la herramienta'); if (!tk) return avisa('Apretá las teclas en el campo 2'); if (!atajoOk(tk)) return avisa('Usá Ctrl o Alt con una letra o un número. Copiar, pegar y deshacer no se cambian.'); gusto.atj = { ...Object.fromEntries(atjD()), [tk]: sel }; conf(); misAtajos(); avisa('Atajo guardado'); };
 }
-/* Hoja oscura: un vidrio que invierte lo que se ve. El documento, el PDF y lo impreso siguen iguales */
-let oscR = null; function ponOscH() { const si = !!gusto.hosc; document.body.classList.toggle('hosc', si); let v = $('#osch'); if (!si) { if (v) v.remove(); if (oscR) { oscR.disconnect(); oscR = null; } return; } if (!v) { v = document.createElement('div'); v.id = 'osch'; v.setAttribute('aria-hidden', 'true'); document.body.append(v); } const mide = () => { const r = $('#mesa').getBoundingClientRect(); v.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`; }; mide(); if (!oscR && window.ResizeObserver) { oscR = new ResizeObserver(mide); oscR.observe($('#mesa')); oscR.observe($('#cab')); } }
+/* Hoja oscura: un filtro sobre la mesa. El documento, el PDF y lo impreso siguen iguales */
+const ponOscH = () => document.body.classList.toggle('hosc', !!gusto.hosc);
 const hojaOsc = () => { gusto.hosc = !gusto.hosc; ponOscH(); conf(); cinta(); avisa(gusto.hosc ? 'Hoja oscura. Solo cambia cómo lo ves: el PDF y Word salen blancos.' : 'Hoja blanca'); };
 /* Símbolos y rayas al escribir */
 const simA = (d, x) => /–>$/.test(x) ? [2, '→'] : /\(tm\)$/i.test(x) ? [4, '™'] : /^[\s\u00a0.,;)]$/.test(d) && /(^|[\s(])(1\/2|1\/4|3\/4).$/.test(x) ? [4, { 1: { 2: '½', 4: '¼' }, 3: { 4: '¾' } }[x[x.length - 4]][x[x.length - 2]] + d] : null;
