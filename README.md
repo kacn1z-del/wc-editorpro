@@ -64,7 +64,9 @@ Editor de documentos para abogados en Costa Rica: la base de Word, con machotes,
 - `lib/`: pdf.js y Tesseract con el español (licencia Apache 2.0). Se descargan la primera vez que se usan y quedan guardados. `pdf-lib` (licencia MIT) une los expedientes.
 - `lib/orto-es.js`: diccionario es_CR de RLA-ES, sin cambios (licencia MPL 1.1).
 - `legal/vendor/`: JSZip y qrcode-generator (licencia MIT).
-- `legal/src/diccionario.txt`: diccionario de seis lenguas, tomado de Matriz Contable. Es gratuito: no debe quedar detrás de un pago. Las fuentes conocidas están en la pantalla Diccionario; falta documentar el resto y confirmar los permisos.
+- `legal/diccionario.js`: copia el diccionario de Matriz y revisa que Matriz, la página y WC Legal lo tengan igual.
+- `legal/src/dicom.js`: aportes de la comunidad, los mismos de Matriz y de la página.
+- `legal/src/diccionario.txt`: diccionario de seis lenguas, copiado de Matriz Contable con `legal/diccionario.js`. No se edita a mano. Es gratuito: no debe quedar detrás de un pago. Las fuentes conocidas están en la pantalla Diccionario; falta documentar el resto y confirmar los permisos.
 - `wc-diccionario.json`: las mismas palabras en el formato que descarga el editor anterior. No cambiarlo de lugar.
 - `anterior/`: WC EditorPro, el editor que estaba antes aquí.
 
