@@ -1,5 +1,5 @@
 // Generado por legal/build.js desde legal/src/sw.js. Guarda WC Legal para usarlo sin internet.
-const COPIA = 'wc-legal-835a7d74a5fe', LIB = 'wc-legal-lib-1', ARCHIVOS = ['./', 'manifest.webmanifest', 'iconos/180.png', 'iconos/192.png', 'iconos/512.png'];
+const COPIA = 'wc-legal-418ebecd1b43', LIB = 'wc-legal-lib-1', ARCHIVOS = ['./', 'manifest.webmanifest', 'iconos/180.png', 'iconos/192.png', 'iconos/512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(COPIA).then(c => c.addAll(ARCHIVOS.map(a => new Request(a, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('wc-legal-') && x !== COPIA && x !== LIB).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

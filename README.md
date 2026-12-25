@@ -50,6 +50,7 @@ Editor de documentos para abogados en Costa Rica: la base de Word, con machotes,
 - `legal/src/word9.js`: grupos de imágenes, figuras por capítulo, ajustar la tabla, contorno y sombra.
 - `legal/src/cifra.js`: abrir y guardar Word con contraseña.
 - `legal/src/word10.js`: encabezado en tres partes, opciones de pegado, viñetas propias y copiar formato fijo.
+- `legal/src/word11.js`: más de tablas, limpiar y reemplazar, juntar, dividir y buscar documentos, PDF con marcas y por hoja, diagramas y fondo de imágenes.
 - `legal/src/odt.js`: guardar en OpenDocument.
 - `legal/src/membrete.js`: membrete con logo, pie y número de página; comentarios con respuestas; sumas de tablas que se actualizan solas.
 - `legal/src/wcarte.js`: WC Arte, texto artístico con estilos y formas.
