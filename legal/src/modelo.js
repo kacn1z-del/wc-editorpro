@@ -41,7 +41,7 @@ const Modelo = (() => {
   }
 
   /* Formato de un tramo en un orden fijo, para comparar y guardar */
-  const FK = { b: 1, i: 1, u: 1, s: 1, tam: x => x > 0 && x <= 400, fuente: x => /^[\p{L}\d ,._-]{1,60}$/u.test(x), color: x => /^[0-9a-f]{6}$/.test(x), fondo: x => /^[0-9a-f]{6}$/.test(x), va: x => /^(sup|sub)$/.test(x), cap: x => /^(may|ver)$/.test(x), us: x => /^(double|thick|dotted|dashed|wavy)$/.test(x), uc: x => /^[0-9a-f]{6}$/.test(x), es: x => typeof x === 'number' && x >= -10 && x <= 40, oc: 1, s2: 1, bt: 1, so: 1, cn: 1, po: x => typeof x === 'number' && x !== 0 && Math.abs(x) <= 60, ec: x => /^[a-z0-9]{4,12}$/.test(x) };
+  const FK = { b: 1, i: 1, u: 1, s: 1, tam: x => x > 0 && x <= 400, fuente: x => /^[\p{L}\d ,._-]{1,60}$/u.test(x), color: x => /^[0-9a-f]{6}$/.test(x), fondo: x => /^[0-9a-f]{6}$/.test(x), va: x => /^(sup|sub)$/.test(x), cap: x => /^(may|ver)$/.test(x), us: x => /^(double|thick|dotted|dashed|wavy)$/.test(x), uc: x => /^[0-9a-f]{6}$/.test(x), es: x => typeof x === 'number' && x >= -10 && x <= 40, oc: 1, s2: 1, bt: 1, so: 1, cn: 1, np: 1, po: x => typeof x === 'number' && x !== 0 && Math.abs(x) <= 60, ec: x => /^[a-z0-9]{4,12}$/.test(x) };
   const pinta = r => { const o = {}; for (const k in FK) if (r[k] && (FK[k] === 1 || FK[k](r[k]))) o[k] = FK[k] === 1 ? true : r[k]; return JSON.stringify(o); };
   const fmDe = s => { try { const o = JSON.parse(s); return o && typeof o === 'object' ? pinta(o) : ''; } catch (e) { return ''; } };
   /* Lo mismo para el párrafo */
@@ -67,7 +67,7 @@ const Modelo = (() => {
     if (s.fontStyle) g.i = s.fontStyle === 'italic' || undefined;
     const d = s.textDecorationLine || s.textDecoration || '';
     if (/underline/.test(d)) g.u = true; if (g.u) { const e = s.textDecorationStyle, k = s.textDecorationThickness, c = s.textDecorationColor; if (/^(double|dotted|dashed|wavy)$/.test(e)) g.us = e; else if (parseFloat(k) >= 2) g.us = 'thick'; if (c && !/^(currentcolor|initial|inherit)$/i.test(c) && hex(c)) g.uc = hex(c); }
-    if (s.letterSpacing) { const v = s.letterSpacing === 'normal' ? 0 : pt(s.letterSpacing); g.es = v && v >= -10 && v <= 40 ? Math.round(v * 20) / 20 : undefined; } if (el.classList && el.classList.contains('oc')) g.oc = true; if (n === 'S' && el.className === 's2') g.s2 = true; if (n === 'SPAN' && /(^| )bt( |$)/.test(el.className)) g.bt = true; if (n === 'SPAN' && /(^| )so( |$)/.test(el.className)) g.so = true; if (n === 'SPAN' && /(^| )cn( |$)/.test(el.className)) g.cn = true; if (n === 'SPAN' && s.verticalAlign) { const v = pt(s.verticalAlign); g.po = v && Math.abs(v) <= 60 ? v : undefined; } if (n === 'SPAN') { const k = /(?:^| )ec-([a-z0-9]{4,12})(?: |$)/.exec(el.className); if (k) g.ec = k[1]; } if (n === 'SPAN' && /^[lc]$/.test(el.dataset.fa || '')) g.fa = el.dataset.fa;
+    if (s.letterSpacing) { const v = s.letterSpacing === 'normal' ? 0 : pt(s.letterSpacing); g.es = v && v >= -10 && v <= 40 ? Math.round(v * 20) / 20 : undefined; } if (el.classList && el.classList.contains('oc')) g.oc = true; if (n === 'SPAN' && el.classList.contains('np')) g.np = true; if (n === 'S' && el.className === 's2') g.s2 = true; if (n === 'SPAN' && /(^| )bt( |$)/.test(el.className)) g.bt = true; if (n === 'SPAN' && /(^| )so( |$)/.test(el.className)) g.so = true; if (n === 'SPAN' && /(^| )cn( |$)/.test(el.className)) g.cn = true; if (n === 'SPAN' && s.verticalAlign) { const v = pt(s.verticalAlign); g.po = v && Math.abs(v) <= 60 ? v : undefined; } if (n === 'SPAN') { const k = /(?:^| )ec-([a-z0-9]{4,12})(?: |$)/.exec(el.className); if (k) g.ec = k[1]; } if (n === 'SPAN' && /^[lc]$/.test(el.dataset.fa || '')) g.fa = el.dataset.fa;
     if (/line-through/.test(d)) g.s = true;
     const tt = s.textTransform, fv = s.fontVariantCaps || s.fontVariant; if (tt) g.cap = tt === 'uppercase' ? 'may' : g.cap === 'may' ? undefined : g.cap; if (fv && fv !== 'inherit') g.cap = /small-caps/.test(fv) ? 'ver' : g.cap === 'ver' ? undefined : g.cap;
     if (s.fontSize) g.tam = pt(s.fontSize) || g.tam;
@@ -133,7 +133,7 @@ const Modelo = (() => {
     return out;
   }
 
-  const CL = ['b', 'i', 'u', 's', 'tam', 'fuente', 'color', 'fondo', 'va', 'cap', 'us', 'uc', 'es', 'oc', 'ec', 's2', 'bt', 'so', 'cn', 'po', 'xe', 'fa', 'tc', 'au', 'fm', 'cm', 'ref', 'link', 'nota', 'fin', 'mk', 'cp', 'rf', 'ci', 'ct'];
+  const CL = ['b', 'i', 'u', 's', 'tam', 'fuente', 'color', 'fondo', 'va', 'cap', 'us', 'uc', 'es', 'oc', 'ec', 's2', 'bt', 'so', 'cn', 'np', 'po', 'xe', 'fa', 'tc', 'au', 'fm', 'cm', 'ref', 'link', 'nota', 'fin', 'mk', 'cp', 'rf', 'ci', 'ct'];
   /* Parte con otro encabezado: se guarda solo lo que se entiende */
   const sec = s => { try { const o = JSON.parse(s); if (!o || typeof o !== 'object') return ''; if (o.off === true) return '{"off":true}'; const t = (x, n) => typeof x === 'string' ? x.split('\n').map(q => q.trim()).filter(Boolean).slice(0, n).join('\n').slice(0, 1500) : ''; return JSON.stringify({ e: t(o.e, 6), p: t(o.p, 6), ...(Number.isInteger(o.n) && o.n > 0 && o.n < 10000 ? { n: o.n } : {}), ...(/^[rRd]$/.test(o.f) ? { f: o.f } : {}) }); } catch (e) { return ''; } };
   /* Campo para llenar, escrito siempre igual; '' si no se entiende */
@@ -161,7 +161,7 @@ const Modelo = (() => {
     if (r.color) s.push('color:#' + r.color); if (r.fondo) s.push('background-color:#' + r.fondo); if (r.es) s.push(`letter-spacing:${r.es}pt`); if (r.po) s.push(`vertical-align:${r.po}pt`); if (r.cap) s.push(r.cap === 'may' ? 'text-transform:uppercase' : 'font-variant:small-caps');
     if (r.va) h = `<${r.va}>${h}</${r.va}>`; if (r.s2) h = `<s class="s2">${h}</s>`; else if (r.s) h = `<s>${h}</s>`; if (r.u) { const q = [r.us && r.us !== 'thick' ? 'text-decoration-style:' + r.us : '', r.uc ? 'text-decoration-color:#' + r.uc : '', r.us === 'thick' ? 'text-decoration-thickness:2px' : ''].filter(Boolean).join(';'); h = `<u${q ? ` style="${q}"` : ''}>${h}</u>`; } if (r.i) h = `<i>${h}</i>`; if (r.b) h = `<b>${h}</b>`;
     if (s.length) h = `<span style="${s.join(';')}">${h}</span>`; if (r.so) h = `<span class="so">${h}</span>`; if (r.cn) h = `<span class="cn">${h}</span>`; if (r.bt) h = `<span class="bt">${h}</span>`; if (r.ec) h = `<span class="ec-${r.ec}">${h}</span>`;
-    if (r.fa) h = `<span data-fa="${r.fa}" contenteditable="false">${h}</span>`; if (r.oc) h = `<span class="oc">${h}</span>`;
+    if (r.fa) h = `<span data-fa="${r.fa}" contenteditable="false">${h}</span>`; if (r.oc) h = `<span class="oc">${h}</span>`; if (r.np) h = `<span class="np" spellcheck="false">${h}</span>`;
     if (r.ct) h = `<span class="ct" data-ct="${esc(r.ct)}" contenteditable="false">${h}</span>`;
     if (r.ci) h = `<span data-ci="${r.ci}">${h}</span>`;
     if (r.fm && !r.tc) h = `<span class="fm" data-fm="${esc(r.fm)}">${h}</span>`;

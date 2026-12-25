@@ -27,7 +27,7 @@ const Orto = (() => {
   return { monta, bien, sug, get listo() { return !!dic; } };
 })();
 /* Palabras del documento, una por una, aunque estén partidas por la negrita. No entra a campos, índices ni a lo borrado */
-const NO_ORT = '.indice,.finales,.ct,del,[data-tc=del],.nota,[data-rf]', RE_PAL = /[\p{L}\p{M}ʼ’']+/gu, ABR_O = new Set('art arts inc incs núm nums num pág págs lic licda licdo dr dra sr sra srta sres ing msc etc ltda exp res tel av avda aprox máx mín vol cap ed cía cc bcc vs'.split(' ')); let saltaO = new Set(), nomO = { k: '', s: new Set() };
+const NO_ORT = '.indice,.finales,.ct,del,[data-tc=del],.nota,[data-rf],.np', RE_PAL = /[\p{L}\p{M}ʼ’']+/gu, ABR_O = new Set('art arts inc incs núm nums num pág págs lic licda licdo dr dra sr sra srta sres ing msc etc ltda exp res tel av avda aprox máx mín vol cap ed cía cc bcc vs'.split(' ')); let saltaO = new Set(), nomO = { k: '', s: new Set() };
 function nombresO() { const k = casos.length + '|' + (perfil.nombre || '') + '|' + (gusto.pal || []).length; if (nomO.k !== k) { const s = new Set(); for (const t of [perfil.nombre, ...casos.flatMap(c => [c.n, c.con])]) for (const w of String(t || '').match(/\p{L}+/gu) || []) s.add(w.toLowerCase()); for (const w of gusto.pal || []) s.add(w.toLowerCase()); for (const x of [...glos.map(g => g.t), ...diccionario().map(g => g.t)]) for (const w of String(x || '').match(RE_PAL) || []) s.add(w.toLowerCase()); nomO = { k, s }; } return nomO.s; }
 function palabrasO(f) {
   const w = document.createTreeWalker(ed, 5, { acceptNode: n => n.nodeType === 1 && n.matches(NO_ORT) ? 2 : 1 }); let n, bl = null, L = [], t = ''; const cierra = () => { if (t.trim()) f(t, L); L = []; t = ''; };
