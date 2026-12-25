@@ -4,8 +4,8 @@ const Docx = (() => {
   const e = s => Modelo.esc(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
   const CAB = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
   const NS = `xmlns:w="${W}" xmlns:r="${R}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office"`;
-  const PAPEL = { carta: [8.5, 11], oficio: [8.5, 13], legal: [8.5, 14], a4: [8.27, 11.69] };
-  const medidas = a => { const p = PAPEL[a.papel] || PAPEL.carta; return a.horiz ? [p[1], p[0]] : p; };
+  const PAPEL = { carta: [8.5, 11], oficio: [8.5, 13], legal: [8.5, 14], a4: [8.27, 11.69], a5: [5.83, 8.27], a3: [11.69, 16.54], ejecutivo: [7.25, 10.5], media: [5.5, 8.5], tabloide: [11, 17] };
+  const medidas = a => { const p = a.papel === 'otro' && a.pw && a.ph ? [a.pw, a.ph] : PAPEL[a.papel] || PAPEL.carta; return a.horiz ? [p[1], p[0]] : p; };
   /* Márgenes en pulgadas: arriba, derecha, abajo, izquierda */
   const margP = a => Array.isArray(a.mar) && a.mar.length === 4 ? a.mar : Array(4).fill(a.margen ?? 1), /* con el espacio de encuadernación, que va del lado izquierdo o de adentro */ margenes = a => { const m = margP(a); return a.enc ? [m[0], m[1], m[2], m[3] + a.enc] : m; };
   /* Estilo de letra propio */
@@ -305,7 +305,7 @@ const Docx = (() => {
       let w = v(uno(sp, 'pgSz'), 'w') / 1440, h = v(uno(sp, 'pgSz'), 'h') / 1440; let m = 1e9; if (w > h) [w, h] = [h, w];
       /* La posición del documento es la que tiene más contenido; las demás secciones se marcan */
       const nh = secs.reduce((t, s) => t + (s.h ? 1 : -1) * Math.max(1, s.l.length), 0), hz = nh > 0; if (hz) aj.horiz = true; secs.forEach(s => { if (s.h !== hz) s.l.forEach(b => b.or = s.h ? 'h' : 'v'); });
-      if (w && h) for (const k in PAPEL) { const d = Math.abs(PAPEL[k][0] - w) + Math.abs(PAPEL[k][1] - h); if (d < m) { m = d; aj.papel = k; } }
+      if (w && h) for (const k in PAPEL) { const d = Math.abs(PAPEL[k][0] - w) + Math.abs(PAPEL[k][1] - h); if (d < m) { m = d; aj.papel = k; } } if (m > .2 && w >= 3 && w <= 22 && h >= 3 && h <= 22) { aj.papel = 'otro'; aj.pw = Math.round(w * 1000) / 1000; aj.ph = Math.round(h * 1000) / 1000; }
       if (titS || si(uno(sp, 'titlePg'))) aj.sinPrim = true; if (uno(sp, 'lnNumType')) { aj.renglones = true; const k = +v(uno(sp, 'lnNumType'), 'countBy') || 1; if ([2, 5, 10].includes(k)) aj.rnc = k; if (v(uno(sp, 'lnNumType'), 'restart') === 'continuous') aj.rnr = 'c'; } 
       const bo = uno(sp, 'pgBorders'), bt = bo && uno(bo, 'top'), bv = bt && v(bt, 'val'); if (bv && !/^(nil|none)$/.test(bv)) { aj.borde = bv === 'double' ? 'double' : /dash|dot/i.test(bv) ? 'dashed' : +v(bt, 'sz') >= 18 ? 'thick' : 'single'; const c = v(bt, 'color'); if (/^[0-9a-f]{6}$/i.test(c)) aj.bcol = c; const dp = v(bo, 'display'); if (dp === 'firstPage') aj.bpr = '1'; else if (dp === 'notFirstPage') aj.bpr = 'r'; }
       const pm = uno(sp, 'pgMar'), l = v(pm, 'left'); if (l) { aj.margen = Math.round(l / 1.44) / 1000; const q = ['top', 'right', 'bottom', 'left'].map(k => Math.round(Math.abs(v(pm, k) ?? l) / 1.44) / 1000); if (q.some(x => x !== q[3])) aj.mar = q; const gt = +v(pm, 'gutter') / 1440; if (gt >= .05 && gt <= 2) aj.enc = Math.round(gt * 1000) / 1000; }
