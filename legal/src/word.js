@@ -169,11 +169,12 @@ function estilos(k = 'h1') {
 }
 
 /* Autocorrección al escribir. Deshacer quita solo la corrección. No toca el apóstrofo: en varias lenguas es una letra. */
-let auto = { com: true, may: true, l: [] };
+let auto = { com: true, may: true, sim: true, l: [] };
 const ABR = /(?:^|[\s(«“])(?:art|arts|inc|incs|núm|nums?|no|nos|pág|págs|p|pp|lic|licda|dr|dra|sr|sra|srta|ing|msc|etc|ej|vs|cía|ltda|exp|res|tel|av|avda|cf|fs?|ss|aprox|máx|mín|vol|cap|ed|[a-z]|s\.a|s\.r\.l|ee\.uu)\.$/i;
 function autocorrige(e) {
   if (e.inputType !== 'insertText' || !e.data || e.isComposing) return; const s = getSelection(), t = s.anchorNode, i = s.anchorOffset; if (!s.isCollapsed || !t || t.nodeType !== 3) return; const d = e.data[e.data.length - 1], b = bloqueDe(t); if (!b || !i) return;
-  const r = document.createRange(); r.selectNodeContents(b); r.setEnd(t, i); const x = r.toString().replace(/\u200b/g, '').replace(/\u00a0/g, ' '), cam = (n, y) => { if (i < n) return; foto(); t.replaceData(i - n, n, y); s.collapse(t, i - n + y.length); rango = s.getRangeAt(0).cloneRange(); foto(); marca(); };
+  const r = document.createRange(); r.selectNodeContents(b); r.setEnd(t, i); const x = r.toString().replace(/\u200b/g, '').replace(/\u00a0/g, ' '), cam = (n, y) => { if (i < n) return; if (t.data[i - 1] === '\u00a0') y = y.replace(/ $/, '\u00a0'); /* un espacio común al final del párrafo se pierde */ foto(); t.replaceData(i - n, n, y); s.collapse(t, i - n + y.length); rango = s.getRangeAt(0).cloneRange(); foto(); marca(); };
+  if (auto.sim !== false) { const q = simA(d, x); if (q) return cam(...q); }
   if (auto.com && d === '"') return cam(1, /(^|[\s([{«“¿¡–—-])"$/.test(x) ? '“' : '”');
   if (auto.com && /[^-]--$/.test(x)) return cam(2, '–'); if (auto.com && /[^.]\.\.\.$/.test(x)) return cam(3, '…');
   if (auto.l.length && /^[\s\u00a0.,;:)]$/.test(d)) { const m = /([\p{L}\p{N}]+).$/u.exec(x), q = m && auto.l.find(z => z[0] === m[1]) || m && auto.l.find(z => z[0].toLowerCase() === m[1].toLowerCase()); if (q) return cam(m[1].length + 1, q[1] + d); }
@@ -181,8 +182,8 @@ function autocorrige(e) {
 }
 ed.addEventListener('input', autocorrige);
 function autocorreccion() {
-  const c = panel('Autocorrección', `<label class="k"><input type="checkbox" id="ac"${auto.com ? ' checked' : ''}>Comillas “ ”, guion – y puntos …</label><label class="k"><input type="checkbox" id="ay"${auto.may ? ' checked' : ''}>Mayúscula al empezar una oración</label><h3>Mis abreviaturas</h3><p class="nota">Escribís la abreviatura y un espacio, y sale el texto completo. Por ejemplo: cpc → Código Procesal Civil.</p><div class="dos">${campo('aa', 'Abreviatura', '', 'autocapitalize="off" autocorrect="off" maxlength="20"')}${campo('at2', 'Texto completo', '')}</div><button class="ppal">Agregar</button><div style="margin-top:12px">${auto.l.map((x, i) => `<div class="fila"><span><b>${esc(x[0])}</b> → ${esc(x[1])}</span><button class="x" data-q="${i}" aria-label="Quitar ${esc(x[0])}">✕</button></div>`).join('')}</div>`);
-  $('#ac').onchange = $('#ay').onchange = () => { auto.com = $('#ac').checked; auto.may = $('#ay').checked; conf(); };
+  const c = panel('Autocorrección', `<label class="k"><input type="checkbox" id="ac"${auto.com ? ' checked' : ''}>Comillas “ ”, guion – y puntos …</label><label class="k"><input type="checkbox" id="ay"${auto.may ? ' checked' : ''}>Mayúscula al empezar una oración</label><label class="k"><input type="checkbox" id="asi"${auto.sim !== false ? ' checked' : ''}>Símbolos: --> da →, 1/2 da ½, (tm) da ™ y --- con Enter da una línea</label><h3>Mis abreviaturas</h3><p class="nota">Escribís la abreviatura y un espacio, y sale el texto completo. Por ejemplo: cpc → Código Procesal Civil.</p><div class="dos">${campo('aa', 'Abreviatura', '', 'autocapitalize="off" autocorrect="off" maxlength="20"')}${campo('at2', 'Texto completo', '')}</div><button class="ppal">Agregar</button><div style="margin-top:12px">${auto.l.map((x, i) => `<div class="fila"><span><b>${esc(x[0])}</b> → ${esc(x[1])}</span><button class="x" data-q="${i}" aria-label="Quitar ${esc(x[0])}">✕</button></div>`).join('')}</div>`);
+  $('#ac').onchange = $('#ay').onchange = $('#asi').onchange = () => { auto.com = $('#ac').checked; auto.may = $('#ay').checked; auto.sim = $('#asi').checked; conf(); };
   c.querySelector('.ppal').onclick = () => { const k = val('aa'), t = val('at2'); if (!/^[\p{L}\p{N}]+$/u.test(k)) return avisa('La abreviatura lleva solo letras y números, sin espacios'); if (!t) return avisa('Falta el texto completo'); auto.l = [...auto.l.filter(x => x[0] !== k), [k, t]].sort((a, b) => a[0].localeCompare(b[0], 'es')); conf(); autocorreccion(); };
   c.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { auto.l.splice(b.dataset.q, 1); conf(); autocorreccion(); });
 }
