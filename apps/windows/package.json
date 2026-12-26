@@ -28,7 +28,7 @@
       "main.js",
       "preload.js",
       "package.json",
-      "icono.png",
+      "icono.ico",
       "app/**/*"
     ],
     "fileAssociations": [
@@ -60,7 +60,7 @@
           ]
         }
       ],
-      "icon": "icono.png"
+      "icon": "icono.ico"
     },
     "nsis": {
       "oneClick": false,

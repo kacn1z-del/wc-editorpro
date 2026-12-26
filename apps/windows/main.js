@@ -3,7 +3,7 @@
 const { app, BrowserWindow, shell, Menu, session, dialog } = require('electron');
 const http = require('http'), fs = require('fs'), path = require('path');
 
-const RAIZ = path.join(__dirname, 'app'), ICONO = path.join(__dirname, 'icono.png');
+const RAIZ = path.join(__dirname, 'app'), ICONO = path.join(__dirname, process.platform === 'win32' ? 'icono.ico' : 'icono.png');
 const PUERTO = 47322; // fijo: los documentos quedan ligados a él. No cambiarlo nunca. (Matriz usa el 47321)
 const SITIO = 'https://legal.kenychinchilla.com/', MAX = 60 * 1024 * 1024;
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.txt': 'text/plain; charset=utf-8' };
