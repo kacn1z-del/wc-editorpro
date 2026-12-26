@@ -53,7 +53,7 @@ async function abrir(archivo) {
 
 // Lo que la página abre afuera. Las páginas de pago y de privacidad están en el sitio web
 function afuera(url) {
-  if (url.startsWith(base)) { const r = url.slice(base.length); url = /^(pagar|privacidad)\//.test(r) ? SITIO + r : ''; }
+  if (url.startsWith(base)) { const r = url.slice(base.length); url = /^(pagar|privacidad|terminos)\//.test(r) ? SITIO + r : ''; }
   if (/^(https?|mailto|tel):/i.test(url)) shell.openExternal(url);
 }
 

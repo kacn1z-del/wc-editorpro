@@ -37,7 +37,7 @@ ADEMÁS
 • Sibö, un asistente con inteligencia artificial para redactar y revisar (necesita internet)
 • Diccionario de apoyo de lenguas indígenas de Costa Rica
 
-La cuenta es opcional. Los machotes, los cálculos de plazos y las respuestas del asistente son una ayuda: revisalos siempre. WC Legal no sustituye el criterio de una persona profesional en derecho.
+El editor es gratis y la cuenta es opcional. WC Legal Pro es una suscripción opcional; los precios se ven en la app, en Mi cuenta. Los machotes, los cálculos de plazos y las respuestas del asistente son una ayuda: revisalos siempre. WC Legal no sustituye el criterio de una persona profesional en derecho.
 
 ## Características (una por casilla)
 - Abre y guarda documentos .docx y PDF
@@ -53,10 +53,16 @@ La cuenta es opcional. Los machotes, los cálculos de plazos y las respuestas de
 abogado · legal · contratos · notario · documentos · Costa Rica · expediente
 
 ## Clasificación por edades
-Herramienta de productividad: sin violencia, sexo, drogas ni apuestas. Sí permite compartir documentos entre usuarios por enlace. Sí tiene un asistente con IA. No comparte la ubicación.
+Herramienta de productividad: sin violencia, sexo, drogas ni apuestas. Sí permite compartir documentos entre usuarios por enlace. Sí tiene un asistente con IA. No comparte la ubicación. Tiene reglas de uso y permite reportar contenido: `https://legal.kenychinchilla.com/terminos/`
 
 ## Si pregunta por runFullTrust
 WC Legal es una aplicación de escritorio Win32 empaquetada en MSIX, hecha con Electron. Necesita runFullTrust para ejecutarse como programa de escritorio, abrir y guardar los documentos que la persona elige e imprimir. No requiere permisos de administrador.
 
 ## Notas para la certificación
-No hace falta cuenta para probar la aplicación: al abrirla se puede usar todo el editor. La cuenta es opcional. La app sirve su interfaz desde el propio equipo (localhost:47322) y ningún otro equipo puede conectarse. No se vende nada dentro de esta versión.
+No hace falta cuenta para probar la aplicación: al abrirla se puede usar todo el editor. La cuenta es opcional. La app sirve su interfaz desde el propio equipo (localhost:47322) y ningún otro equipo puede conectarse.
+
+Inteligencia artificial generativa: Más → Sibö, asistente de IA, y Más → Imagen con IA. Debajo de cada respuesta está el botón "⚑ Reportar".
+
+Contenido de otras personas: los aportes de la comunidad al diccionario (Lenguas → Diccionario) tienen un botón ⚑ para reportarlos y ocultarlos; los documentos compartidos en vivo se reportan en Revisar → Editar entre varios. Las reglas de uso están en https://legal.kenychinchilla.com/terminos/
+
+Compras: la suscripción opcional se paga en la página web, con PayPal. No usa el sistema de compras de Microsoft.
