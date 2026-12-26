@@ -1,5 +1,5 @@
 // Generado por legal/build.js desde legal/src/sw.js. Guarda WC Legal para usarlo sin internet.
-const COPIA = 'wc-legal-f6b4cb13b554', LIB = 'wc-legal-lib-1', ARCHIVOS = ['./', 'manifest.webmanifest', 'iconos/180.png', 'iconos/192.png', 'iconos/512.png'];
+const COPIA = 'wc-legal-2e7e18d9764f', LIB = 'wc-legal-lib-1', ARCHIVOS = ['./', 'manifest.webmanifest', 'iconos/180.png', 'iconos/192.png', 'iconos/512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(COPIA).then(c => c.addAll(ARCHIVOS.map(a => new Request(a, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('wc-legal-') && x !== COPIA && x !== LIB).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
@@ -11,5 +11,6 @@ self.addEventListener('fetch', e => {
   if (r === '' || r === 'index.html') e.respondWith(fetch(e.request, { cache: 'no-cache' }).catch(() => caches.match('./', { cacheName: COPIA })));
   // Lector de PDF y de fotos: se guarda la primera vez que se usa
   else if (r.startsWith('lib/')) e.respondWith(caches.open(LIB).then(c => c.match(e.request).then(x => x || fetch(e.request).then(q => { if (q.ok) c.put(e.request, q.clone()); return q; }))));
-  else if (ARCHIVOS.includes(r)) e.respondWith(caches.match(e.request, { cacheName: COPIA }).then(x => x || fetch(e.request)));
+  // Iconos y manifiesto: también primero internet, para que un logo nuevo salga de una vez
+  else if (ARCHIVOS.includes(r)) e.respondWith(fetch(e.request.url, { cache: 'no-cache' }).then(q => q.ok ? q : Promise.reject()).catch(() => caches.match(e.request, { cacheName: COPIA, ignoreSearch: true }).then(x => x || Response.error())));
 });

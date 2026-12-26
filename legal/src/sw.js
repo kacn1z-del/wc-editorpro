@@ -11,5 +11,6 @@ self.addEventListener('fetch', e => {
   if (r === '' || r === 'index.html') e.respondWith(fetch(e.request, { cache: 'no-cache' }).catch(() => caches.match('./', { cacheName: COPIA })));
   // Lector de PDF y de fotos: se guarda la primera vez que se usa
   else if (r.startsWith('lib/')) e.respondWith(caches.open(LIB).then(c => c.match(e.request).then(x => x || fetch(e.request).then(q => { if (q.ok) c.put(e.request, q.clone()); return q; }))));
-  else if (ARCHIVOS.includes(r)) e.respondWith(caches.match(e.request, { cacheName: COPIA }).then(x => x || fetch(e.request)));
+  // Iconos y manifiesto: también primero internet, para que un logo nuevo salga de una vez
+  else if (ARCHIVOS.includes(r)) e.respondWith(fetch(e.request.url, { cache: 'no-cache' }).then(q => q.ok ? q : Promise.reject()).catch(() => caches.match(e.request, { cacheName: COPIA, ignoreSearch: true }).then(x => x || Response.error())));
 });
